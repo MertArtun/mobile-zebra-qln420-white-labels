@@ -1,0 +1,448 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 8.4.2" type="incidents">
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="83"
+            column="65"
+            startOffset="3145"
+            endLine="83"
+            endColumn="69"
+            endOffset="3149"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="84"
+            column="65"
+            startOffset="3299"
+            endLine="84"
+            endColumn="82"
+            endOffset="3316"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="88"
+            column="20"
+            startOffset="3508"
+            endLine="88"
+            endColumn="56"
+            endOffset="3544"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="88"
+            column="21"
+            startOffset="3509"
+            endLine="88"
+            endColumn="43"
+            endOffset="3531"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="88"
+            column="45"
+            startOffset="3533"
+            endLine="88"
+            endColumn="55"
+            endOffset="3543"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="96"
+            column="21"
+            startOffset="3816"
+            endLine="96"
+            endColumn="128"
+            endOffset="3923"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="118"
+            column="58"
+            startOffset="5119"
+            endLine="118"
+            endColumn="70"
+            endOffset="5131"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="119"
+            column="58"
+            startOffset="5300"
+            endLine="119"
+            endColumn="91"
+            endOffset="5333"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="129"
+            column="65"
+            startOffset="6063"
+            endLine="129"
+            endColumn="93"
+            endOffset="6091"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="132"
+            column="31"
+            startOffset="6182"
+            endLine="132"
+            endColumn="42"
+            endOffset="6193"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="136"
+            column="35"
+            startOffset="6354"
+            endLine="136"
+            endColumn="44"
+            endOffset="6363"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="176"
+            column="21"
+            startOffset="8159"
+            endLine="176"
+            endColumn="29"
+            endOffset="8167"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="198"
+            column="21"
+            startOffset="9217"
+            endLine="198"
+            endColumn="54"
+            endOffset="9250"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="224"
+            column="21"
+            startOffset="10318"
+            endLine="224"
+            endColumn="36"
+            endOffset="10333"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="273"
+            column="63"
+            startOffset="12967"
+            endLine="273"
+            endColumn="67"
+            endOffset="12971"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="274"
+            column="63"
+            startOffset="13109"
+            endLine="274"
+            endColumn="73"
+            endOffset="13119"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="278"
+            column="53"
+            startOffset="13502"
+            endLine="278"
+            endColumn="62"
+            endOffset="13511"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="283"
+            column="24"
+            startOffset="13922"
+            endLine="283"
+            endColumn="69"
+            endOffset="13967"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="334"
+            column="63"
+            startOffset="17756"
+            endLine="334"
+            endColumn="95"
+            endOffset="17788"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="336"
+            column="54"
+            startOffset="17929"
+            endLine="336"
+            endColumn="62"
+            endOffset="17937"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="449"
+            column="28"
+            startOffset="25822"
+            endLine="449"
+            endColumn="55"
+            endOffset="25849"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="477"
+            column="27"
+            startOffset="27243"
+            endLine="477"
+            endColumn="39"
+            endOffset="27255"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="498"
+            column="134"
+            startOffset="28905"
+            endLine="498"
+            endColumn="157"
+            endOffset="28928"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="498"
+            column="135"
+            startOffset="28906"
+            endLine="498"
+            endColumn="142"
+            endOffset="28913"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="502"
+            column="108"
+            startOffset="29224"
+            endLine="502"
+            endColumn="119"
+            endOffset="29235"/>
+    </incident>
+
+    <incident
+        id="SetTextI18n"
+        severity="warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
+            line="565"
+            column="137"
+            startOffset="36066"
+            endLine="565"
+            endColumn="230"
+            endOffset="36159"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.19.0">
+        <fix-replace
+            description="Change to 1.19.0"
+            family="Update versions"
+            oldString="1.13.1"
+            replacement="1.19.0"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="39"
+            column="21"
+            startOffset="780"
+            endLine="39"
+            endColumn="50"
+            endOffset="809"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.appcompat:appcompat than 1.7.0 is available: 1.7.1">
+        <fix-replace
+            description="Change to 1.7.1"
+            family="Update versions"
+            oldString="1.7.0"
+            replacement="1.7.1"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="40"
+            column="21"
+            startOffset="832"
+            endLine="40"
+            endColumn="55"
+            endOffset="866"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.activity:activity-ktx than 1.9.2 is available: 1.13.0">
+        <fix-replace
+            description="Change to 1.13.0"
+            family="Update versions"
+            oldString="1.9.2"
+            replacement="1.13.0"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="41"
+            column="21"
+            startOffset="889"
+            endLine="41"
+            endColumn="57"
+            endOffset="925"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.4 is available: 2.11.0">
+        <fix-replace
+            description="Change to 2.11.0"
+            family="Update versions"
+            oldString="2.8.4"
+            replacement="2.11.0"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="42"
+            column="21"
+            startOffset="948"
+            endLine="42"
+            endColumn="67"
+            endOffset="994"/>
+    </incident>
+
+</incidents>
