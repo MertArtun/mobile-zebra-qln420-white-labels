@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { authorFor, validatePlan, applyPlan, collectCommits, clients } from './sync.mjs';
+import { authorFor, validatePlan, applyPlan, collectCommits, clients, analyze } from './sync.mjs';
 const commit={sha:'a'.repeat(40),author:null,commit:{message:'Fixes FMN-10; additional shipping guard',author:{name:'ibrahim',date:'2026-09-08T10:00:00Z'}},files:[{filename:'main.cs',patch:'@@ -1 +1 @@\n-oldHandler();\n+newHandler();\n+extraGuard();'}]};
 const existing=[{id:'old',identifier:'FMN-10',title:'Original task',url:'old'}];
 const person={id:'person',name:'ibrahim malgir',active:true};
@@ -62,4 +62,28 @@ test('verification catches a task assigned to the wrong user',async()=>{
   const f=apiFixture();const original=f.api.linear;
   f.api.linear=async(q,v)=>q.startsWith('mutation')?original(q,v):{issue:{assignee:{id:'wrong'},state:{id:'done'}}};
   await assert.rejects(applyPlan({plan:{work:[item]},commit,repo:'FmnaShip/backend',person,doneId:'done',issues:[],api:f.api}),/doğrulanamadı/);
+});
+
+test('invalid evidence is corrected against the original diff', async()=>{
+  const bad={work:[{...item,evidence:[{path:'main.cs',quote:'+fabricatedGuard();'}]}]};
+  const good={work:[item]}; const requests=[];
+  const fetcher=async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({message:{content:JSON.stringify(requests.length===1?bad:good)}})};};
+  assert.deepEqual(await analyze(commit,existing,'http://127.0.0.1:11434','test',fetcher),good);
+  assert.equal(requests.length,2);
+  assert.equal(requests[0].messages[1].content,requests[1].messages[1].content);
+  assert.ok(requests[1].messages.at(-1).content.includes('work[0].evidence[0]'));
+});
+test('fabricated evidence fails after three attempts', async()=>{
+  let calls=0;
+  const fetcher=async()=>{calls++;return {ok:true,json:async()=>({message:{content:JSON.stringify({work:[{...item,evidence:[{path:'main.cs',quote:'+fabricatedGuard();'}]}]})}})};};
+  await assert.rejects(analyze(commit,existing,'http://127.0.0.1:11434','test',fetcher),/Kod kanıtı/);
+  assert.equal(calls,3);
+});
+test('missing patches and unknown issue IDs are not bypassed by retries', async()=>{
+  let calls=0;
+  const fetcher=async()=>{calls++;return {ok:true,json:async()=>({message:{content:JSON.stringify({work:[{...item,existingIdentifier:'FMN-999'}]})}})};};
+  await assert.rejects(analyze({...commit,files:[{filename:'image.png'}]},existing,'http://127.0.0.1:11434','test',fetcher),/diff içeriği eksik/);
+  assert.equal(calls,0);
+  await assert.rejects(analyze(commit,existing,'http://127.0.0.1:11434','test',fetcher),/bilinmeyen Linear/);
+  assert.equal(calls,1);
 });
