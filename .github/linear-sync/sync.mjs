@@ -43,24 +43,72 @@ export function validatePlan(plan, commit, issues) {
     if (!Array.isArray(w.evidence) || !w.evidence.length || w.evidence.length > 30) throw new Error('İşin kod kanıtı yok');
     for (const e of w.evidence) {
       const file = commit.files.find(f => f.filename === e.path);
-      if (typeof e.quote !== 'string' || e.quote.trim().length < 8 || !file?.patch?.includes(e.quote) || !e.quote.split('\n').some(l => /^[+-][^+-]/.test(l))) throw new Error('Kod kanıtı gerçek değişiklikle uyuşmuyor');
+      if (typeof e.quote !== 'string' || e.quote.trim().length < 8 || !file?.patch?.includes(e.quote) || !e.quote.split('\n').some(l => /^[+-][^+-]/.test(l))) {
+        const reason = !file?.patch ? 'unknown file or missing patch' : typeof e.quote !== 'string' || e.quote.trim().length < 8 ? 'quote is missing or too short' : !file.patch.includes(e.quote) ? 'quote is not an exact substring of the supplied patch' : 'quote contains no changed (+/-) code line';
+        const error = new Error(`Kod kanıtı gerçek değişiklikle uyuşmuyor: ${reason}`);
+        error.code = 'INVALID_EVIDENCE';
+        error.evidenceIndex = { work: plan.work.indexOf(w), evidence: w.evidence.indexOf(e) };
+        throw error;
+      }
     }
   }
   return plan;
 }
 
+export function evidenceCatalog(commit) {
+  return commit.files.flatMap((file, f) => (file.patch || '').split('\n').flatMap((quote, line) =>
+    /^[+-][^+-]/.test(quote) && quote.trim().length >= 8
+      ? [{id:`f${f}:l${line}`,path:file.filename,quote}] : []));
+}
+
+export function resolveEvidence(plan, catalog) {
+  const byId = new Map(catalog.map(e => [e.id, e]));
+  if (!Array.isArray(plan?.work)) throw new Error('Geçersiz analiz çıktısı');
+  return {...plan, work:plan.work.map((work, w) => ({...work,evidence:work.evidence?.map((ref, e) => {
+    const source = byId.get(ref?.id);
+    if (!source) {
+      const error = new Error('Kod kanıtı gerçek değişiklikle uyuşmuyor: unknown evidence ID');
+      error.code = 'INVALID_EVIDENCE'; error.evidenceIndex = {work:w,evidence:e}; throw error;
+    }
+    return {path:source.path,quote:source.quote};
+  })}))};
+}
+
 export async function analyze(commit, issues, ollamaUrl, model, fetcher = fetch) {
-  const input = { schema, commit:{sha:commit.sha,message:commit.commit.message,files:commit.files.map(f => ({filename:f.filename,status:f.status,patch:f.patch || null}))}, existingIssues:issues.map(i => ({identifier:i.identifier,title:i.title,description:i.description,state:i.state?.name})) };
+  if (commit.files.some(f => !f.patch)) throw new Error('Bazı dosyaların diff içeriği eksik; manuel inceleme gerekli');
+  const catalog = evidenceCatalog(commit);
+  if (!catalog.length) throw new Error('Doğrulanabilir değişiklik satırı yok; manuel inceleme gerekli');
+  const modelSchema = structuredClone(schema);
+  modelSchema.properties.work.maxItems = 30;
+  modelSchema.properties.work.items.properties.evidence.minItems = 1;
+  modelSchema.properties.work.items.properties.evidence.maxItems = 30;
+  modelSchema.properties.work.items.properties.evidence.items = {
+    type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',enum:catalog.map(e=>e.id)}}
+  };
+  const input = { schema:modelSchema, evidenceCatalog:catalog, commit:{sha:commit.sha,message:commit.commit.message,files:commit.files.map(f => ({filename:f.filename,status:f.status,patch:f.patch || null}))}, existingIssues:issues.map(i => ({identifier:i.identifier,title:i.title,description:i.description,state:i.state?.name})) };
   const text = JSON.stringify(input);
   // Never silently truncate evidence/context: incomplete analysis must not produce Done tasks.
   if (text.length > 180000) throw new Error('Analiz girdisi büyük; manuel inceleme gerekli');
   if (commit.files.some(f => !f.patch)) throw new Error('Bazı dosyaların diff içeriği eksik; manuel inceleme gerekli');
   const url = new URL(ollamaUrl);
   if (!['127.0.0.1','localhost','[::1]'].includes(url.hostname) || !['http:','https:'].includes(url.protocol)) throw new Error('Ollama yalnızca yerel adres kullanmalı');
-  const response = await fetcher(new URL('/api/chat',url), {method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(600000),body:JSON.stringify({model,stream:false,think:false,format:schema,options:{temperature:0,num_ctx:65536,num_predict:6000},messages:[{role:'system',content:systemPrompt},{role:'user',content:text}]})});
-  if (!response.ok) throw new Error(`Ollama HTTP ${response.status}`);
-  const data = await response.json();
-  return validatePlan(JSON.parse(data.message.content),commit,issues);
+  const indexedPrompt = systemPrompt.replace('and evidence: exact filenames and exact nonempty substrings from the diff, including at least one changed (+/-) code line.', 'and evidence: objects containing ONLY an id from evidenceCatalog. Select IDs whose actual changed code supports the claim. Never write or reconstruct paths or quotes; the importer copies them verbatim from the selected catalog entries.');
+  const messages = [{role:'system',content:indexedPrompt + '\nUse 1–8 representative evidence IDs per work item, not every changed line. Titles and summaries MUST be Turkish even when source files contain Spanish or English.'},{role:'user',content:text}];
+  // Retry only rejected evidence; every repaired result must pass the same strict validator.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await fetcher(new URL('/api/chat',url), {method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(600000),body:JSON.stringify({model,stream:false,think:false,format:modelSchema,options:{temperature:0,num_ctx:65536,num_predict:6000},messages})});
+    if (!response.ok) throw new Error(`Ollama HTTP ${response.status}`);
+    const data = await response.json();
+    try { return validatePlan(resolveEvidence(JSON.parse(data.message.content),catalog),commit,issues); }
+    catch (error) {
+      if (error.code !== 'INVALID_EVIDENCE' || attempt === 2) throw error;
+      console.warn(`Evidence validation failed; requesting correction ${attempt + 1}/2 (${error.evidenceIndex.work}:${error.evidenceIndex.evidence}).`);
+      // Keep only the latest rejected answer so retry context stays bounded.
+      messages.splice(2, messages.length - 2,
+        {role:'assistant',content:data.message.content},
+        {role:'user',content:`Validation rejected work[${error.evidenceIndex.work}].evidence[${error.evidenceIndex.evidence}]: ${error.message}. Return the complete corrected JSON plan. Each evidence object must contain ONLY an id from the original evidenceCatalog. Select relevant changed-line IDs, never reconstruct quotes. Do not invent IDs, remove work items to evade validation, or upgrade their completion status. If a claim cannot be supported, classify it uncertain with genuine relevant evidence. All original validation rules still apply.`});
+    }
+  }
 }
 
 export function clients(env, fetcher = fetch) {
