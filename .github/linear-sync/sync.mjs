@@ -3,11 +3,15 @@ import { createHash } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
+import { analyzeLarge } from './chunked.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const uuid = value => { const h = hash(value); return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`; };
 const escape = value => String(value ?? '').replace(/[\\`*_{}\[\]<>#]/g, '\\$&');
 const config = { owner: 'FmnaShip', teamId: 'cafdcf8c-39ff-4618-b73e-6f769fdf92e3', doneName: 'Done' };
+// Verified secondary account: Ibrahim's Linear profile is connected to FmnaShip,
+// while his personal commits also use ibrahimmalgir (confirmed 2026-09-14).
+const authorAliases = [{login:'ibrahimmalgir',linearName:'ibrahim malgir'}];
 export const schema = {
   type:'object', additionalProperties:false, required:['work'], properties:{ work:{ type:'array', items:{
     type:'object', additionalProperties:false,
@@ -23,10 +27,20 @@ For every item provide concise Turkish action title, Turkish explanation, confid
 
 export function authorFor(commit, users, mappings) {
   if (commit.author?.type === 'Bot' || /\[bot\]$/i.test(commit.author?.login || '')) return null;
+  // Use Linear's existing account connection; GitHub login/name changes do not
+  // require a second hand-maintained mapping in each repository.
+  const githubIds = new Set([commit.author?.id,commit.author?.node_id].filter(v=>v!==undefined && v!==null && String(v)!=='').map(String));
+  const linked = users.filter(u=>u.gitHubUserId && githubIds.has(String(u.gitHubUserId)));
+  if (linked.length) {
+    if (linked.length !== 1 || !linked[0].active) throw new Error('Linear GitHub bağlantısı tekil ve aktif bir kullanıcıya ait değil');
+    return linked[0];
+  }
   const login = commit.author?.login?.toLowerCase();
   const name = commit.commit.author?.name?.toLowerCase();
   const email = commit.commit.author?.email?.toLowerCase();
-  const matches = mappings.filter(m => m.login ? m.login.toLowerCase() === login : m.email ? m.email.toLowerCase() === email : !login && m.name?.toLowerCase() === name);
+  const matchesAuthor = m => m.login ? m.login.toLowerCase() === login : m.email ? m.email.toLowerCase() === email : !login && m.name?.toLowerCase() === name;
+  const configured = mappings.filter(matchesAuthor);
+  const matches = configured.length ? configured : authorAliases.filter(matchesAuthor);
   if (matches.length !== 1) throw new Error(`Yazar eşlemesi gerekli: ${login || name || 'bilinmiyor'}`);
   const m = matches[0];
   const people = users.filter(u => u.active && (m.linearId ? u.id === m.linearId : [u.name,u.displayName].some(n => n?.toLowerCase() === m.linearName?.toLowerCase())));
@@ -74,7 +88,7 @@ export function resolveEvidence(plan, catalog) {
   })}))};
 }
 
-export async function analyze(commit, issues, ollamaUrl, model, fetcher = fetch) {
+export async function analyze(commit, issues, ollamaUrl, model, fetcher = fetch, allowChunking = true) {
   if (commit.files.some(f => !f.patch)) throw new Error('Bazı dosyaların diff içeriği eksik; manuel inceleme gerekli');
   const catalog = evidenceCatalog(commit);
   if (!catalog.length) throw new Error('Doğrulanabilir değişiklik satırı yok; manuel inceleme gerekli');
@@ -88,7 +102,10 @@ export async function analyze(commit, issues, ollamaUrl, model, fetcher = fetch)
   const input = { schema:modelSchema, evidenceCatalog:catalog, commit:{sha:commit.sha,message:commit.commit.message,files:commit.files.map(f => ({filename:f.filename,status:f.status,patch:f.patch || null}))}, existingIssues:issues.map(i => ({identifier:i.identifier,title:i.title,description:i.description,state:i.state?.name})) };
   const text = JSON.stringify(input);
   // Never silently truncate evidence/context: incomplete analysis must not produce Done tasks.
-  if (text.length > 180000) throw new Error('Analiz girdisi büyük; manuel inceleme gerekli');
+  if (text.length > 120000) {
+    if (!allowChunking) { const error = new Error('Kod parçasının analiz girdisi büyük'); error.code = 'CHUNK_TOO_LARGE'; throw error; }
+    return analyzeLarge(commit, issues, ollamaUrl, model, fetcher, {analyze:(...args)=>analyze(...args,false), validatePlan});
+  }
   if (commit.files.some(f => !f.patch)) throw new Error('Bazı dosyaların diff içeriği eksik; manuel inceleme gerekli');
   const url = new URL(ollamaUrl);
   if (!['127.0.0.1','localhost','[::1]'].includes(url.hostname) || !['http:','https:'].includes(url.protocol)) throw new Error('Ollama yalnızca yerel adres kullanmalı');
@@ -99,6 +116,7 @@ export async function analyze(commit, issues, ollamaUrl, model, fetcher = fetch)
     const response = await fetcher(new URL('/api/chat',url), {method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(600000),body:JSON.stringify({model,stream:false,think:false,format:modelSchema,options:{temperature:0,num_ctx:65536,num_predict:6000},messages})});
     if (!response.ok) throw new Error(`Ollama HTTP ${response.status}`);
     const data = await response.json();
+    if (data.done_reason === 'length') throw new Error('Model yanıtı yarım kaldı; yeniden deneme veya manuel inceleme gerekli');
     try { return validatePlan(resolveEvidence(JSON.parse(data.message.content),catalog),commit,issues); }
     catch (error) {
       if (error.code !== 'INVALID_EVIDENCE' || attempt === 2) throw error;
@@ -206,7 +224,7 @@ export async function main(env=process.env) {
     if(!['ahead','identical'].includes(reach.status))throw new Error('Bitiş commit varsayılan dalda değil');
   }
   const candidates=await collectCommits(api,repo,before,after);
-  const users=await pages(api.linear,`query($after:String){users(first:100,after:$after){nodes{id name displayName active}pageInfo{hasNextPage endCursor}}}`,{},'users');
+  const users=await pages(api.linear,`query($after:String){users(first:100,after:$after){nodes{id name displayName active gitHubUserId}pageInfo{hasNextPage endCursor}}}`,{},'users');
   const team=await api.linear(`query($id:String!){team(id:$id){states{nodes{id name type}}}}`,{id:config.teamId});
   const done=team.team.states.nodes.filter(s=>s.type==='completed'&&s.name===config.doneName);
   if(done.length!==1)throw new Error('Done durumu bulunamadı');
