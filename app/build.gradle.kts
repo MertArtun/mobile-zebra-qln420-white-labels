@@ -8,13 +8,18 @@ plugins {
 android {
     namespace = "com.fmna.zebraqln420"
     compileSdk = 34
+    if (providers.gradleProperty("autoFsTest").isPresent) {
+        useLibrary("android.test.runner")
+        useLibrary("android.test.base")
+    }
 
     defaultConfig {
         applicationId = "com.fmna.zebraqln420"
         minSdk = 26
         targetSdk = 34
-        versionCode = 33
-        versionName = "4.21"
+        versionCode = 34
+        versionName = "4.22"
+        testInstrumentationRunner = "android.test.InstrumentationTestRunner"
     }
 
     signingConfigs {
@@ -31,6 +36,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            if (providers.gradleProperty("autoFsTest").isPresent) applicationIdSuffix = ".autofstest"
+        }
         release {
             signingConfig = signingConfigs.getByName("distribution")
             isMinifyEnabled = false

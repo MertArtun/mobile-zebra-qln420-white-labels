@@ -49,6 +49,7 @@ class MainActivity : AppCompatActivity() {
     private fun words(en: String, es: String) = if (uiLanguage == "es") es else en
 
     private fun chooseLanguage() {
+        if (intakeBusy()) return
         AlertDialog.Builder(this).setTitle("Language / Idioma")
             .setSingleChoiceItems(arrayOf("English", "Español"), if (uiLanguage == "es") 1 else 0) { dialog, index ->
                 dialog.dismiss()
@@ -66,7 +67,9 @@ class MainActivity : AppCompatActivity() {
                 val module = currentModule
                 uiLanguage = next
                 getSharedPreferences("fmna_preferences", MODE_PRIVATE).edit().putString("language", next).apply()
-                if (session == null) showLogin() else { showWorkspace(); if (module.id != MobileModules.addPackage.id) openModule(module) }
+                restoringIntake = true
+                try {
+                if (session == null) showLogin() else showWorkspace(module)
                 val newViews = descendants(root)
                 newViews.filterIsInstance<Spinner>().zip(spinners).forEach { (view, index) -> if (index in 0 until view.count) view.setSelection(index) }
                 newViews.filterIsInstance<EditText>().zip(inputs).forEach { (view, value) -> view.setText(value) }
@@ -74,10 +77,12 @@ class MainActivity : AppCompatActivity() {
                 try {
                     if (depotTag != null) newViews.firstOrNull { it.tag == depotTag }?.performClick()
                 } finally { restoringDepotSelection = false }
-                if (module.id == MobileModules.addPackage.id && session != null) {
+                if (isIntakeModule() && session != null) {
                     if (warehouseState != null) showWarehouseIntakeDialog(warehouseState)
                     photos.forEach { (key, data) -> showIntakePhoto(key, data) }
                 }
+                } finally { restoringIntake = false }
+                if (isAutoFsModule()) onAutoFsStateChanged(autoFsIntake.state.value ?: AutoFsIntakeState())
             }.setNegativeButton(tr("Kapat"), null).show()
     }
     private val api = ApiClient()
@@ -100,6 +105,18 @@ class MainActivity : AppCompatActivity() {
     private val laredoSubmission by lazy { ViewModelProvider(this)[LaredoIntakeViewModel::class.java] }
     private var intakeSaveButton: LoadingButton? = null
     private var intakeResetButton: Button? = null
+    private val autoFsIntake by lazy { ViewModelProvider(this)[AutoFsIntakeViewModel::class.java] }
+    private var autoFsOrderField: EditText? = null
+    private var autoFsReadStatus: TextView? = null
+    private var autoFsRetryButton: Button? = null
+    private var syncingAutoFsOrder = false
+    private var restoringIntake = false
+    private var autoFsDuplicateDialog: AlertDialog? = null
+    private var autoFsResultShowing = false
+    private var autoFsResultDialog: Dialog? = null
+    private fun isIntakeModule() = currentModule.id in setOf(MobileModules.addPackage.id, MobileModules.autoFsPackage.id)
+    private fun isAutoFsModule() = currentModule.id == MobileModules.autoFsPackage.id
+    private fun intakeBusy() = laredoSubmission.state.value != null || autoFsIntake.state.value?.busy == true
     private var restoringDepotSelection = false
     private var destroyingActivity = false
     private val photoStorage by lazy { IntakePhotoStorage(cacheDir) }
@@ -151,7 +168,7 @@ class MainActivity : AppCompatActivity() {
         if (granted.values.all { it }) {
             val action = afterPrinterPermission
             afterPrinterPermission = null
-            if (action != null) action() else showPrinterScreen()
+            if (action != null) action() else if (!isAutoFsModule()) showPrinterScreen()
         }
         else { afterPrinterPermission = null; toast(tr("Bluetooth izni olmadan yazıcıya bağlanılamaz.")) }
     }
@@ -181,12 +198,26 @@ class MainActivity : AppCompatActivity() {
                 pendingCaptureName = savedInstanceState?.getString("photo_capture")
                 photoDraftName = savedInstanceState?.getString("photo_draft")
             }
-            showWorkspace()
+            restoringIntake = intakeStateToRestore != null
+            showWorkspace(if (intakeStateToRestore?.getBoolean("autoFs") == true) MobileModules.autoFsPackage else MobileModules.addPackage)
             intakeStateToRestore?.let(::restoreIntakeForm)
             intakeStateToRestore = null
+            restoringIntake = false
         }
         warehouseSubmission.state.observe(this, ::onWarehouseSubmissionChanged)
         laredoSubmission.state.observe(this, ::onLaredoSubmissionChanged)
+        autoFsIntake.state.observe(this, ::onAutoFsStateChanged)
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (intakeBusy()) {
+                    toast(words("Wait for the package result before leaving.", "Espera el resultado del paquete antes de salir."))
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    isEnabled = true
+                }
+            }
+        })
     }
 
     private fun showLogin() {
@@ -333,7 +364,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(ScrollView(this).apply { addView(page) })
     }
 
-    private fun showWorkspace() {
+    private fun showWorkspace(initialModule: MobileModule = MobileModules.addPackage) {
         root.removeAllViews()
         val shell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(BG) }
         val appBar = LinearLayout(this).apply {
@@ -355,7 +386,7 @@ class MainActivity : AppCompatActivity() {
         }
         appBar.addView(menu, LinearLayout.LayoutParams(dp(48), dp(48)))
         appBar.addView(titleView, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(8) })
-        appBar.addView(secondaryButton(tr("Yazıcı")) { ensurePrinterPermission() }, LinearLayout.LayoutParams(dp(82), dp(48)))
+        appBar.addView(secondaryButton(tr("Yazıcı")) { if (!intakeBusy()) ensurePrinterPermission() }, LinearLayout.LayoutParams(dp(82), dp(48)))
 
         statusView = TextView(this).apply {
             textSize = 12f
@@ -372,7 +403,7 @@ class MainActivity : AppCompatActivity() {
         shell.addView(statusView, matchWrap())
         shell.addView(contentScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(shell)
-        openModule(MobileModules.addPackage)
+        openModule(initialModule)
     }
 
     private fun showNavigationDrawer() {
@@ -479,6 +510,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openModule(module: MobileModule) {
+        if (intakeBusy() && module.id != currentModule.id) {
+            toast(words("Wait for the package result before leaving.", "Espera el resultado del paquete antes de salir."))
+            return
+        }
+        if (isAutoFsModule() && module.id != currentModule.id) autoFsIntake.reset()
+        autoFsOrderField = null
+        autoFsReadStatus = null
+        autoFsRetryButton = null
         currentModule = module
         currentPage = 0
         currentSearch = ""
@@ -487,12 +526,13 @@ class MainActivity : AppCompatActivity() {
             "dashboard" -> showDashboard()
             "printer" -> ensurePrinterPermission()
             "san-antonio" -> showInboundPackageForm()
+            "auto-fs-package" -> showInboundPackageForm(autoFs = true)
             "laredo" -> showLaredoInventory()
             else -> showDataModule(module)
         }
     }
 
-    private fun showInboundPackageForm() {
+    private fun showInboundPackageForm(autoFs: Boolean = false) {
         warehouseIntakeDialog?.dismiss()
         if (intakeStateToRestore == null) {
             clearPendingPhoto()
@@ -502,9 +542,9 @@ class MainActivity : AppCompatActivity() {
         content.removeAllViews(); intakePhotos.clear(); photoPreviews.clear(); photoRemoveButtons.clear(); photoCaptureButtons.clear(); status(tr("Yeni paket girişi"))
         content.addView(LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(17),dp(18),dp(17));background=rounded(Color.WHITE,Color.rgb(228,228,231),18)
-            addView(TextView(this@MainActivity).apply{text=tr("▣  PAKET EKLE");textSize=11f;setTextColor(Color.rgb(29,78,216));setTypeface(typeface,Typeface.BOLD)})
-            addView(TextView(this@MainActivity).apply{text=tr("San Antonio Paket Girişi");textSize=22f;setTextColor(TEXT);setTypeface(typeface,Typeface.BOLD);setPadding(0,dp(8),0,dp(4))})
-            addView(TextView(this@MainActivity).apply{text=tr("Depoya ulaşan paketin ölçülerini, takip bilgisini ve fotoğraflarını kaydedin.");textSize=13f;setTextColor(MUTED)})
+            addView(TextView(this@MainActivity).apply{text=if(autoFs) "✦  READ AI" else tr("▣  PAKET EKLE");textSize=11f;setTextColor(Color.rgb(29,78,216));setTypeface(typeface,Typeface.BOLD)})
+            addView(TextView(this@MainActivity).apply{text=if(autoFs) tr("Add Package (Oto FS)") else tr("San Antonio Paket Girişi");textSize=22f;setTextColor(TEXT);setTypeface(typeface,Typeface.BOLD);setPadding(0,dp(8),0,dp(4))})
+            addView(TextView(this@MainActivity).apply{text=if(autoFs) words("Take the label photo; verified FS fills below while you enter measurements. Save opens the shipping label when eligible, otherwise the Box ID QR.", "Toma la foto de etiqueta; el FS verificado se completa mientras introduces las medidas. Al guardar se abre la etiqueta si corresponde, o el QR del Box ID.") else tr("Depoya ulaşan paketin ölçülerini, takip bilgisini ve fotoğraflarını kaydedin.");textSize=13f;setTextColor(MUTED)})
         },matchWrap().apply{bottomMargin=dp(12)})
 
         var selectedDepot = ""
@@ -530,7 +570,26 @@ class MainActivity : AppCompatActivity() {
         },matchWrap().apply{bottomMargin=dp(12)})
 
         val tracking=field(tr("1Z12345... (opsiyonel)"),InputType.TYPE_CLASS_TEXT)
-        val orderId=field(tr("FS000000 (opsiyonel)"),InputType.TYPE_CLASS_TEXT).apply { filters=arrayOf(android.text.InputFilter.LengthFilter(8)) }
+        val orderId=field(tr("FS000000 (opsiyonel)"),InputType.TYPE_CLASS_TEXT).apply { filters=arrayOf(android.text.InputFilter.LengthFilter(if(autoFs) 10 else 8)) }
+        if (autoFs) {
+            autoFsOrderField = orderId
+            orderId.setText(autoFsIntake.state.value?.orderId.orEmpty())
+            orderId.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    if (!syncingAutoFsOrder && !restoringIntake) autoFsIntake.setOrderId(s?.toString().orEmpty())
+                }
+                override fun afterTextChanged(s: Editable?) = Unit
+            })
+            autoFsReadStatus = TextView(this).apply { textSize = 13f; setTextColor(MUTED); setPadding(0,dp(8),0,dp(8)) }
+            autoFsRetryButton = secondaryButton(words("Read photo again", "Volver a leer la foto")) {
+                session?.token?.let(autoFsIntake::retryPhoto)
+            }
+            content.addView(formCard("✦  read AI", words("FS and customer name are checked in the system. SYN is not used.", "Se verifican FS y nombre del cliente en el sistema. No se usa SYN.")).apply {
+                background = rounded(Color.rgb(238,242,255), Color.rgb(199,210,254), 16)
+                addView(autoFsReadStatus); addView(autoFsRetryButton, matchWrap(dp(46)))
+            }, matchWrap().apply { bottomMargin = dp(12) })
+        }
         content.addView(formCard(tr("PAKET DETAYLARI"),tr("Inbound takip numarası ve müşteri FS kodu.")).apply {
             addView(label(tr("Inbound Tracking")));addView(tracking,matchWrap(dp(52)));addView(label(tr("FS Kodu")));addView(orderId,matchWrap(dp(52)))
         },matchWrap().apply{bottomMargin=dp(12)})
@@ -571,7 +630,10 @@ class MainActivity : AppCompatActivity() {
         content.addView(formCard(tr("NOTLAR"),tr("Operasyon ekibi için gerekli açıklamaları ekleyin.")).apply{addView(notes,matchWrap(dp(110)))},matchWrap().apply{bottomMargin=dp(12)})
         val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
         val reset=secondaryButton(tr("Sıfırla")) {
-            if (laredoSubmission.state.value == null) showInboundPackageForm()
+            if (!intakeBusy()) {
+                if (autoFs) autoFsIntake.reset()
+                showInboundPackageForm(autoFs)
+            }
         }
         val submit=LoadingButton(this).apply {
             textSize = 14f; isAllCaps = false; stateListAnimator = null; elevation = 0f
@@ -585,7 +647,7 @@ class MainActivity : AppCompatActivity() {
         actions.addView(reset,LinearLayout.LayoutParams(0,dp(54),1f).apply{marginEnd=dp(5)});actions.addView(submit,LinearLayout.LayoutParams(0,dp(54),1f).apply{marginStart=dp(5)})
         content.addView(actions)
         submit.setOnClickListener {
-            if (laredoSubmission.state.value != null) return@setOnClickListener
+            if (intakeBusy()) return@setOnClickListener
             val depotCode=selectedDepot
             if (depotCode == "W") { showWarehouseIntakeDialog(); return@setOnClickListener }
             val numeric=listOf(length,width,height,weight).map{it.text.toString().replace(',', '.').toDoubleOrNull()}
@@ -593,7 +655,7 @@ class MainActivity : AppCompatActivity() {
             val validation=when {
                 depotCode.isBlank()->tr("Lütfen depo seçin.")
                 numeric.any{it==null||!it.isFinite()||it<=0.0}->tr("Uzunluk, genişlik, yükseklik ve ağırlık sıfırdan büyük olmalıdır.")
-                fs.isNotBlank()&&!Regex("^FS\\d{6}$").matches(fs)->tr("FS kodu FS + 6 rakam biçiminde olmalıdır.")
+                fs.isNotBlank()&&!Regex(if(autoFs) "^FS\\d{6,8}$" else "^FS\\d{6}$").matches(fs)->if(autoFs) words("FS must be followed by 6–8 digits.", "FS debe ir seguido de 6–8 dígitos.") else tr("FS kodu FS + 6 rakam biçiminde olmalıdır.")
                 intakePhotos["labelPhoto"].isNullOrBlank()->tr("Etiket fotoğrafı zorunludur.")
                 intakePhotos["packagePhoto"].isNullOrBlank()->tr("Paket fotoğrafı zorunludur.")
                 else->null
@@ -603,17 +665,29 @@ class MainActivity : AppCompatActivity() {
             val body=JSONObject().apply {
                 if(fs.isNotBlank())put("orderId",fs);put("sideA",numeric[0]);put("sideB",numeric[1]);put("sideC",numeric[2]);put("weight",numeric[3]);put("image1","");put("image2",intakePhotos["labelPhoto"]);put("image3",intakePhotos["packagePhoto"]);put("image4",intakePhotos["damagePhoto"]?:"");put("inboundTracking",tracking.text.toString().trim());put("notes",notes.text.toString().trim());put("warehouseType",depotCode);put("dimensionsType",if(metric)"Kg" else "In")
             }
+            if (autoFs) {
+                session?.token?.let {
+                    if (!autoFsIntake.save(body, it)) toast(words("Wait for FS reading, or enter the FS manually.", "Espera la lectura FS o introduce el FS manualmente."))
+                }
+                return@setOnClickListener
+            }
             val trackingValue = tracking.text.toString().trim()
             val desi = (numeric[0]!! * numeric[1]!! * numeric[2]!!) / if (metric) 5000.0 else 139.0
             val token = session?.token ?: return@setOnClickListener
             status(tr("Paket kaydediliyor…"))
             laredoSubmission.submit(LaredoIntakeViewModel.Request(body, desi, trackingValue, token))
         }
+        if (autoFs) onAutoFsStateChanged(autoFsIntake.state.value ?: AutoFsIntakeState())
     }
 
     private fun updateIntakeSaveState() {
-        val busy = laredoSubmission.state.value != null
-        intakeSaveButton?.setLoading(busy, tr(if (busy) "Kaydediliyor…" else "Paketi Kaydet"))
+        val phase = if (isAutoFsModule()) autoFsIntake.state.value?.savePhase else null
+        val busy = intakeBusy()
+        val loading = laredoSubmission.state.value != null || phase in setOf("saving", "checking_label")
+        val label = if (phase == "checking_label") words("Checking label…", "Verificando…")
+            else tr(if (loading) "Kaydediliyor…" else "Paketi Kaydet")
+        intakeSaveButton?.setLoading(loading, label)
+        intakeSaveButton?.isEnabled = !busy
         intakeResetButton?.isEnabled = !busy
     }
 
@@ -642,6 +716,122 @@ class MainActivity : AppCompatActivity() {
                     .setNegativeButton(tr("Vazgeç"), null).show()
             } else showError(error)
         }
+    }
+
+    private fun onAutoFsStateChanged(state: AutoFsIntakeState) {
+        if (!isAutoFsModule() || isFinishing || isDestroyed || restoringIntake || intakeStateToRestore != null) return
+        if (!autoFsIntake.isForSession(session?.token.orEmpty())) return
+        val input = autoFsOrderField ?: return
+        if (input.text.toString() != state.orderId) {
+            syncingAutoFsOrder = true
+            try { input.setText(state.orderId); input.setSelection(input.length()) }
+            finally { syncingAutoFsOrder = false }
+        }
+        formViews(content).forEach { if (it is EditText || it is Button || it is Spinner) it.isEnabled = !state.busy }
+        updateIntakeSaveState()
+        val result = state.photoResult
+        val verified = result?.verification?.verified == true && state.blockedReason != "unsupported_format"
+        val code = result?.fsCodes?.joinToString(", ").orEmpty()
+        autoFsReadStatus?.text = when (state.photoPhase) {
+            "preparing", "queued" -> words("Photo queued for reading. You can enter measurements.", "Foto en espera. Puedes introducir las medidas.")
+            "processing" -> words("Reading FS and checking the customer name…", "Leyendo FS y verificando el nombre del cliente…")
+            "error" -> words("FS could not be read reliably. Try again or enter it manually.", "No se pudo leer FS con confianza. Reintenta o introdúcelo manualmente.") + "\n" + autoFsReason(state.photoError)
+            "ready" -> when {
+                verified && state.applied -> words("Verified and filled: $code", "Verificado y completado: $code")
+                verified -> words("Verified: $code. Your manual FS entry was preserved.", "Verificado: $code. Se conservó el FS introducido manualmente.")
+                else -> words("FS was not verified. Check the label or enter it manually.", "FS no verificado. Comprueba la etiqueta o introdúcelo manualmente.") +
+                    (if (code.isNotBlank()) "\n${words("Read", "Leído")}: $code" else "") +
+                    "\n" + autoFsReason(state.blockedReason ?: result?.verification?.reason ?: result?.status)
+            }
+            else -> words("Take or select the label photo to start reading FS.", "Toma o selecciona la foto de etiqueta para leer FS.")
+        }
+        result?.verification?.let { verification ->
+            val names = listOfNotNull(
+                verification.observedCustomerName?.takeIf { it.isNotBlank() }?.let { words("Label name: $it", "Nombre en etiqueta: $it") },
+                verification.customerName?.takeIf { it.isNotBlank() }?.let { words("System name: $it", "Nombre en sistema: $it") }
+            )
+            if (names.isNotEmpty()) autoFsReadStatus?.append("\n" + names.joinToString("\n"))
+        }
+        autoFsReadStatus?.setTextColor(if (verified) Color.rgb(4,120,87) else MUTED)
+        autoFsRetryButton?.isEnabled = !state.busy && !intakePhotos["labelPhoto"].isNullOrBlank() && state.photoPhase !in setOf("preparing", "queued", "processing")
+        when (state.savePhase) {
+            "saving" -> status(words("Saving package…", "Guardando paquete…"))
+            "checking_label" -> status(words("Package saved. Checking Auto Label rules…", "Paquete guardado. Comprobando reglas de Auto Label…"))
+            "duplicate" -> if (autoFsDuplicateDialog?.isShowing != true) {
+                autoFsDuplicateDialog = AlertDialog.Builder(this).setTitle(tr("Bu paket zaten kayıtlı"))
+                    .setMessage(state.saveError.orEmpty() + words("\nCreate another package anyway?", "\n¿Crear otro paquete de todos modos?"))
+                    .setPositiveButton(tr("Yine de ekle")) { _, _ -> autoFsIntake.confirmDuplicate() }
+                    .setNegativeButton(tr("Vazgeç")) { _, _ -> autoFsIntake.dismissDuplicate() }
+                    .setOnCancelListener { autoFsIntake.dismissDuplicate() }.show()
+            }
+            "failed" -> {
+                val error = state.saveError.orEmpty()
+                autoFsIntake.consumeSaveResult()
+                status(error)
+                AlertDialog.Builder(this).setTitle(words("Could not save package", "No se pudo guardar el paquete"))
+                    .setMessage(error).setPositiveButton(tr("Tamam"), null).show()
+            }
+            "completed" -> state.receipt?.let { receipt ->
+                if (autoFsResultShowing) return@let
+                autoFsResultShowing = true
+                status(words("Package saved: Box ${receipt.boxId}", "Paquete guardado: Box ${receipt.boxId}"))
+                if (receipt.boxId.isBlank()) {
+                    autoFsResultDialog = AlertDialog.Builder(this).setTitle(words("Package saved", "Paquete guardado"))
+                        .setMessage(words("No Box ID was returned. Check inventory before creating another package.", "No se recibió Box ID. Revisa el inventario antes de crear otro paquete."))
+                        .setPositiveButton(tr("Tamam"), null).create().apply {
+                            setOnDismissListener { finishAutoFsReceipt() }; show()
+                        }
+                } else {
+                    val decision = receipt.label
+                    if (decision?.outcome == "label" && decision.shippingLabel != null) {
+                        prepareLabelPrintDialog(LabelJob(boxId = receipt.boxId, url = decision.shippingLabel,
+                            carrier = decision.carrierName, pageIndex = carrierPageIndex(decision.carrierName),
+                            warehouseId = decision.identity.id, orderId = decision.identity.orderId),
+                            onClosed = ::finishAutoFsReceipt,
+                            onFailed = { showAutoFsReceiptQr(receipt, words("Package saved. The shipping label could not be downloaded; use the Box ID QR.", "Paquete guardado. No se pudo descargar la etiqueta; usa el QR del Box ID.")) })
+                    } else {
+                        showAutoFsReceiptQr(receipt)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showAutoFsReceiptQr(receipt: AutoFsSaveReceipt, notice: String? = receipt.reason) {
+        val body = receipt.payload
+        val desi = body.optDouble("sideA", 0.0) * body.optDouble("sideB", 0.0) * body.optDouble("sideC", 0.0) /
+            if (body.optString("dimensionsType") == "Kg") 5000.0 else 139.0
+        showQrPrintModal(receipt.boxId, desi, body.optString("inboundTracking"),
+            notice?.takeIf { it.isNotBlank() } ?: words("No shipping label was assigned. Use the Box ID QR.", "No se asignó etiqueta de envío. Usa el QR del Box ID."),
+            onClosed = ::finishAutoFsReceipt)
+    }
+
+    private fun finishAutoFsReceipt() {
+        if (destroyingActivity || isChangingConfigurations || isFinishing || isDestroyed) return
+        autoFsResultShowing = false
+        autoFsResultDialog = null
+        autoFsIntake.consumeSaveResult()
+        autoFsIntake.reset()
+        showInboundPackageForm(autoFs = true)
+    }
+
+    private fun autoFsReason(reason: String?): String = when (reason) {
+        "unsupported_format" -> words("The read FS has an unsupported length. Check it manually.", "El FS leído tiene una longitud no admitida. Compruébalo manualmente.")
+        "auth_required" -> words("Sign in again to read the photo.", "Inicia sesión de nuevo para leer la foto.")
+        "worker_unavailable" -> words("The reader is offline. Try again shortly.", "El lector está desconectado. Inténtalo en unos momentos.")
+        "queue_full" -> words("The reader is busy. Try again shortly.", "El lector está ocupado. Inténtalo en unos momentos.")
+        "timeout", "job_expired" -> words("The reading timed out. Please try again.", "La lectura agotó el tiempo. Inténtalo de nuevo.")
+        "verification_unavailable" -> words("System verification could not be completed.", "No se pudo completar la verificación del sistema.")
+        "invalid_file" -> words("The photo could not be used. Take it again.", "No se pudo usar la foto. Tómala de nuevo.")
+        "read_error" -> words("The reading service could not complete the request.", "El servicio de lectura no pudo completar la solicitud.")
+        "customer_not_found" -> words("The order customer could not be found.", "No se pudo encontrar el cliente del pedido.")
+        "customer_name_missing", "label_name_missing", "customer_name_not_read" -> words("The customer name could not be read.", "No se pudo leer el nombre del cliente.")
+        "customer_name_mismatch", "name_mismatch" -> words("The customer name does not match the order.", "El nombre del cliente no coincide con el pedido.")
+        "order_not_found", "not_found" -> words("The FS was not found in the system.", "No se encontró el FS en el sistema.")
+        "multiple", "multiple_fs", "ambiguous" -> words("More than one FS was detected; check the label.", "Se detectó más de un FS; comprueba la etiqueta.")
+        "blurry", "blurred", "too_blurry" -> words("The photo is blurry; take a clearer photo.", "La foto está borrosa; toma una foto más clara.")
+        "not_detected", "unreadable" -> words("FS could not be detected reliably in this photo.", "No se pudo detectar FS con confianza en esta foto.")
+        else -> ""
     }
 
     private fun showWarehouseIntakeDialog(saved: Bundle? = null) {
@@ -741,11 +931,11 @@ class MainActivity : AppCompatActivity() {
         return ""
     }
 
-    private fun showQrPrintModal(boxId: String, desi: Double, inboundTracking: String) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+    private fun showQrPrintModal(boxId: String, desi: Double, inboundTracking: String, notice: String? = null, onClosed: (() -> Unit)? = null) {
+        if (onClosed == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
         ) {
-            afterPrinterPermission = { showQrPrintModal(boxId, desi, inboundTracking) }
+            afterPrinterPermission = { showQrPrintModal(boxId, desi, inboundTracking, notice, onClosed) }
             permissionLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN))
             return
         }
@@ -774,6 +964,10 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setPadding(0, dp(5), 0, dp(14))
         }, matchWrap())
+        if (!notice.isNullOrBlank()) card.addView(TextView(this).apply {
+            text = notice; textSize = 13f; setTextColor(Color.rgb(146,64,14))
+            setPadding(dp(10),dp(10),dp(10),dp(10)); background = rounded(Color.rgb(255,251,235))
+        }, matchWrap().apply { bottomMargin = dp(10) })
         val qrView = ImageView(this).apply {
             setImageBitmap(qrBitmap)
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -799,8 +993,8 @@ class MainActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(12))
         }, matchWrap())
 
-        val devices = runCatching { printer.pairedDevices() }.getOrElse { emptyList() }
-        val deviceSpinner = printerSpinner(devices) { selected ->
+        var devices = runCatching { printer.pairedDevices() }.getOrElse { emptyList() }
+        val deviceSpinner = printerSpinner(devices, { devices }) { selected ->
             val next = printer.settingsFor(selected?.address)
             if (next != qrSettings) {
                 qrSettings = next
@@ -830,7 +1024,16 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
-            printAction()
+            if (onClosed != null) ensureBluetoothThen {
+                val available = runCatching { printer.pairedDevices() }.getOrElse { emptyList() }
+                if (available != devices) {
+                    devices = available
+                    deviceSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+                        listOf(words("Select a Zebra printer", "Seleccione una impresora Zebra")) + devices.map { it.name + " · " + it.address })
+                    deviceSpinner.setSelection(printer.preferredDeviceIndex(devices) + 1)
+                    toast(words("Select the printer, then tap Print.", "Selecciona la impresora y pulsa Imprimir."))
+                } else printAction()
+            } else printAction()
         }
         card.addView(zebraButton, matchWrap(dp(52)).apply { topMargin = dp(10) })
         card.addView(secondaryButton(tr("Sistem Yazdır")) {
@@ -850,6 +1053,7 @@ class MainActivity : AppCompatActivity() {
 
         dialog.setContentView(ScrollView(this).apply { addView(card) })
         dialog.setCanceledOnTouchOutside(false)
+        if (onClosed != null) { autoFsResultDialog = dialog; dialog.setOnDismissListener { onClosed() } }
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
@@ -881,13 +1085,16 @@ class MainActivity : AppCompatActivity() {
                 intakePhotos.remove(target); preview.setImageDrawable(null); preview.visibility = View.GONE
                 photoRemoveButtons[target]?.visibility = View.GONE
                 choose.text = "📷  $title"; choose.setTextColor(PRIMARY)
+                if (isAutoFsModule() && target == "labelPhoto") session?.token?.let { autoFsIntake.setLabelPhoto(null, it) }
             }.apply { textSize = 11f; visibility = View.GONE }
             photoRemoveButtons[target] = remove
             addView(remove, matchWrap(dp(36)))
         }
     }
 
-    private fun imageUriToDataUrl(uri: Uri): String = PhotoImageEncoder.dataUrl(this, uri)
+    private fun imageUriToDataUrl(uri: Uri): String =
+        if (isAutoFsModule() && pendingPhotoTarget == "labelPhoto") PhotoImageEncoder.dataUrl(this, uri, maxSide = 2400, jpegQuality = 94)
+        else PhotoImageEncoder.dataUrl(this, uri)
 
     private fun startPhotoSelection(target: String, camera: Boolean) {
         if (pendingPhotoTarget != null || target !in IntakePhotoStorage.TARGETS) return
@@ -919,7 +1126,7 @@ class MainActivity : AppCompatActivity() {
     private fun finishPhotoSelection(uri: Uri?) {
         val target = pendingPhotoTarget
         try {
-            if (uri != null && target != null && session != null && currentModule.id == MobileModules.addPackage.id &&
+            if (uri != null && target != null && session != null && isIntakeModule() && !intakeBusy() &&
                 photoPreviews.containsKey(target) &&
                 (target !in WarehouseIntakeInput.PHOTO_KEYS || warehouseIntakeDialog?.isShowing == true)) {
                 runCatching { showIntakePhoto(target, imageUriToDataUrl(uri)) }
@@ -938,6 +1145,7 @@ class MainActivity : AppCompatActivity() {
         }
         photoPreviews[target]?.apply { setImageBitmap(bitmap); visibility = View.VISIBLE }
         photoRemoveButtons[target]?.visibility = View.VISIBLE
+        if (isAutoFsModule() && target == "labelPhoto") session?.token?.let { autoFsIntake.setLabelPhoto(data, it) }
     }
 
     private fun clearPendingPhoto() {
@@ -956,6 +1164,8 @@ class MainActivity : AppCompatActivity() {
         if (view is android.view.ViewGroup) (0 until view.childCount).flatMap { formViews(view.getChildAt(it)) } else emptyList()
 
     private fun restoreIntakeForm(saved: Bundle) {
+        restoringIntake = true
+        try {
         val views = formViews(content)
         views.filterIsInstance<EditText>().zip(saved.getStringArrayList("fields").orEmpty()).forEach { (input, text) -> input.setText(text) }
         restoringDepotSelection = true
@@ -964,12 +1174,19 @@ class MainActivity : AppCompatActivity() {
         } finally { restoringDepotSelection = false }
         saved.getBundle("warehouse_form")?.let(::showWarehouseIntakeDialog)
         photoStorage.loadPhotos(photoDraftName).forEach { (target, data) -> runCatching { showIntakePhoto(target, data) } }
+        } finally { restoringIntake = false }
+        if (isAutoFsModule()) {
+            if (autoFsIntake.state.value?.orderId.isNullOrEmpty() && !autoFsOrderField?.text.isNullOrEmpty())
+                autoFsIntake.setOrderId(autoFsOrderField?.text.toString())
+            onAutoFsStateChanged(autoFsIntake.state.value ?: AutoFsIntakeState())
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        if (::content.isInitialized && session != null && currentModule.id == MobileModules.addPackage.id) {
+        if (::content.isInitialized && session != null && isIntakeModule()) {
             val views = formViews(content)
             val form = Bundle().apply {
+                putBoolean("autoFs", isAutoFsModule())
                 putStringArrayList("fields", ArrayList(views.filterIsInstance<EditText>().map { it.text.toString() }))
                 putInt("unit", views.filterIsInstance<Spinner>().firstOrNull()?.selectedItemPosition ?: 0)
                 putString("depot", views.firstOrNull { it.isSelected && it.tag in listOf("A", "L", "R", "W") }?.tag as? String)
@@ -1494,7 +1711,7 @@ class MainActivity : AppCompatActivity() {
         } else action()
     }
 
-    private fun printerSpinner(devices: List<PrinterDevice>, onChanged: (PrinterDevice?) -> Unit = {}): Spinner = Spinner(this).apply {
+    private fun printerSpinner(devices: List<PrinterDevice>, devicesProvider: () -> List<PrinterDevice> = { devices }, onChanged: (PrinterDevice?) -> Unit = {}): Spinner = Spinner(this).apply {
         val preferred = printer.preferredDeviceIndex(devices)
         val prompt = when {
             devices.isEmpty() -> words("No paired Zebra printer", "No hay impresoras Zebra vinculadas")
@@ -1506,7 +1723,7 @@ class MainActivity : AppCompatActivity() {
         setSelection(preferred + 1)
         onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val selected = devices.getOrNull(position - 1)
+                val selected = devicesProvider().getOrNull(position - 1)
                 selected?.let(printer::rememberSelection)
                 onChanged(selected)
             }
@@ -1529,7 +1746,13 @@ class MainActivity : AppCompatActivity() {
                 .setNegativeButton(tr("Kapat"), null).show()
             return@ensureBluetoothThen
         }
+        prepareLabelPrintDialog(job)
+    }
+
+    /** Oto FS always offers the preview, even before a Bluetooth printer is paired. */
+    private fun prepareLabelPrintDialog(job: LabelJob, onClosed: (() -> Unit)? = null, onFailed: (() -> Unit)? = null) {
         val loading = AlertDialog.Builder(this).setTitle(tr("Etiket hazırlanıyor")).setMessage(words("Downloading label…", "Descargando etiqueta…")).setCancelable(false).create()
+        if (onClosed != null) autoFsResultDialog = loading
         loading.show()
         val settings = printer.settingsFor()
         api.download(job.url) { downloaded ->
@@ -1547,16 +1770,17 @@ class MainActivity : AppCompatActivity() {
                             rendered.getOrNull()?.first?.recycle()
                             return@runOnUiThread
                         }
-                        rendered.onSuccess { (bitmap, prepared) -> showReadyLabelDialog(job, binary, bitmap, prepared, settings) }.onFailure(::showError)
+                        rendered.onSuccess { (bitmap, prepared) -> showReadyLabelDialog(job, binary, bitmap, prepared, settings, onClosed) }
+                            .onFailure { if (onFailed != null) onFailed() else showError(it) }
                     }
                 }
-            }.onFailure { loading.dismiss(); showError(it) }
+            }.onFailure { loading.dismiss(); if (onFailed != null) onFailed() else showError(it) }
         }
     }
 
     private fun showReadyLabelDialog(job: LabelJob, binary: BinaryResponse, bitmap: Bitmap,
-        prepared: ZplRasterEncoder.PreparedRaster, initialSettings: PrinterSettings) {
-        val devices = runCatching { printer.pairedDevices() }.getOrElse { emptyList() }
+        prepared: ZplRasterEncoder.PreparedRaster, initialSettings: PrinterSettings, onClosed: (() -> Unit)? = null) {
+        var devices = runCatching { printer.pairedDevices() }.getOrElse { emptyList() }
         val counterEvents = labelCounterEvents(job)
         var activeBitmap = bitmap
         var activePrepared = prepared
@@ -1594,7 +1818,7 @@ class MainActivity : AppCompatActivity() {
                 text = if (preparing) tr("Etiket hazırlanıyor") else if (printing) tr("Gönderiliyor…") else tr("Zebra ile Yazdır")
             }
         }
-        val spinner = printerSpinner(devices) { device ->
+        val spinner = printerSpinner(devices, { devices }) { device ->
             val next = printer.settingsFor(device?.address)
             val currentGeneration = ++generation
             preview.rotation = if (next.orientation == PrintOrientation.INVERTED) 180f else 0f
@@ -1628,14 +1852,15 @@ class MainActivity : AppCompatActivity() {
         panel.addView(label(tr("Zebra yazıcı"))); panel.addView(spinner, matchWrap(dp(50))); panel.addView(label(tr("Kopya"))); panel.addView(copies, matchWrap(dp(50)))
         dialog = AlertDialog.Builder(this).setTitle(tr("Etiket Yazdır")).setView(ScrollView(this).apply { addView(panel) })
             .setPositiveButton(tr("Zebra ile Yazdır"), null).setNegativeButton(tr("Kapat"), null).create()
-        dialog.setOnDismissListener { closed = true; generation++; if (!activeBitmap.isRecycled) activeBitmap.recycle() }
+        dialog.setOnDismissListener { closed = true; generation++; if (!activeBitmap.isRecycled) activeBitmap.recycle(); onClosed?.invoke() }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                fun sendToPrinter() {
                 val device = selectedPrinter(spinner, devices)
-                if (device == null) { toast(tr("Önce Zebra QLn420'yi Android Bluetooth ayarlarından eşleştirin.")); return@setOnClickListener }
-                if (preparing || printing || !ready) return@setOnClickListener
+                if (device == null) { toast(tr("Önce Zebra QLn420'yi Android Bluetooth ayarlarından eşleştirin.")); return }
+                if (preparing || printing || !ready) return
                 val settings = printer.settingsFor(device.address)
-                if (activeBitmap.width != settings.widthDots || activeBitmap.height != settings.heightDots) return@setOnClickListener
+                if (activeBitmap.width != settings.widthDots || activeBitmap.height != settings.heightDots) return
                 val count = copies.text.toString().toIntOrNull()?.coerceIn(1, 20) ?: 1
                 printing = true; spinner.isEnabled = false; updateButton()
                 printer.printTo(device, activePrepared.zpl(count), settings) { result ->
@@ -1644,10 +1869,23 @@ class MainActivity : AppCompatActivity() {
                     printing = false; spinner.isEnabled = true; updateButton()
                     result.onSuccess { toast(tr("Etiket Zebra'ya ZPL olarak gönderildi")); dialog.dismiss() }.onFailure(::showError)
                 }
+                }
+                if (onClosed != null) ensureBluetoothThen {
+                    if (closed || isFinishing || isDestroyed) return@ensureBluetoothThen
+                    val available = runCatching { printer.pairedDevices() }.getOrElse { emptyList() }
+                    if (available != devices) {
+                        devices = available
+                        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+                            listOf(words("Select a Zebra printer", "Seleccione una impresora Zebra")) + devices.map { it.name + " · " + it.address })
+                        spinner.setSelection(printer.preferredDeviceIndex(devices) + 1)
+                        toast(words("Select the printer, then tap Print.", "Selecciona la impresora y pulsa Imprimir."))
+                    } else sendToPrinter()
+                } else sendToPrinter()
             }
         }
+        if (onClosed != null) autoFsResultDialog = dialog
         dialog.show()
-        counterEvents.previewShown()
+        if (onClosed == null || autoFsIntake.claimPreviewOpened()) counterEvents.previewShown()
     }
 
     private fun labelCounterEvents(job: LabelJob) = LabelCounterEvents(job,
@@ -1858,9 +2096,12 @@ class MainActivity : AppCompatActivity() {
         if (devices.isEmpty()) content.addView(emptyState(tr("Eşleştirilmiş cihaz yok. QLN420'yi Android Bluetooth ayarlarından bir kez eşleştirin.")))
     }
 
-    private fun confirmLogout() = AlertDialog.Builder(this).setTitle(tr("Çıkış yapılsın mı?")).setMessage(tr("Yerel oturum bilgisi silinecek."))
-        .setPositiveButton(tr("Çıkış")) { _, _ -> printer.disconnect(); sessions.clear(); session = null; api.token = null; showLogin() }
-        .setNegativeButton(tr("Vazgeç"), null).show()
+    private fun confirmLogout() {
+        if (intakeBusy()) { toast(words("Wait for the package result before leaving.", "Espera el resultado del paquete antes de salir.")); return }
+        AlertDialog.Builder(this).setTitle(tr("Çıkış yapılsın mı?")).setMessage(tr("Yerel oturum bilgisi silinecek."))
+            .setPositiveButton(tr("Çıkış")) { _, _ -> autoFsIntake.reset(); printer.disconnect(); sessions.clear(); session = null; api.token = null; showLogin() }
+            .setNegativeButton(tr("Vazgeç"), null).show()
+    }
 
     private fun showError(error: Throwable) {
         if (error is ApiException && error.status == 401) {
@@ -1933,6 +2174,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         destroyingActivity = true
+        autoFsResultDialog?.dismiss()
+        autoFsDuplicateDialog?.dismiss()
         warehouseIntakeDialog?.dismiss()
         api.detachCallbacks(); updater.close(); printer.shutdown(); labelExecutor.shutdown(); super.onDestroy()
     }

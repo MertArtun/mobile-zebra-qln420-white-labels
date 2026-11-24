@@ -1,6 +1,6 @@
 """After assembleRelease, create only public distribution files (never signing keys)."""
 from pathlib import Path
-import hashlib, json, re, shutil, zipfile
+import argparse, hashlib, json, re, shutil, zipfile
 
 project = Path(__file__).resolve().parent
 gradle = (project / 'app/build.gradle.kts').read_text(encoding='utf-8')
@@ -8,14 +8,16 @@ code = int(re.search(r'versionCode = (\d+)', gradle)[1])
 name = re.search(r'versionName = "([^"]+)"', gradle)[1]
 apk = project / 'app/build/outputs/apk/release/app-release.apk'
 if not apk.is_file(): raise SystemExit('Build signed release first: gradlew.bat assembleRelease')
-out = project.parent / 'output/fmna-mobile-update'
+parser = argparse.ArgumentParser()
+parser.add_argument('--output', type=Path, default=project.parent / 'output/fmna-mobile-update')
+out = parser.parse_args().output.resolve()
 out.mkdir(parents=True, exist_ok=True)
 shutil.copy2(apk, out/'mobileapp.apk')
 manifest = {
     'versionCode': code, 'versionName': name,
     'apkUrl': 'https://desktop.fmnaship.com/desktopapp/mobileapp.apk',
-    'notes': 'Corrects QLn label length for gap labels. Select your actual dimensions (4 x 6 for this roll), choose Gap and tap Apply to Zebra. The app writes the length directly, reads it back and saves only after it matches. Check FEED alignment, then print one test label.',
-    'notesEs': 'Corrige el largo de etiqueta en QLn con papel separado. Selecciona la medida real (4 x 6 para este rollo), elige Separación entre etiquetas y pulsa Aplicar a Zebra. La app escribe el largo, lo verifica en Zebra y guarda si coincide. Comprueba FEED y luego imprime una prueba.',
+    'notes': 'Adds a separate Add Package (Oto FS) page. Label photos are read with Ollama and FS is filled only after customer verification. Saving uses the same Auto Label rules: shipping label with Box ID when eligible, otherwise Box ID QR. The original Add Package page remains available.',
+    'notesEs': 'Añade la página Agregar paquete (Oto FS). Ollama lee la foto y completa FS tras verificar el cliente. Al guardar se aplican las reglas de Auto Label: etiqueta con Box ID si corresponde, o QR del Box ID. La página original sigue disponible.',
     'sha256': hashlib.sha256(apk.read_bytes()).hexdigest()
 }
 (out/'mobile-update.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -60,7 +62,7 @@ gerekebilir ve yerel oturum/ayarlar silinir. Çalışanlara ilk günden bu relea
 Bu dosyalar yerelde hazırlanmıştır; sunucuya yükleme yapılmamıştır.
 '''
 (out/'KURULUM.txt').write_text(instructions, encoding='utf-8')
-with zipfile.ZipFile(project.parent/'output/fmna-mobile-update.zip','w',zipfile.ZIP_DEFLATED) as archive:
+with zipfile.ZipFile(out.parent / (out.name + '.zip'),'w',zipfile.ZIP_DEFLATED) as archive:
     for filename in ('mobileapp.apk','mobile-update.json','KURULUM.txt'):
         archive.write(out/filename, filename)
 print('Public update package:', out)

@@ -12,7 +12,7 @@ import java.io.IOException
 
 /** Produces the existing upload format without decoding the camera's full-resolution bitmap. */
 internal object PhotoImageEncoder {
-    fun dataUrl(context: Context, uri: Uri): String {
+    fun dataUrl(context: Context, uri: Uri, maxSide: Int = 1280, jpegQuality: Int = 75): String {
         fun imageStream() = context.contentResolver.openInputStream(uri)
             ?: throw IOException("The photo could not be opened.")
 
@@ -22,7 +22,7 @@ internal object PhotoImageEncoder {
             throw IOException("The selected file is not a readable image.")
         }
         options.inSampleSize = 1
-        while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 2560) {
+        while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > maxSide * 2) {
             options.inSampleSize *= 2
         }
         options.inJustDecodeBounds = false
@@ -43,7 +43,7 @@ internal object PhotoImageEncoder {
         try {
             var bitmap = own(imageStream().use { BitmapFactory.decodeStream(it, null, options) }
                 ?: throw IOException("The photo could not be decoded."))
-            val ratio = minOf(1.0, 1280.0 / maxOf(bitmap.width, bitmap.height))
+            val ratio = minOf(1.0, maxSide.toDouble() / maxOf(bitmap.width, bitmap.height))
             if (ratio < 1.0) {
                 bitmap = own(Bitmap.createScaledBitmap(
                     bitmap,
@@ -67,7 +67,7 @@ internal object PhotoImageEncoder {
             }
 
             return ByteArrayOutputStream().use { bytes ->
-                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 75, bytes)) {
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, bytes)) {
                     throw IOException("The photo could not be encoded.")
                 }
                 "data:image/jpeg;base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
