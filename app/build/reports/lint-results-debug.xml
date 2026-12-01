@@ -2,6 +2,86 @@
 <issues format="6" by="lint 8.4.2">
 
     <issue
+        id="ExifInterface"
+        severity="Warning"
+        message="Avoid using `android.media.ExifInterface`; use `androidx.exifinterface.media.ExifInterface` instead"
+        category="Correctness"
+        priority="6"
+        summary="Using `android.media.ExifInterface`"
+        explanation="The `android.media.ExifInterface` implementation has some known security bugs in older versions of Android. There is a new implementation available of this library in the support library, which is preferable."
+        errorLine1="import android.media.ExifInterface"
+        errorLine2="       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\PhotoImageEncoder.kt"
+            line="7"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="RequiresFeature"
+        severity="Warning"
+        message="`addWebMessageListener` should only be called if the feature `WEB_MESSAGE_LISTENER` is present; to check call `androidx.webkit.WebViewFeature#isFeatureSupported`"
+        category="Correctness"
+        priority="6"
+        summary="Requires Feature"
+        explanation="Some APIs require optional features to be present. This check makes sure that calls to these APIs are surrounded by a check which enforces this."
+        errorLine1="        WebViewCompat.addWebMessageListener(web, &quot;FmnaBluetooth&quot;, setOf(ORIGIN)) { _, message, source, isMainFrame, reply ->"
+        errorLine2="        ^">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\WarehouseActivity.kt"
+            line="82"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="RequiresFeature"
+        severity="Warning"
+        message="`addWebMessageListener` should only be called if the feature `WEB_MESSAGE_LISTENER` is present; to check call `androidx.webkit.WebViewFeature#isFeatureSupported`"
+        category="Correctness"
+        priority="6"
+        summary="Requires Feature"
+        explanation="Some APIs require optional features to be present. This check makes sure that calls to these APIs are surrounded by a check which enforces this."
+        errorLine1="                    WebViewCompat.addWebMessageListener(popup, &quot;FmnaSystemPrint&quot;, setOf(ORIGIN)) { _, _, source, mainFrame, _ ->"
+        errorLine2="                    ^">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\WarehouseActivity.kt"
+            line="137"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="RequiresFeature"
+        severity="Warning"
+        message="`addWebMessageListener` should only be called if the feature `WEB_MESSAGE_LISTENER` is present; to check call `androidx.webkit.WebViewFeature#isFeatureSupported`"
+        category="Correctness"
+        priority="6"
+        summary="Requires Feature"
+        explanation="Some APIs require optional features to be present. This check makes sure that calls to these APIs are surrounded by a check which enforces this."
+        errorLine1="                    WebViewCompat.addWebMessageListener(popup, &quot;FmnaSystemPrint&quot;, setOf(ORIGIN)) { _, _, source, mainFrame, _ ->"
+        errorLine2="                    ^">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\WarehouseActivity.kt"
+            line="137"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="RequiresFeature"
+        severity="Warning"
+        message="`postMessage` should only be called if the feature `WEB_MESSAGE_LISTENER` is present; to check call `androidx.webkit.WebViewFeature#isFeatureSupported`"
+        category="Correctness"
+        priority="6"
+        summary="Requires Feature"
+        explanation="Some APIs require optional features to be present. This check makes sure that calls to these APIs are surrounded by a check which enforces this."
+        errorLine1="            runCatching { reply.postMessage(result.toString()) }"
+        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\WarehouseActivity.kt"
+            line="221"
+            column="27"/>
+    </issue>
+
+    <issue
         id="UnusedAttribute"
         severity="Warning"
         message="Attribute `usesPermissionFlags` is only used in API level 31 and higher (current min is 26)"
@@ -13,72 +93,26 @@
         errorLine2="                                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml"
-            line="9"
+            line="11"
             column="71"/>
     </issue>
 
     <issue
-        id="GradleDependency"
+        id="SetTextI18n"
         severity="Warning"
-        message="A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.19.0"
-        category="Correctness"
-        priority="4"
-        summary="Obsolete Gradle Dependency"
-        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
-        errorLine1="    implementation(&quot;androidx.core:core-ktx:1.13.1&quot;)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="        progressText?.text = text(&quot;Downloading update&quot;, &quot;Descargando actualización&quot;) +"
+        errorLine2="                             ^">
         <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts"
-            line="39"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        severity="Warning"
-        message="A newer version of androidx.appcompat:appcompat than 1.7.0 is available: 1.7.1"
-        category="Correctness"
-        priority="4"
-        summary="Obsolete Gradle Dependency"
-        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
-        errorLine1="    implementation(&quot;androidx.appcompat:appcompat:1.7.0&quot;)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts"
-            line="40"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        severity="Warning"
-        message="A newer version of androidx.activity:activity-ktx than 1.9.2 is available: 1.13.0"
-        category="Correctness"
-        priority="4"
-        summary="Obsolete Gradle Dependency"
-        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
-        errorLine1="    implementation(&quot;androidx.activity:activity-ktx:1.9.2&quot;)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts"
-            line="41"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        severity="Warning"
-        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.4 is available: 2.11.0"
-        category="Correctness"
-        priority="4"
-        summary="Obsolete Gradle Dependency"
-        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
-        errorLine1="    implementation(&quot;androidx.lifecycle:lifecycle-runtime-ktx:2.8.4&quot;)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts"
-            line="42"
-            column="21"/>
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\AppUpdateInstaller.kt"
+            line="311"
+            column="30"/>
     </issue>
 
     <issue
@@ -95,7 +129,7 @@
         errorLine2="                                                                ~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="83"
+            line="207"
             column="65"/>
     </issue>
 
@@ -113,188 +147,8 @@
         errorLine2="                                                                ~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="84"
+            line="208"
             column="65"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="            text = &quot;Professional Warehouse\nManagement&quot;"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="88"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="            text = &quot;Professional Warehouse\nManagement&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="88"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="            text = &quot;Professional Warehouse\nManagement&quot;"
-        errorLine2="                                            ~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="88"
-            column="45"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="            text = &quot;Amazon dropshipping operasyonlarınızı yönetin, paketleri takip edin ve lojistik iş akışınızı optimize edin.&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="96"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="        loginCard.addView(TextView(this).apply { text = &quot;Welcome Back&quot;; textSize = 25f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(23), 0, dp(3)) })"
-        errorLine2="                                                         ~~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="118"
-            column="58"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="        loginCard.addView(TextView(this).apply { text = &quot;Sign in to your warehouse account&quot;; textSize = 13f; setTextColor(MUTED); setPadding(0, 0, 0, dp(18)) })"
-        errorLine2="                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="119"
-            column="58"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="            if (mail.isBlank() || pass.isBlank()) error.text = &quot;E-posta ve şifre zorunludur.&quot;"
-        errorLine2="                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="129"
-            column="65"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="                login.text = &quot;Bağlanıyor…&quot;"
-        errorLine2="                              ~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="132"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="                    login.text = &quot;Giriş Yap&quot;"
-        errorLine2="                                  ~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="136"
-            column="35"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="            text = &quot;Yapıştır&quot;"
-        errorLine2="                    ~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="176"
-            column="21"/>
     </issue>
 
     <issue
@@ -311,7 +165,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="198"
+            line="321"
             column="21"/>
     </issue>
 
@@ -329,7 +183,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="224"
+            line="347"
             column="21"/>
     </issue>
 
@@ -347,7 +201,7 @@
         errorLine2="                                                              ~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="273"
+            line="387"
             column="63"/>
     </issue>
 
@@ -365,26 +219,8 @@
         errorLine2="                                                              ~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="274"
+            line="388"
             column="63"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="        drawer.addView(TextView(this).apply { text=&quot;MAIN MENU&quot;; textSize=11f; letterSpacing=.12f; setTextColor(MUTED); setTypeface(typeface,Typeface.BOLD); setPadding(dp(6),dp(28),0,dp(10)) })"
-        errorLine2="                                                    ~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="278"
-            column="53"/>
     </issue>
 
     <issue
@@ -397,12 +233,84 @@
         explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
         url="https://developer.android.com/guide/topics/resources/localization.html"
         urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="                text = &quot;${moduleIcon(module.id)}    ${module.title}&quot;"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="            text = words(&quot;Version&quot;, &quot;Versión&quot;) + &quot; ${updater.installedVersionName} (${updater.installedVersionCode})&quot;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="283"
+            line="399"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="            text = words(&quot;Version&quot;, &quot;Versión&quot;) + &quot; ${updater.installedVersionName} (${updater.installedVersionCode})&quot;"
+        errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="399"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="                text = &quot;${moduleIcon(module.id)}    ${tr(module.title)}&quot;"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="438"
             column="24"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="        val desiValue=TextView(this).apply{text=&quot;0.00 DESI&quot;;textSize=22f;setTextColor(BRAND_600);setTypeface(typeface,Typeface.BOLD);setPadding(0,dp(12),0,0)}"
+        errorLine2="                                                 ~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="536"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="                choose.text = &quot;📷  $title&quot;; choose.setTextColor(PRIMARY)"
+        errorLine2="                              ~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="859"
+            column="31"/>
     </issue>
 
     <issue
@@ -419,7 +327,7 @@
         errorLine2="                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="334"
+            line="975"
             column="63"/>
     </issue>
 
@@ -437,8 +345,314 @@
         errorLine2="                                                     ~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="336"
+            line="977"
             column="54"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="                text = &quot;Laredo Warehouse&quot;; textSize = 22f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD)"
+        errorLine2="                        ~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1024"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="        val pageLabel = TextView(this).apply { text = &quot;Page 1/1&quot;; gravity = Gravity.CENTER; textSize = 12f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD) }"
+        errorLine2="                                                       ~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1094"
+            column="56"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="            rowTitle.addView(TextView(this).apply { text = &quot;SON ARAMALAR&quot;; textSize = 11f; setTextColor(MUTED); setTypeface(typeface, Typeface.BOLD) }, LinearLayout.LayoutParams(0, dp(34), 1f))"
+        errorLine2="                                                            ~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1120"
+            column="61"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="                text = words(&quot;Select All&quot;, &quot;Seleccionar todo&quot;) + &quot; (${rows.length()})&quot;; textSize = 14f; setTypeface(typeface, Typeface.BOLD)"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1163"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="                text = words(&quot;Select All&quot;, &quot;Seleccionar todo&quot;) + &quot; (${rows.length()})&quot;; textSize = 14f; setTypeface(typeface, Typeface.BOLD)"
+        errorLine2="                                                                 ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1163"
+            column="66"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="                    text = &quot;$depot     ●  $state&quot;; textSize = 12f; setTextColor(Color.rgb(180, 83, 9)); setPadding(0, dp(9), 0, 0)"
+        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1198"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="                    pageLabel.text = words(&quot;Page&quot;, &quot;Página&quot;) + &quot; ${pageIndex + 1}/$totalPages&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1234"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="                    pageLabel.text = words(&quot;Page&quot;, &quot;Página&quot;) + &quot; ${pageIndex + 1}/$totalPages&quot;"
+        errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1234"
+            column="64"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="                    pageLabel.text = words(&quot;Page&quot;, &quot;Página&quot;) + &quot; ${pageIndex + 1}/$totalPages&quot;"
+        errorLine2="                                                                   ~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1234"
+            column="68"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="            text = &quot;Scan a box with the camera. The system will fetch\nthe label and open the print screen.&quot;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1310"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="            text = &quot;Scan a box with the camera. The system will fetch\nthe label and open the print screen.&quot;"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1310"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="            text = &quot;Scan a box with the camera. The system will fetch\nthe label and open the print screen.&quot;"
+        errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1310"
+            column="72"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="            submit.isEnabled = false; submit.text = &quot;Etiketler getiriliyor…&quot;"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1421"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="        parseInfo.text = &quot;${parsed().first.size} &quot; + words(&quot;valid Box IDs&quot;, &quot;Box ID válidos&quot;)"
+        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1444"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="        parseInfo.text = &quot;${parsed().first.size} &quot; + words(&quot;valid Box IDs&quot;, &quot;Box ID válidos&quot;)"
+        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1444"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="        jobs.forEach { job -> panel.addView(TextView(this).apply { text = &quot;✓ ${job.boxId}&quot;; textSize = 13f; setTextColor(Color.rgb(4, 120, 87)); setPadding(0, dp(5), 0, dp(5)) }) }"
+        errorLine2="                                                                          ~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1450"
+            column="75"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="        errors.forEach { error -> panel.addView(TextView(this).apply { text = &quot;✕ $error&quot;; textSize = 12f; setTextColor(Color.rgb(185, 28, 28)); setPadding(0, dp(5), 0, dp(5)) }) }"
+        errorLine2="                                                                              ~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
+            line="1451"
+            column="79"/>
     </issue>
 
     <issue
@@ -455,80 +669,8 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="449"
+            line="1758"
             column="28"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="        titleView.text = &quot;Zebra Yazıcı&quot;"
-        errorLine2="                          ~~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="477"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="                else { isEnabled = false; printer.connect(device) { result -> isEnabled = true; result.onSuccess { connection.text = &quot;Bağlı: ${device.name}&quot;; status(&quot;Yazıcı bağlantısı kuruldu&quot;) }.onFailure { showError(it) } } }"
-        errorLine2="                                                                                                                                     ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="498"
-            column="134"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="                else { isEnabled = false; printer.connect(device) { result -> isEnabled = true; result.onSuccess { connection.text = &quot;Bağlı: ${device.name}&quot;; status(&quot;Yazıcı bağlantısı kuruldu&quot;) }.onFailure { showError(it) } } }"
-        errorLine2="                                                                                                                                      ~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="498"
-            column="135"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="        connectionRow.addView(secondaryButton(&quot;Bağlantıyı Kes&quot;) { printer.disconnect(); connection.text = &quot;Bağlı değil&quot; }, LinearLayout.LayoutParams(0, dp(48), 1f))"
-        errorLine2="                                                                                                           ~~~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="502"
-            column="108"/>
     </issue>
 
     <issue
@@ -545,8 +687,26 @@
         errorLine2="                                                                                                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="565"
+            line="1896"
             column="137"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        severity="Warning"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        category="Internationalization"
+        priority="6"
+        summary="TextView Internationalization"
+        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+        url="https://developer.android.com/guide/topics/resources/localization.html"
+        urls="https://developer.android.com/guide/topics/resources/localization.html"
+        errorLine1="            text = &quot;$title\n${words(&quot;(Optional)&quot;, &quot;(Opcional)&quot;)}&quot;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\WarehouseIntakeDialog.kt"
+            line="256"
+            column="20"/>
     </issue>
 
 </issues>

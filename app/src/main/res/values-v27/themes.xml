@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.ZebraQLN420" parent="Theme.ZebraQLN420.Base">
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

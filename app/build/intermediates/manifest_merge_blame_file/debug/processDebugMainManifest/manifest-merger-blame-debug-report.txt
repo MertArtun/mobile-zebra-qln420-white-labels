@@ -1,8 +1,8 @@
 1<?xml version="1.0" encoding="utf-8"?>
 2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
 3    package="com.fmna.zebraqln420"
-4    android:versionCode="11"
-5    android:versionName="3.6-soft-keyboard-fix" >
+4    android:versionCode="33"
+5    android:versionName="4.21" >
 6
 7    <uses-sdk
 8        android:minSdkVersion="26"
@@ -24,191 +24,226 @@
 18    <uses-permission android:name="android.permission.INTERNET" />
 18-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:6:5-67
 18-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:6:22-64
-19    <uses-permission
-19-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:7:5-95
-20        android:name="android.permission.BLUETOOTH"
-20-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:7:22-65
-21        android:maxSdkVersion="30" />
-21-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:7:66-92
-22    <uses-permission
-22-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:8:5-101
-23        android:name="android.permission.BLUETOOTH_ADMIN"
-23-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:8:22-71
-24        android:maxSdkVersion="30" />
-24-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:8:72-98
-25    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-25-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:9:5-76
-25-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:9:22-73
-26    <uses-permission
-26-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:10:5-120
-27        android:name="android.permission.BLUETOOTH_SCAN"
-27-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:10:22-70
-28        android:usesPermissionFlags="neverForLocation" />
-28-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:10:71-117
-29    <uses-permission android:name="android.permission.CAMERA" />
-29-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:11:5-65
-29-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:11:22-62
-30
-31    <permission
-31-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\40d67f068fc5228b7a617c48fca58ad6\workspace\transformed\core-1.13.1\AndroidManifest.xml:22:5-24:47
-32        android:name="com.fmna.zebraqln420.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
-32-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\40d67f068fc5228b7a617c48fca58ad6\workspace\transformed\core-1.13.1\AndroidManifest.xml:23:9-81
-33        android:protectionLevel="signature" />
-33-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\40d67f068fc5228b7a617c48fca58ad6\workspace\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
-34
-35    <uses-permission android:name="com.fmna.zebraqln420.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
-35-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\40d67f068fc5228b7a617c48fca58ad6\workspace\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
-35-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\40d67f068fc5228b7a617c48fca58ad6\workspace\transformed\core-1.13.1\AndroidManifest.xml:26:22-94
-36
-37    <uses-feature
-37-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:28:5-30:36
-38        android:name="android.hardware.camera.front"
-38-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:29:9-53
-39        android:required="false" /> <!-- TODO replace above two with next line after Android 4.2 -->
-39-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:30:9-33
-40    <!-- <uses-feature android:name="android.hardware.camera.any"/> -->
-41    <uses-feature
-41-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:33:5-35:36
-42        android:name="android.hardware.camera.autofocus"
-42-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:34:9-57
-43        android:required="false" />
-43-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:35:9-33
-44    <uses-feature
-44-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:36:5-38:36
-45        android:name="android.hardware.camera.flash"
-45-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:37:9-53
-46        android:required="false" />
-46-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:38:9-33
-47    <uses-feature
-47-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:39:5-41:36
-48        android:name="android.hardware.screen.landscape"
-48-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:40:9-57
-49        android:required="false" />
-49-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:41:9-33
-50    <uses-feature
-50-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:42:5-44:36
-51        android:name="android.hardware.wifi"
-51-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:43:9-45
-52        android:required="false" />
-52-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:44:9-33
-53
-54    <application
-54-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:13:5-28:19
-55        android:allowBackup="true"
-55-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:14:9-35
-56        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
-56-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\40d67f068fc5228b7a617c48fca58ad6\workspace\transformed\core-1.13.1\AndroidManifest.xml:28:18-86
-57        android:debuggable="true"
-58        android:extractNativeLibs="false"
-59        android:icon="@drawable/ic_launcher"
-59-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:15:9-45
-60        android:label="@string/app_name"
-60-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:16:9-41
-61        android:supportsRtl="true"
-61-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:17:9-35
-62        android:testOnly="true"
+19    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+19-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:7:5-83
+19-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:7:22-80
+20    <uses-permission
+20-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:8:5-95
+21        android:name="android.permission.BLUETOOTH"
+21-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:8:22-65
+22        android:maxSdkVersion="30" />
+22-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:8:66-92
+23    <uses-permission
+23-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:9:5-101
+24        android:name="android.permission.BLUETOOTH_ADMIN"
+24-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:9:22-71
+25        android:maxSdkVersion="30" />
+25-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:9:72-98
+26    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+26-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:10:5-76
+26-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:10:22-73
+27    <uses-permission
+27-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:11:5-120
+28        android:name="android.permission.BLUETOOTH_SCAN"
+28-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:11:22-70
+29        android:usesPermissionFlags="neverForLocation" />
+29-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:11:71-117
+30    <uses-permission android:name="android.permission.CAMERA" />
+30-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:12:5-65
+30-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:12:22-62
+31
+32    <permission
+32-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:22:5-24:47
+33        android:name="com.fmna.zebraqln420.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+33-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:23:9-81
+34        android:protectionLevel="signature" />
+34-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
+35
+36    <uses-permission android:name="com.fmna.zebraqln420.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+36-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
+36-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:26:22-94
+37
+38    <uses-feature
+38-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:28:5-30:36
+39        android:name="android.hardware.camera.front"
+39-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:29:9-53
+40        android:required="false" /> <!-- TODO replace above two with next line after Android 4.2 -->
+40-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:30:9-33
+41    <!-- <uses-feature android:name="android.hardware.camera.any"/> -->
+42    <uses-feature
+42-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:33:5-35:36
+43        android:name="android.hardware.camera.autofocus"
+43-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:34:9-57
+44        android:required="false" />
+44-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:35:9-33
+45    <uses-feature
+45-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:36:5-38:36
+46        android:name="android.hardware.camera.flash"
+46-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:37:9-53
+47        android:required="false" />
+47-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:38:9-33
+48    <uses-feature
+48-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:39:5-41:36
+49        android:name="android.hardware.screen.landscape"
+49-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:40:9-57
+50        android:required="false" />
+50-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:41:9-33
+51    <uses-feature
+51-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:42:5-44:36
+52        android:name="android.hardware.wifi"
+52-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:43:9-45
+53        android:required="false" />
+53-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:44:9-33
+54
+55    <application
+55-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:14:5-47:19
+56        android:allowBackup="true"
+56-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:15:9-35
+57        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+57-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:28:18-86
+58        android:debuggable="true"
+59        android:extractNativeLibs="false"
+60        android:icon="@drawable/ic_launcher"
+60-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:16:9-45
+61        android:label="@string/app_name"
+61-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:17:9-41
+62        android:supportsRtl="true"
+62-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:18:9-35
 63        android:theme="@style/Theme.ZebraQLN420" >
-63-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:18:9-49
-64        <activity
-64-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:19:9-27:20
-65            android:name="com.fmna.zebraqln420.MainActivity"
-65-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:20:13-41
-66            android:exported="true"
-66-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:21:13-36
-67            android:windowSoftInputMode="adjustResize" >
-67-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:22:13-55
-68            <intent-filter>
-68-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:23:13-26:29
-69                <action android:name="android.intent.action.MAIN" />
-69-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:24:17-69
-69-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:24:25-66
-70
-71                <category android:name="android.intent.category.LAUNCHER" />
-71-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:25:17-77
-71-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:25:27-74
-72            </intent-filter>
-73        </activity>
-74
-75        <provider
-75-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\47a151bf813f44637ddb66ebc062fa95\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
-76            android:name="androidx.startup.InitializationProvider"
-76-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\47a151bf813f44637ddb66ebc062fa95\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
-77            android:authorities="com.fmna.zebraqln420.androidx-startup"
-77-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\47a151bf813f44637ddb66ebc062fa95\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
-78            android:exported="false" >
-78-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\47a151bf813f44637ddb66ebc062fa95\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
-79            <meta-data
-79-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\47a151bf813f44637ddb66ebc062fa95\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
-80                android:name="androidx.emoji2.text.EmojiCompatInitializer"
-80-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\47a151bf813f44637ddb66ebc062fa95\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
-81                android:value="androidx.startup" />
-81-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\47a151bf813f44637ddb66ebc062fa95\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
-82            <meta-data
-82-->[androidx.lifecycle:lifecycle-process:2.8.4] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\a3065de9fa3b9d883a0b25238a7622d5\workspace\transformed\lifecycle-process-2.8.4\AndroidManifest.xml:29:13-31:52
-83                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
-83-->[androidx.lifecycle:lifecycle-process:2.8.4] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\a3065de9fa3b9d883a0b25238a7622d5\workspace\transformed\lifecycle-process-2.8.4\AndroidManifest.xml:30:17-78
-84                android:value="androidx.startup" />
-84-->[androidx.lifecycle:lifecycle-process:2.8.4] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\a3065de9fa3b9d883a0b25238a7622d5\workspace\transformed\lifecycle-process-2.8.4\AndroidManifest.xml:31:17-49
-85            <meta-data
-85-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
-86                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
-86-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
-87                android:value="androidx.startup" />
-87-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
-88        </provider>
+63-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:19:9-49
+64        <provider
+65            android:name="com.fmna.zebraqln420.UpdateFileProvider"
+65-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:21:13-47
+66            android:authorities="com.fmna.zebraqln420.updates"
+66-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:22:13-59
+67            android:exported="false"
+67-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:23:13-37
+68            android:grantUriPermissions="true" >
+68-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:24:13-47
+69            <meta-data
+69-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:25:13-27:56
+70                android:name="android.support.FILE_PROVIDER_PATHS"
+70-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:26:17-67
+71                android:resource="@xml/update_paths" />
+71-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:27:17-53
+72        </provider>
+73        <provider
+74            android:name="com.fmna.zebraqln420.PhotoFileProvider"
+74-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:30:13-46
+75            android:authorities="com.fmna.zebraqln420.photos"
+75-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:31:13-58
+76            android:exported="false"
+76-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:32:13-37
+77            android:grantUriPermissions="true" >
+77-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:33:13-47
+78            <meta-data
+78-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:25:13-27:56
+79                android:name="android.support.FILE_PROVIDER_PATHS"
+79-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:26:17-67
+80                android:resource="@xml/photo_paths" />
+80-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:27:17-53
+81        </provider>
+82
+83        <activity
+83-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:38:9-46:20
+84            android:name="com.fmna.zebraqln420.MainActivity"
+84-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:39:13-41
+85            android:exported="true"
+85-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:40:13-36
+86            android:windowSoftInputMode="adjustResize" >
+86-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:41:13-55
+87            <intent-filter>
+87-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:42:13-45:29
+88                <action android:name="android.intent.action.MAIN" />
+88-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:43:17-69
+88-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:43:25-66
 89
-90        <receiver
-90-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
-91            android:name="androidx.profileinstaller.ProfileInstallReceiver"
-91-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
-92            android:directBootAware="false"
-92-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
-93            android:enabled="true"
-93-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
-94            android:exported="true"
-94-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
-95            android:permission="android.permission.DUMP" >
-95-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
-96            <intent-filter>
-96-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
-97                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
-97-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
-97-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
-98            </intent-filter>
-99            <intent-filter>
-99-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
-100                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
-100-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
-100-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
-101            </intent-filter>
-102            <intent-filter>
-102-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
-103                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
-103-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
-103-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
-104            </intent-filter>
-105            <intent-filter>
-105-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
-106                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
-106-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
-106-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
-107            </intent-filter>
-108        </receiver>
-109
-110        <activity
-110-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:47:9-53:63
-111            android:name="com.journeyapps.barcodescanner.CaptureActivity"
-111-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:48:13-74
-112            android:clearTaskOnLaunch="true"
-112-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:49:13-45
-113            android:screenOrientation="sensorLandscape"
-113-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:50:13-56
-114            android:stateNotNeeded="true"
-114-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:51:13-42
-115            android:theme="@style/zxing_CaptureTheme"
-115-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:52:13-54
-116            android:windowSoftInputMode="stateAlwaysHidden" />
-116-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9809b23810a69600e557b3054be413d1\workspace\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:53:13-60
-117    </application>
-118
-119</manifest>
+90                <category android:name="android.intent.category.LAUNCHER" />
+90-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:44:17-77
+90-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:44:27-74
+91            </intent-filter>
+92        </activity>
+93
+94        <provider
+94-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
+95            android:name="androidx.startup.InitializationProvider"
+95-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
+96            android:authorities="com.fmna.zebraqln420.androidx-startup"
+96-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
+97            android:exported="false" >
+97-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
+98            <meta-data
+98-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
+99                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+99-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
+100                android:value="androidx.startup" />
+100-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
+101            <meta-data
+101-->[androidx.lifecycle:lifecycle-process:2.8.4] C:\Users\ibrahim\.gradle\caches\transforms-4\21d4ec54a6b12219a2f105e962e44d40\transformed\lifecycle-process-2.8.4\AndroidManifest.xml:29:13-31:52
+102                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+102-->[androidx.lifecycle:lifecycle-process:2.8.4] C:\Users\ibrahim\.gradle\caches\transforms-4\21d4ec54a6b12219a2f105e962e44d40\transformed\lifecycle-process-2.8.4\AndroidManifest.xml:30:17-78
+103                android:value="androidx.startup" />
+103-->[androidx.lifecycle:lifecycle-process:2.8.4] C:\Users\ibrahim\.gradle\caches\transforms-4\21d4ec54a6b12219a2f105e962e44d40\transformed\lifecycle-process-2.8.4\AndroidManifest.xml:31:17-49
+104            <meta-data
+104-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
+105                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+105-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
+106                android:value="androidx.startup" />
+106-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
+107        </provider>
+108
+109        <receiver
+109-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
+110            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+110-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
+111            android:directBootAware="false"
+111-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
+112            android:enabled="true"
+112-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
+113            android:exported="true"
+113-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
+114            android:permission="android.permission.DUMP" >
+114-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
+115            <intent-filter>
+115-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
+116                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+116-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
+116-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
+117            </intent-filter>
+118            <intent-filter>
+118-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
+119                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+119-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
+119-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
+120            </intent-filter>
+121            <intent-filter>
+121-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
+122                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+122-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
+122-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
+123            </intent-filter>
+124            <intent-filter>
+124-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
+125                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+125-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
+125-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
+126            </intent-filter>
+127        </receiver>
+128
+129        <activity
+129-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:47:9-53:63
+130            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+130-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:48:13-74
+131            android:clearTaskOnLaunch="true"
+131-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:49:13-45
+132            android:screenOrientation="sensorLandscape"
+132-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:50:13-56
+133            android:stateNotNeeded="true"
+133-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:51:13-42
+134            android:theme="@style/zxing_CaptureTheme"
+134-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:52:13-54
+135            android:windowSoftInputMode="stateAlwaysHidden" />
+135-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:53:13-60
+136    </application>
+137
+138</manifest>

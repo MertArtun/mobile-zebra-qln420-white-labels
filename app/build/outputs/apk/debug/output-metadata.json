@@ -11,8 +11,8 @@
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 11,
-      "versionName": "3.6-soft-keyboard-fix",
+      "versionCode": 14,
+      "versionName": "4.2",
       "outputFile": "app-debug.apk"
     }
   ],

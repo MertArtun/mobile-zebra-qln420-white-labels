@@ -1,0 +1,259 @@
+package com.fmna.zebraqln420
+
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class PrinterConnectionSessionTest {
+    @Test fun consecutiveLabelsUseTheExistingConnectionAndPreservePayloadOrder() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection()
+        var creations = 0
+        val factory = { creations++; connection }
+
+        session.printTo("AA:01", "first".toByteArray(), factory)
+        session.printTo("aa:01", "second".toByteArray(), factory)
+        session.print("third".toByteArray())
+
+        assertEquals(1, creations)
+        assertEquals(1, connection.connects)
+        assertEquals(0, connection.closes)
+        assertEquals(listOf("first", "second", "third"), connection.writes)
+        assertEquals("AA:01", session.connectedAddress)
+    }
+
+    @Test fun firstLabelAfterManualConnectionDoesNotConnectAgain() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection()
+        session.connect("AA:01", forceFresh = true) { connection }
+        session.printTo("AA:01", "label".toByteArray()) { error("Unexpected reconnect") }
+
+        assertEquals(1, connection.connects)
+        assertEquals(listOf("label"), connection.writes)
+    }
+
+    @Test fun changingTargetClosesThePreviousPrinterBeforeOpeningTheNewOne() {
+        val session = PrinterConnectionSession()
+        val first = FakeConnection()
+        val second = FakeConnection()
+        session.printTo("AA:01", "first".toByteArray()) { first }
+        session.printTo("AA:02", "second".toByteArray()) {
+            assertFalse(first.isConnected)
+            assertEquals(1, first.closes)
+            second
+        }
+
+        assertEquals(listOf("first"), first.writes)
+        assertEquals(listOf("second"), second.writes)
+        assertEquals("AA:02", session.connectedAddress)
+    }
+
+    @Test fun aKnownClosedConnectionIsReplacedBeforeWriting() {
+        val session = PrinterConnectionSession()
+        val first = FakeConnection()
+        val second = FakeConnection()
+        session.connect("AA:01") { first }
+        first.isConnected = false
+        session.printTo("AA:01", "label".toByteArray()) { second }
+
+        assertEquals(1, first.closes)
+        assertTrue(first.writes.isEmpty())
+        assertEquals(listOf("label"), second.writes)
+    }
+
+    @Test fun explicitConnectReplacesEvenAnApparentlyLiveConnection() {
+        val session = PrinterConnectionSession()
+        val first = FakeConnection()
+        val second = FakeConnection()
+        session.connect("AA:01") { first }
+        session.connect("AA:01", forceFresh = true) { second }
+
+        assertEquals(1, first.closes)
+        assertEquals(1, second.connects)
+        assertTrue(second.isConnected)
+    }
+
+    @Test fun aPartialWriteIsNeverReplayedAndTheNextUserJobOpensAFreshConnection() {
+        val session = PrinterConnectionSession()
+        val broken = FakeConnection().apply { writeError = IOException("Lost after sending bytes") }
+        var creations = 0
+        val result = runCatching {
+            session.printTo("AA:01", "possibly printed".toByteArray()) { creations++; broken }
+        }
+
+        assertEquals(1, creations)
+        assertEquals(listOf("possibly printed"), broken.writes)
+        assertTrue(result.exceptionOrNull() is IllegalStateException)
+        assertTrue(result.exceptionOrNull()?.cause is IOException)
+        assertEquals(1, broken.closes)
+        assertNull(session.connectedAddress)
+
+        val next = FakeConnection()
+        session.printTo("AA:01", "next user job".toByteArray()) { next }
+        assertEquals(listOf("next user job"), next.writes)
+    }
+
+    @Test fun aFailedConnectClosesItsSocketWithoutWritingOrRetrying() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection().apply { connectError = IOException("Printer off") }
+        var creations = 0
+        val result = runCatching {
+            session.printTo("AA:01", "label".toByteArray()) { creations++; connection }
+        }
+
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertEquals(1, creations)
+        assertEquals(1, connection.connects)
+        assertEquals(1, connection.closes)
+        assertTrue(connection.writes.isEmpty())
+        assertNull(session.connectedAddress)
+    }
+
+    @Test fun shutdownClosesAConnectingSocketAndDoesNotPublishOrWriteAfterConnectReturns() {
+        val session = PrinterConnectionSession()
+        val enteredConnect = CountDownLatch(1)
+        val finishConnect = CountDownLatch(1)
+        val connection = FakeConnection().apply {
+            onConnect = {
+                enteredConnect.countDown()
+                check(finishConnect.await(3, TimeUnit.SECONDS))
+            }
+        }
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val job = executor.submit<Boolean> {
+                runCatching { session.printTo("AA:01", "label".toByteArray()) { connection } }.isFailure
+            }
+            assertTrue(enteredConnect.await(3, TimeUnit.SECONDS))
+            session.shutdown()
+            assertEquals(1, connection.closes)
+            finishConnect.countDown()
+            assertTrue(job.get(3, TimeUnit.SECONDS))
+            assertFalse(connection.isConnected)
+            assertTrue(connection.writes.isEmpty())
+            assertNull(session.connectedAddress)
+            assertTrue(runCatching { session.connect("AA:01") { fail("Created after shutdown"); connection } }.isFailure)
+        } finally {
+            finishConnect.countDown()
+            executor.shutdownNow()
+        }
+    }
+
+    @Test fun shutdownDuringSocketCreationClosesTheUnpublishedSocket() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection()
+        val result = runCatching {
+            session.printTo("AA:01", "label".toByteArray()) {
+                session.shutdown()
+                connection
+            }
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(0, connection.connects)
+        assertEquals(1, connection.closes)
+        assertTrue(connection.writes.isEmpty())
+        assertNull(session.connectedAddress)
+    }
+
+    @Test fun applyingSettingsReconnectsThenVerifiesLengthBeforeSavingOnTheSelectedPrinter() {
+        val session = PrinterConnectionSession()
+        val old = FakeConnection()
+        session.connect("AA:01") { old }
+        val selected = FakeConnection().apply { response = "\"1218\"" }
+        val settings = PrinterSettings(media = MediaTracking.GAP)
+
+        session.configureTo("AA:02", settings) { selected }
+
+        assertEquals(1, old.closes)
+        assertTrue(old.writes.isEmpty())
+        assertEquals(listOf(settings.configurationZpl(), PrinterLabelLength.QUERY, PrinterLabelLength.SAVE), selected.writes)
+        assertEquals(1, selected.reads)
+        assertEquals(2, selected.writesAtRead)
+        assertEquals("AA:02", session.connectedAddress)
+    }
+
+    @Test fun explicitApplyUsesAFreshConnectionEvenForTheSameAddress() {
+        val session = PrinterConnectionSession()
+        val old = FakeConnection().apply { response = "\"212\"" }
+        session.connect("AA:01") { old }
+        val fresh = FakeConnection()
+        session.configureTo("AA:01", PrinterSettings()) { fresh }
+        assertEquals(1, old.closes)
+        assertEquals(0, old.reads)
+        assertEquals(1, fresh.connects)
+        assertEquals(1, fresh.reads)
+    }
+
+    @Test fun wrongMeasuredLengthIsNotSavedOrRetried() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection().apply { response = "\"212\"" }
+        var creations = 0
+        val settings = PrinterSettings(media = MediaTracking.GAP)
+        val result = runCatching { session.configureTo("AA:01", settings) { creations++; connection } }
+
+        assertTrue(result.exceptionOrNull() is PrinterLabelLengthMismatch)
+        assertEquals(1, creations)
+        assertEquals(listOf(settings.configurationZpl(), PrinterLabelLength.QUERY), connection.writes)
+        assertEquals(1, connection.closes)
+        assertNull(session.connectedAddress)
+    }
+
+    @Test fun missingReplyClosesTheSocketWithoutSavingOrSendingATestLabel() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection().apply { readError = IOException("Read timed out") }
+        val settings = PrinterSettings()
+        val result = runCatching { session.configureTo("AA:01", settings) { connection } }
+        assertTrue(result.isFailure)
+        assertEquals(listOf(settings.configurationZpl(), PrinterLabelLength.QUERY), connection.writes)
+        assertEquals(1, connection.reads)
+        assertEquals(1, connection.closes)
+        assertNull(session.connectedAddress)
+    }
+
+    private class FakeConnection : PrinterConnectionSession.Connection {
+        @Volatile override var isConnected = false
+        var connects = 0
+        var closes = 0
+        val writes = mutableListOf<String>()
+        var connectError: Exception? = null
+        var writeError: Exception? = null
+        var onConnect: (() -> Unit)? = null
+        var response = "\"1218\""
+        var readError: Exception? = null
+        var reads = 0
+        var writesAtRead = 0
+
+        override fun connect() {
+            connects++
+            onConnect?.invoke()
+            connectError?.let { throw it }
+            isConnected = true
+        }
+
+        override fun write(bytes: ByteArray) {
+            check(isConnected)
+            writes.add(bytes.toString(Charsets.UTF_8))
+            writeError?.let { throw it }
+        }
+
+        override fun close() {
+            closes++
+            isConnected = false
+        }
+
+        override fun readSgdValue(): String {
+            reads++
+            writesAtRead = writes.size
+            readError?.let { throw it }
+            return response
+        }
+    }
+}

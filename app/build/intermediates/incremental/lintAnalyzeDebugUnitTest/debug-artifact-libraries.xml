@@ -4,9 +4,9 @@
       project=":app"/>
   <library
       name="androidx.appcompat:appcompat-resources:1.7.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\33c53a06329ce8df8e6258c1f096f347\workspace\transformed\appcompat-resources-1.7.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\a442ba57f86eed9a56007ed4e7f43431\transformed\appcompat-resources-1.7.0\jars\classes.jar"
       resolved="androidx.appcompat:appcompat-resources:1.7.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\33c53a06329ce8df8e6258c1f096f347\workspace\transformed\appcompat-resources-1.7.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\a442ba57f86eed9a56007ed4e7f43431\transformed\appcompat-resources-1.7.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -17,9 +17,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.appcompat:appcompat:1.7.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\bea5eed98aa4b1c7a95b87568c291210\workspace\transformed\appcompat-1.7.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\2031bd39e98aaca4ee823fb81047ad51\transformed\appcompat-1.7.0\jars\classes.jar"
       resolved="androidx.appcompat:appcompat:1.7.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\bea5eed98aa4b1c7a95b87568c291210\workspace\transformed\appcompat-1.7.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\2031bd39e98aaca4ee823fb81047ad51\transformed\appcompat-1.7.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -30,9 +30,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.fragment:fragment:1.5.4@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\714dfbd8f7ef0fe255b4390fcd925909\workspace\transformed\fragment-1.5.4\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\b0b498196b2e99a085aa5565a373c80f\transformed\fragment-1.5.4\jars\classes.jar"
       resolved="androidx.fragment:fragment:1.5.4"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\714dfbd8f7ef0fe255b4390fcd925909\workspace\transformed\fragment-1.5.4"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\b0b498196b2e99a085aa5565a373c80f\transformed\fragment-1.5.4"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -43,9 +43,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.activity:activity:1.9.2@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\17cb519634d65ea34e306d20c692ad04\workspace\transformed\activity-1.9.2\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\b0c1164e5d1fa791ffbde90acba95e78\transformed\activity-1.9.2\jars\classes.jar"
       resolved="androidx.activity:activity:1.9.2"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\17cb519634d65ea34e306d20c692ad04\workspace\transformed\activity-1.9.2"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\b0c1164e5d1fa791ffbde90acba95e78\transformed\activity-1.9.2"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -56,9 +56,22 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.activity:activity-ktx:1.9.2@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\ee49242fcbab412be454648bfc196016\workspace\transformed\activity-ktx-1.9.2\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\27cc7ec0ab5bf1602af6e1bb95450730\transformed\activity-ktx-1.9.2\jars\classes.jar"
       resolved="androidx.activity:activity-ktx:1.9.2"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\ee49242fcbab412be454648bfc196016\workspace\transformed\activity-ktx-1.9.2"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\27cc7ec0ab5bf1602af6e1bb95450730\transformed\activity-ktx-1.9.2"
+      manifest="AndroidManifest.xml"
+      resFolder="res"
+      assetsFolder="assets"
+      lintJar="lint.jar"
+      publicResources="public.txt"
+      symbolFile="R.txt"
+      externalAnnotations="annotations.zip"
+      proguardRules="proguard.txt"/>
+  <library
+      name="androidx.webkit:webkit:1.11.0@aar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\f75be7c0a99188c7301fcf70faaf6001\transformed\webkit-1.11.0\jars\classes.jar"
+      resolved="androidx.webkit:webkit:1.11.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\f75be7c0a99188c7301fcf70faaf6001\transformed\webkit-1.11.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -69,9 +82,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.drawerlayout:drawerlayout:1.0.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\87f56c7feb63b9b872b61011a1155006\workspace\transformed\drawerlayout-1.0.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\6c589e93dfc1122dd630d5433acf653d\transformed\drawerlayout-1.0.0\jars\classes.jar"
       resolved="androidx.drawerlayout:drawerlayout:1.0.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\87f56c7feb63b9b872b61011a1155006\workspace\transformed\drawerlayout-1.0.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\6c589e93dfc1122dd630d5433acf653d\transformed\drawerlayout-1.0.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -82,9 +95,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.vectordrawable:vectordrawable-animated:1.1.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\4408fcd7fd48382455872b59c4426a6e\workspace\transformed\vectordrawable-animated-1.1.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\afdd5f4ed445511eefd86eead344fc0f\transformed\vectordrawable-animated-1.1.0\jars\classes.jar"
       resolved="androidx.vectordrawable:vectordrawable-animated:1.1.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\4408fcd7fd48382455872b59c4426a6e\workspace\transformed\vectordrawable-animated-1.1.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\afdd5f4ed445511eefd86eead344fc0f\transformed\vectordrawable-animated-1.1.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -95,9 +108,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.vectordrawable:vectordrawable:1.1.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\df02ce126ee9490a8828dada8e1e4ae8\workspace\transformed\vectordrawable-1.1.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\8a8e4662b3022c9885637e0a2bba169e\transformed\vectordrawable-1.1.0\jars\classes.jar"
       resolved="androidx.vectordrawable:vectordrawable:1.1.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\df02ce126ee9490a8828dada8e1e4ae8\workspace\transformed\vectordrawable-1.1.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\8a8e4662b3022c9885637e0a2bba169e\transformed\vectordrawable-1.1.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -108,9 +121,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.viewpager:viewpager:1.0.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\0e1dc4a3f831f458c57ff64fc8bfa966\workspace\transformed\viewpager-1.0.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\d6ac8e28f8dabb907628bc47c216897e\transformed\viewpager-1.0.0\jars\classes.jar"
       resolved="androidx.viewpager:viewpager:1.0.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\0e1dc4a3f831f458c57ff64fc8bfa966\workspace\transformed\viewpager-1.0.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\d6ac8e28f8dabb907628bc47c216897e\transformed\viewpager-1.0.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -121,9 +134,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.customview:customview:1.0.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\2de161ccfeb8cf791fd61349ad2a6640\workspace\transformed\customview-1.0.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\17c914c526e1b11b78ea386e82a08c6a\transformed\customview-1.0.0\jars\classes.jar"
       resolved="androidx.customview:customview:1.0.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\2de161ccfeb8cf791fd61349ad2a6640\workspace\transformed\customview-1.0.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\17c914c526e1b11b78ea386e82a08c6a\transformed\customview-1.0.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -134,9 +147,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.loader:loader:1.0.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\c3042b6d7786bd5bddfdae2644f2d401\workspace\transformed\loader-1.0.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\c96231646b4707e783b4d9860dc823f8\transformed\loader-1.0.0\jars\classes.jar"
       resolved="androidx.loader:loader:1.0.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\c3042b6d7786bd5bddfdae2644f2d401\workspace\transformed\loader-1.0.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\c96231646b4707e783b4d9860dc823f8\transformed\loader-1.0.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -147,9 +160,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.core:core:1.13.1@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\40d67f068fc5228b7a617c48fca58ad6\workspace\transformed\core-1.13.1\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\jars\classes.jar"
       resolved="androidx.core:core:1.13.1"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\40d67f068fc5228b7a617c48fca58ad6\workspace\transformed\core-1.13.1"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -160,9 +173,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.4@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\ca2f99e2211d47d70aa87cde0c753d14\workspace\transformed\lifecycle-livedata-core-ktx-2.8.4\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\f98af4b786843802b37560944020cb31\transformed\lifecycle-livedata-core-ktx-2.8.4\jars\classes.jar"
       resolved="androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.4"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\ca2f99e2211d47d70aa87cde0c753d14\workspace\transformed\lifecycle-livedata-core-ktx-2.8.4"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\f98af4b786843802b37560944020cb31\transformed\lifecycle-livedata-core-ktx-2.8.4"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -177,9 +190,9 @@
       resolved="androidx.lifecycle:lifecycle-common-jvm:2.8.4"/>
   <library
       name="androidx.lifecycle:lifecycle-livedata:2.8.4@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\905cc0b2356d556560546c8659bcc32b\workspace\transformed\lifecycle-livedata-2.8.4\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\d1a978999a4cb9456ef71977f89a1d26\transformed\lifecycle-livedata-2.8.4\jars\classes.jar"
       resolved="androidx.lifecycle:lifecycle-livedata:2.8.4"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\905cc0b2356d556560546c8659bcc32b\workspace\transformed\lifecycle-livedata-2.8.4"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\d1a978999a4cb9456ef71977f89a1d26\transformed\lifecycle-livedata-2.8.4"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -190,9 +203,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.lifecycle:lifecycle-viewmodel:2.8.4@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\064af177e0bbbd729defc6f077d62ee1\workspace\transformed\lifecycle-viewmodel-2.8.4\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\ebd1079f95e1c82b757bb89b7e370f40\transformed\lifecycle-viewmodel-2.8.4\jars\classes.jar"
       resolved="androidx.lifecycle:lifecycle-viewmodel:2.8.4"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\064af177e0bbbd729defc6f077d62ee1\workspace\transformed\lifecycle-viewmodel-2.8.4"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\ebd1079f95e1c82b757bb89b7e370f40\transformed\lifecycle-viewmodel-2.8.4"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -203,9 +216,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.lifecycle:lifecycle-viewmodel-android:2.8.4@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\b2d0988e3dcfcb4a8bab33f993ffa215\workspace\transformed\lifecycle-viewmodel-release\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\8b7870bd64892b34e7655f604ed9d7c0\transformed\lifecycle-viewmodel-release\jars\classes.jar"
       resolved="androidx.lifecycle:lifecycle-viewmodel-android:2.8.4"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\b2d0988e3dcfcb4a8bab33f993ffa215\workspace\transformed\lifecycle-viewmodel-release"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\8b7870bd64892b34e7655f604ed9d7c0\transformed\lifecycle-viewmodel-release"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -216,9 +229,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.lifecycle:lifecycle-runtime-android:2.8.4@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\6effe975a9efecb4d3404e768657fc61\workspace\transformed\lifecycle-runtime-release\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\ec48a64db03303905b076480992fca26\transformed\lifecycle-runtime-release\jars\classes.jar"
       resolved="androidx.lifecycle:lifecycle-runtime-android:2.8.4"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\6effe975a9efecb4d3404e768657fc61\workspace\transformed\lifecycle-runtime-release"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\ec48a64db03303905b076480992fca26\transformed\lifecycle-runtime-release"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -229,9 +242,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.lifecycle:lifecycle-livedata-core:2.8.4@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\e486bf5d328f887fe94dccf9e4e8b239\workspace\transformed\lifecycle-livedata-core-2.8.4\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\b6ae3b10588b278e6eafb3475db14f32\transformed\lifecycle-livedata-core-2.8.4\jars\classes.jar"
       resolved="androidx.lifecycle:lifecycle-livedata-core:2.8.4"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\e486bf5d328f887fe94dccf9e4e8b239\workspace\transformed\lifecycle-livedata-core-2.8.4"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\b6ae3b10588b278e6eafb3475db14f32\transformed\lifecycle-livedata-core-2.8.4"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -242,9 +255,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.4@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\41dc49bc32de2eccb2c17fbd07992d9a\workspace\transformed\lifecycle-runtime-ktx-release\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\59c35050e2cf61732538369d5842c14b\transformed\lifecycle-runtime-ktx-release\jars\classes.jar"
       resolved="androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.4"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\41dc49bc32de2eccb2c17fbd07992d9a\workspace\transformed\lifecycle-runtime-ktx-release"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\59c35050e2cf61732538369d5842c14b\transformed\lifecycle-runtime-ktx-release"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -255,9 +268,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.4@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\b612d77f31a53322c7efd38c3e58a45f\workspace\transformed\lifecycle-viewmodel-ktx-2.8.4\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\f026815946838c3733f08d9950e1b15d\transformed\lifecycle-viewmodel-ktx-2.8.4\jars\classes.jar"
       resolved="androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.4"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\b612d77f31a53322c7efd38c3e58a45f\workspace\transformed\lifecycle-viewmodel-ktx-2.8.4"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\f026815946838c3733f08d9950e1b15d\transformed\lifecycle-viewmodel-ktx-2.8.4"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -268,9 +281,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.4@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\7a43dc5547b0b0993170006b079879f1\workspace\transformed\lifecycle-viewmodel-savedstate-2.8.4\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\f3819e507ff305566a0f5c9838a145b1\transformed\lifecycle-viewmodel-savedstate-2.8.4\jars\classes.jar"
       resolved="androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.4"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\7a43dc5547b0b0993170006b079879f1\workspace\transformed\lifecycle-viewmodel-savedstate-2.8.4"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\f3819e507ff305566a0f5c9838a145b1\transformed\lifecycle-viewmodel-savedstate-2.8.4"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -281,9 +294,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.core:core-ktx:1.13.1@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\ef6d9688e40555533d64fc45e847696b\workspace\transformed\core-ktx-1.13.1\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\206896066e496925e655ec036fc1166f\transformed\core-ktx-1.13.1\jars\classes.jar"
       resolved="androidx.core:core-ktx:1.13.1"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\ef6d9688e40555533d64fc45e847696b\workspace\transformed\core-ktx-1.13.1"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\206896066e496925e655ec036fc1166f\transformed\core-ktx-1.13.1"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -294,9 +307,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.savedstate:savedstate-ktx:1.2.1@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\f70f29594485bf888ea3b94d83a4c665\workspace\transformed\savedstate-ktx-1.2.1\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\702e37b917648e3311504d7f72835ce0\transformed\savedstate-ktx-1.2.1\jars\classes.jar"
       resolved="androidx.savedstate:savedstate-ktx:1.2.1"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\f70f29594485bf888ea3b94d83a4c665\workspace\transformed\savedstate-ktx-1.2.1"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\702e37b917648e3311504d7f72835ce0\transformed\savedstate-ktx-1.2.1"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -307,9 +320,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.savedstate:savedstate:1.2.1@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\891468fca3f7610b78b2c74912a348af\workspace\transformed\savedstate-1.2.1\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\2c5f6d0589f6a30902e0e17959e7f8e4\transformed\savedstate-1.2.1\jars\classes.jar"
       resolved="androidx.savedstate:savedstate:1.2.1"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\891468fca3f7610b78b2c74912a348af\workspace\transformed\savedstate-1.2.1"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\2c5f6d0589f6a30902e0e17959e7f8e4\transformed\savedstate-1.2.1"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -320,9 +333,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.cursoradapter:cursoradapter:1.0.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\02da8d1f9180da5530839a81190bf50a\workspace\transformed\cursoradapter-1.0.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\cb4f16fcea61c0de69e7f2efd0e85fd3\transformed\cursoradapter-1.0.0\jars\classes.jar"
       resolved="androidx.cursoradapter:cursoradapter:1.0.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\02da8d1f9180da5530839a81190bf50a\workspace\transformed\cursoradapter-1.0.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\cb4f16fcea61c0de69e7f2efd0e85fd3\transformed\cursoradapter-1.0.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -333,9 +346,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.versionedparcelable:versionedparcelable:1.1.1@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\d76b9c054d6eb93759897184c935abe4\workspace\transformed\versionedparcelable-1.1.1\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\39b08fb54181e517eb4493b23cedbb6e\transformed\versionedparcelable-1.1.1\jars\classes.jar"
       resolved="androidx.versionedparcelable:versionedparcelable:1.1.1"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\d76b9c054d6eb93759897184c935abe4\workspace\transformed\versionedparcelable-1.1.1"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\39b08fb54181e517eb4493b23cedbb6e\transformed\versionedparcelable-1.1.1"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -350,9 +363,9 @@
       resolved="androidx.collection:collection:1.1.0"/>
   <library
       name="androidx.interpolator:interpolator:1.0.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\625caf2d9fe6dd124f2865adacde2a7c\workspace\transformed\interpolator-1.0.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\768926a14d35d5b5da8487fa0a92b3af\transformed\interpolator-1.0.0\jars\classes.jar"
       resolved="androidx.interpolator:interpolator:1.0.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\625caf2d9fe6dd124f2865adacde2a7c\workspace\transformed\interpolator-1.0.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\768926a14d35d5b5da8487fa0a92b3af\transformed\interpolator-1.0.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -363,9 +376,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.arch.core:core-runtime:2.2.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\75fa443ebf7ce5fbf80aa859c18416e7\workspace\transformed\core-runtime-2.2.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\7c13c0b9d4ddf52c05f0803bec25d1c7\transformed\core-runtime-2.2.0\jars\classes.jar"
       resolved="androidx.arch.core:core-runtime:2.2.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\75fa443ebf7ce5fbf80aa859c18416e7\workspace\transformed\core-runtime-2.2.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\7c13c0b9d4ddf52c05f0803bec25d1c7\transformed\core-runtime-2.2.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -384,9 +397,9 @@
       resolved="androidx.annotation:annotation-jvm:1.8.0"/>
   <library
       name="androidx.annotation:annotation-experimental:1.4.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\314aeab03a8d2d3d57b7eac115d19e7d\workspace\transformed\annotation-experimental-1.4.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\4738d7216f9f0610eeb99cc4b3e58e3c\transformed\annotation-experimental-1.4.0\jars\classes.jar"
       resolved="androidx.annotation:annotation-experimental:1.4.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\314aeab03a8d2d3d57b7eac115d19e7d\workspace\transformed\annotation-experimental-1.4.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\4738d7216f9f0610eeb99cc4b3e58e3c\transformed\annotation-experimental-1.4.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -416,14 +429,39 @@
       jars="C:\Users\ibrahim\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-stdlib\1.9.24\9928532f12c66ad816a625b3f9984f8368ca6d2b\kotlin-stdlib-1.9.24.jar"
       resolved="org.jetbrains.kotlin:kotlin-stdlib:1.9.24"/>
   <library
+      name="com.journeyapps:zxing-android-embedded:4.3.0@aar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0\jars\classes.jar"
+      resolved="com.journeyapps:zxing-android-embedded:4.3.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\2cbba1db1a8d0a0f101463bcbb180fa7\transformed\zxing-android-embedded-4.3.0"
+      manifest="AndroidManifest.xml"
+      resFolder="res"
+      assetsFolder="assets"
+      lintJar="lint.jar"
+      publicResources="public.txt"
+      symbolFile="R.txt"
+      externalAnnotations="annotations.zip"
+      proguardRules="proguard.txt"/>
+  <library
+      name="com.google.zxing:core:3.5.3@jar"
+      jars="C:\Users\ibrahim\.gradle\caches\modules-2\files-2.1\com.google.zxing\core\3.5.3\ca1349214a356cd7958651b2d5a0e1f3811a9c4b\core-3.5.3.jar"
+      resolved="com.google.zxing:core:3.5.3"/>
+  <library
+      name="junit:junit:4.13.2@jar"
+      jars="C:\Users\ibrahim\.gradle\caches\modules-2\files-2.1\junit\junit\4.13.2\8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12\junit-4.13.2.jar"
+      resolved="junit:junit:4.13.2"/>
+  <library
+      name="org.hamcrest:hamcrest-core:1.3@jar"
+      jars="C:\Users\ibrahim\.gradle\caches\modules-2\files-2.1\org.hamcrest\hamcrest-core\1.3\42a25dc3219429f0e5d060061f71acb49bf010a0\hamcrest-core-1.3.jar"
+      resolved="org.hamcrest:hamcrest-core:1.3"/>
+  <library
       name="org.jetbrains:annotations:23.0.0@jar"
       jars="C:\Users\ibrahim\.gradle\caches\modules-2\files-2.1\org.jetbrains\annotations\23.0.0\8cc20c07506ec18e0834947b84a864bfc094484e\annotations-23.0.0.jar"
       resolved="org.jetbrains:annotations:23.0.0"/>
   <library
       name="androidx.emoji2:emoji2-views-helper:1.3.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\46bc790f21396efdc83b5567e756d952\workspace\transformed\emoji2-views-helper-1.3.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\a13e5c89bbbf1f7bf0f3762e19957ef4\transformed\emoji2-views-helper-1.3.0\jars\classes.jar"
       resolved="androidx.emoji2:emoji2-views-helper:1.3.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\46bc790f21396efdc83b5567e756d952\workspace\transformed\emoji2-views-helper-1.3.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\a13e5c89bbbf1f7bf0f3762e19957ef4\transformed\emoji2-views-helper-1.3.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -434,9 +472,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.emoji2:emoji2:1.3.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\47a151bf813f44637ddb66ebc062fa95\workspace\transformed\emoji2-1.3.0\jars\classes.jar;C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\47a151bf813f44637ddb66ebc062fa95\workspace\transformed\emoji2-1.3.0\jars\libs\repackaged.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\jars\classes.jar;C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\jars\libs\repackaged.jar"
       resolved="androidx.emoji2:emoji2:1.3.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\47a151bf813f44637ddb66ebc062fa95\workspace\transformed\emoji2-1.3.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -447,9 +485,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.lifecycle:lifecycle-process:2.8.4@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\a3065de9fa3b9d883a0b25238a7622d5\workspace\transformed\lifecycle-process-2.8.4\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\21d4ec54a6b12219a2f105e962e44d40\transformed\lifecycle-process-2.8.4\jars\classes.jar"
       resolved="androidx.lifecycle:lifecycle-process:2.8.4"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\a3065de9fa3b9d883a0b25238a7622d5\workspace\transformed\lifecycle-process-2.8.4"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\21d4ec54a6b12219a2f105e962e44d40\transformed\lifecycle-process-2.8.4"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -460,9 +498,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.profileinstaller:profileinstaller:1.3.1@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1\jars\classes.jar"
       resolved="androidx.profileinstaller:profileinstaller:1.3.1"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\5d8d2b38419accc7ae3cf6cf4f8f3a30\workspace\transformed\profileinstaller-1.3.1"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\45879abc1373c0a8366cb43dd09a7579\transformed\profileinstaller-1.3.1"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -481,9 +519,9 @@
       resolved="androidx.concurrent:concurrent-futures:1.1.0"/>
   <library
       name="androidx.startup:startup-runtime:1.1.1@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9079933b9012f29bbdd5a9c30a5a3ed0\workspace\transformed\startup-runtime-1.1.1\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\3b842ac10e625b7a0a90143711de1e6b\transformed\startup-runtime-1.1.1\jars\classes.jar"
       resolved="androidx.startup:startup-runtime:1.1.1"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\9079933b9012f29bbdd5a9c30a5a3ed0\workspace\transformed\startup-runtime-1.1.1"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\3b842ac10e625b7a0a90143711de1e6b\transformed\startup-runtime-1.1.1"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -494,9 +532,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.tracing:tracing:1.0.0@aar"
-      jars="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\6bde238561eeb48d4af8a725e9bf1a81\workspace\transformed\tracing-1.0.0\jars\classes.jar"
+      jars="C:\Users\ibrahim\.gradle\caches\transforms-4\59394444becbe6a76ed0dd9d872a6724\transformed\tracing-1.0.0\jars\classes.jar"
       resolved="androidx.tracing:tracing:1.0.0"
-      folder="C:\Users\ibrahim\.gradle\caches\9.3.0\transforms\6bde238561eeb48d4af8a725e9bf1a81\workspace\transformed\tracing-1.0.0"
+      folder="C:\Users\ibrahim\.gradle\caches\transforms-4\59394444becbe6a76ed0dd9d872a6724\transformed\tracing-1.0.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"

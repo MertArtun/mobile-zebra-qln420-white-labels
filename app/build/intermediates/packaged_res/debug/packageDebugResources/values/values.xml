@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FMNA+ Warehouse</string>
-    <style name="Theme.ZebraQLN420" parent="Theme.AppCompat.Light.NoActionBar">
+    <style name="Theme.ZebraQLN420" parent="Theme.ZebraQLN420.Base"/>
+    <style name="Theme.ZebraQLN420.Base" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:windowBackground">#FAFAFA</item>
         <item name="android:colorAccent">#4F46E5</item>
         <item name="android:statusBarColor">#FAFAFA</item>
         <item name="android:navigationBarColor">#FAFAFA</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>

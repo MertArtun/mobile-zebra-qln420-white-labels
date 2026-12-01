@@ -11,8 +11,8 @@
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 11,
-      "versionName": "3.6-soft-keyboard-fix",
+      "versionCode": 33,
+      "versionName": "4.21",
       "outputFile": "resources-debug.ap_"
     }
   ],

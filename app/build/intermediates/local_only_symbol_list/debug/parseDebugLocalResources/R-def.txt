@@ -1,5 +1,11 @@
 R_DEF: Internal format may change without notice
 local
+drawable fmnaship_logo
 drawable ic_launcher
+drawable ic_visibility
+drawable ic_visibility_off
 string app_name
 style Theme.ZebraQLN420
+style Theme.ZebraQLN420.Base
+xml photo_paths
+xml update_paths

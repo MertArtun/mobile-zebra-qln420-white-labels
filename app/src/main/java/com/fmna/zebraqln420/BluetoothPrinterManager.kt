@@ -10,18 +10,34 @@ import android.os.Looper
 import java.io.OutputStream
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 data class PrinterDevice(val name: String, val address: String, internal val device: BluetoothDevice)
 
 class BluetoothPrinterManager(context: Context) {
     private val adapter: BluetoothAdapter? = BluetoothAdapter.getDefaultAdapter()
     private val preferences = context.getSharedPreferences("fmna_printer", Context.MODE_PRIVATE)
+    private val settingsStore = PrinterSettingsStore(context)
+    private val profiles = PrinterProfiles(settingsStore::load, settingsStore::save)
     private val executor = Executors.newSingleThreadExecutor()
+    private val watchdog = Executors.newSingleThreadScheduledExecutor()
     private val main = Handler(Looper.getMainLooper())
-    private var socket: BluetoothSocket? = null
-    private var output: OutputStream? = null
-    var connectedAddress: String? = null
-        private set
+    private val session = PrinterConnectionSession()
+    val connectedAddress: String?
+        get() = session.connectedAddress
+
+    // Keep the selected device separate from the live socket and completed jobs.
+    // last_address preserves the user's printer when upgrading an existing install.
+    val selectedAddress: String?
+        get() = preferences.getString("selected_address", null)
+            ?: preferences.getString("last_address", null)
+
+    fun rememberSelection(printer: PrinterDevice) {
+        preferences.edit().putString("selected_address", printer.address).apply()
+    }
+
+    fun preferredDeviceIndex(devices: List<PrinterDevice>): Int =
+        PrinterSelection.preferredIndex(devices.map { it.address }, selectedAddress, connectedAddress)
 
     fun isAvailable() = adapter != null
     fun isEnabled() = adapter?.isEnabled == true
@@ -35,13 +51,8 @@ class BluetoothPrinterManager(context: Context) {
     fun connect(printer: PrinterDevice, callback: (Result<Unit>) -> Unit) {
         executor.execute {
             val result = runCatching {
-                closeInternal()
-                adapter?.cancelDiscovery()
-                val newSocket = printer.device.createRfcommSocketToServiceRecord(SPP_UUID)
-                newSocket.connect()
-                socket = newSocket
-                output = newSocket.outputStream
-                connectedAddress = printer.address
+                // Explicit Connect remains a way to replace a stale Bluetooth connection.
+                session.connect(printer.address, forceFresh = true) { createConnection(printer) }
                 preferences.edit().putString("last_address", printer.address).apply()
             }
             main.post { callback(result) }
@@ -49,31 +60,128 @@ class BluetoothPrinterManager(context: Context) {
     }
 
     fun reconnectLast(callback: (Result<Unit>) -> Unit) {
-        val address = preferences.getString("last_address", null)
+        val address = selectedAddress
         val printer = pairedDevices().firstOrNull { it.address == address }
         if (printer == null) callback(Result.failure(IllegalStateException("Kayıtlı yazıcı bulunamadı.")))
         else connect(printer, callback)
     }
 
     fun print(zpl: String, callback: (Result<Unit>) -> Unit) {
+        val settings = settingsFor(connectedAddress)
         executor.execute {
             val result = runCatching {
-                val stream = output ?: throw IllegalStateException("Önce Zebra yazıcıya bağlanın.")
-                stream.write(zpl.toByteArray(Charsets.UTF_8))
-                stream.flush()
+                session.print(settings.printCommands(zpl).toByteArray(Charsets.UTF_8))
             }
             main.post { callback(result) }
         }
     }
 
-    fun disconnect() = executor.execute { closeInternal() }
+    /** Connect + write is serialized as one job; never replay a failed write. */
+    @SuppressLint("MissingPermission")
+    internal fun printTo(printer: PrinterDevice, zpl: String,
+        settings: PrinterSettings = settingsFor(printer.address), callback: (Result<Unit>) -> Unit) {
+        runCatching { settings.printCommands(zpl) }
+            .onSuccess { sendTo(printer, it, callback) }
+            .onFailure { callback(Result.failure(it)) }
+    }
 
-    private fun closeInternal() {
-        runCatching { output?.close() }
-        runCatching { socket?.close() }
-        output = null
-        socket = null
-        connectedAddress = null
+    internal fun settingsFor(address: String? = selectedAddress): PrinterSettings = profiles.get(address)
+
+    internal fun configure(printer: PrinterDevice, settings: PrinterSettings, callback: (Result<Unit>) -> Unit) {
+        // New jobs must see the requested profile even during a slow Bluetooth reconnect.
+        val attempt = profiles.begin(printer.address, settings)
+        val complete: (Result<Unit>) -> Unit = { result ->
+            profiles.finish(attempt, result.isSuccess)
+            callback(result)
+        }
+        try {
+            executor.execute {
+                val result = runCatching {
+                    session.configureTo(printer.address, settings) { createConnection(printer) }
+                    preferences.edit().putString("last_address", printer.address).apply()
+                }
+                main.post { complete(result) }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            main.post { complete(Result.failure(IllegalStateException("Yazıcı bağlantısı kapatıldı.", error))) }
+        }
+    }
+
+    internal fun calibrateGapLabels(printer: PrinterDevice, callback: (Result<Unit>) -> Unit) {
+        val settings = settingsFor(printer.address).copy(media = MediaTracking.GAP)
+        val attempt = profiles.begin(printer.address, settings)
+        // Use the ordered transport directly, without label decoration or automatic replay.
+        sendTo(printer, settings.calibrationZpl()) { result ->
+            profiles.finish(attempt, result.isSuccess)
+            callback(result) // Confirms delivery only; physical calibration finishes on Zebra.
+        }
+    }
+
+    private fun sendTo(printer: PrinterDevice, zpl: String, callback: (Result<Unit>) -> Unit) {
+        try {
+            executor.execute {
+                val result = runCatching {
+                    session.printTo(printer.address, zpl.toByteArray(Charsets.UTF_8)) { createConnection(printer) }
+                    preferences.edit().putString("last_address", printer.address).apply()
+                }
+                main.post { callback(result) }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            main.post { callback(Result.failure(IllegalStateException("Yazıcı bağlantısı kapatıldı.", error))) }
+        }
+    }
+
+    fun shutdown() {
+        session.shutdown()
+        executor.shutdownNow()
+        watchdog.shutdownNow()
+    }
+
+    fun disconnect() = executor.execute { session.disconnect() }
+
+    @SuppressLint("MissingPermission")
+    private fun createConnection(printer: PrinterDevice): PrinterConnectionSession.Connection {
+        adapter?.cancelDiscovery()
+        return SocketConnection(printer.device.createRfcommSocketToServiceRecord(SPP_UUID))
+    }
+
+    private inner class SocketConnection(private val target: BluetoothSocket) : PrinterConnectionSession.Connection {
+        @Volatile private var output: OutputStream? = null
+
+        override val isConnected: Boolean
+            get() = output != null && target.isConnected
+
+        @SuppressLint("MissingPermission")
+        override fun connect() {
+            val timeout = watchdog.schedule({ close() }, 15, TimeUnit.SECONDS)
+            try {
+                target.connect()
+                output = target.outputStream
+            } finally { timeout.cancel(false) }
+        }
+
+        override fun write(bytes: ByteArray) {
+            val stream = output ?: throw IllegalStateException("Önce Zebra yazıcıya bağlanın.")
+            val timeout = watchdog.schedule({ close() }, 60, TimeUnit.SECONDS)
+            try {
+                stream.write(bytes)
+                stream.flush()
+            } finally { timeout.cancel(false) }
+        }
+
+        override fun readSgdValue(): String {
+            val timeout = watchdog.schedule({ close() }, 8, TimeUnit.SECONDS)
+            try {
+                return PrinterLabelLength.readValue(target.inputStream)
+            } finally { timeout.cancel(false) }
+        }
+
+        override fun close() {
+            val stream = output
+            output = null
+            runCatching { target.close() }
+            runCatching { stream?.close() }
+        }
     }
 
     companion object {

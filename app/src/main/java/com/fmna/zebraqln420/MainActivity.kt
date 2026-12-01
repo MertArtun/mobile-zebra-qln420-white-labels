@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.app.Dialog
 import android.bluetooth.BluetoothAdapter
 import android.content.ClipboardManager
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,6 +18,7 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.os.Build
 import android.os.Bundle
+import android.net.Uri
 import android.text.InputType
 import android.text.Editable
 import android.text.TextWatcher
@@ -30,15 +32,54 @@ import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import androidx.core.content.FileProvider
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.Lifecycle
 import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.BarcodeResult
 import com.journeyapps.barcodescanner.DecoratedBarcodeView
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
+    private var uiLanguage = "en"
+    private lateinit var updater: AppUpdater
+    private fun tr(source: String) = UiText.translate(source, uiLanguage)
+    private fun words(en: String, es: String) = if (uiLanguage == "es") es else en
+
+    private fun chooseLanguage() {
+        AlertDialog.Builder(this).setTitle("Language / Idioma")
+            .setSingleChoiceItems(arrayOf("English", "Español"), if (uiLanguage == "es") 1 else 0) { dialog, index ->
+                dialog.dismiss()
+                val next = if (index == 1) "es" else "en"
+                if (next == uiLanguage) return@setSingleChoiceItems
+                fun descendants(view: View): List<View> = listOf(view) +
+                    if (view is android.view.ViewGroup) (0 until view.childCount).flatMap { descendants(view.getChildAt(it)) } else emptyList()
+                val oldViews = descendants(root)
+                val inputs = oldViews.filterIsInstance<EditText>().map { it.text.toString() }
+                val spinners = oldViews.filterIsInstance<Spinner>().map { it.selectedItemPosition }
+                val depotTag = oldViews.firstOrNull { it.isSelected && it.tag in listOf("A", "L", "R", "W") }?.tag
+                val photos = intakePhotos.toMap()
+                val warehouseState = warehouseIntakeDialog?.saveState()
+                warehouseIntakeDialog?.dismiss()
+                val module = currentModule
+                uiLanguage = next
+                getSharedPreferences("fmna_preferences", MODE_PRIVATE).edit().putString("language", next).apply()
+                if (session == null) showLogin() else { showWorkspace(); if (module.id != MobileModules.addPackage.id) openModule(module) }
+                val newViews = descendants(root)
+                newViews.filterIsInstance<Spinner>().zip(spinners).forEach { (view, index) -> if (index in 0 until view.count) view.setSelection(index) }
+                newViews.filterIsInstance<EditText>().zip(inputs).forEach { (view, value) -> view.setText(value) }
+                restoringDepotSelection = true
+                try {
+                    if (depotTag != null) newViews.firstOrNull { it.tag == depotTag }?.performClick()
+                } finally { restoringDepotSelection = false }
+                if (module.id == MobileModules.addPackage.id && session != null) {
+                    if (warehouseState != null) showWarehouseIntakeDialog(warehouseState)
+                    photos.forEach { (key, data) -> showIntakePhoto(key, data) }
+                }
+            }.setNegativeButton(tr("Kapat"), null).show()
+    }
     private val api = ApiClient()
     private lateinit var sessions: SessionStore
     private lateinit var printer: BluetoothPrinterManager
@@ -51,8 +92,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var titleView: TextView
     private lateinit var statusView: TextView
     private var pendingPhotoTarget: String? = null
-    private var pendingPhotoButton: Button? = null
+    private var pendingCaptureName: String? = null
+    private var photoDraftName: String? = null
+    private var intakeStateToRestore: Bundle? = null
+    private var warehouseIntakeDialog: WarehouseIntakeDialog? = null
+    private val warehouseSubmission by lazy { ViewModelProvider(this)[WarehouseIntakeViewModel::class.java] }
+    private var restoringDepotSelection = false
+    private var destroyingActivity = false
+    private val photoStorage by lazy { IntakePhotoStorage(cacheDir) }
+    private val photoCaptureButtons = mutableMapOf<String, Button>()
     private val intakePhotos = mutableMapOf<String, String>()
+    private val photoPreviews = mutableMapOf<String, ImageView>()
+    private val photoRemoveButtons = mutableMapOf<String, Button>()
     private var afterPrinterPermission: (() -> Unit)? = null
     private val labelExecutor = Executors.newSingleThreadExecutor()
     private val selectedLaredoIds = mutableSetOf<Int>()
@@ -65,16 +116,30 @@ class MainActivity : AppCompatActivity() {
         if (granted) action?.invoke() else toast("Kamera izni olmadan QR kodu taranamaz.")
     }
 
-    private val photoPickerLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        val target = pendingPhotoTarget
-        val button = pendingPhotoButton
-        if (uri != null && target != null) {
-            runCatching { imageUriToDataUrl(uri) }
-                .onSuccess { data -> intakePhotos[target] = data; button?.text = "✓ Fotoğraf seçildi"; button?.setTextColor(Color.rgb(4,120,87)) }
-                .onFailure { toast("Fotoğraf okunamadı: ${it.message}") }
+    private val photoPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) launchPhotoCamera()
+        else {
+            clearPendingPhoto()
+            toast(words("Allow camera access to take a photo.", "Permite el acceso a la cámara para tomar una foto."))
         }
-        pendingPhotoTarget = null
-        pendingPhotoButton = null
+    }
+
+    private val takePhotoLauncher = registerForActivityResult(object : ActivityResultContracts.TakePicture() {
+        override fun createIntent(context: Context, input: Uri): Intent = super.createIntent(context, input).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            clipData = ClipData.newRawUri("Package photo", input)
+        }
+    }) { captured ->
+        val file = photoStorage.capture(pendingCaptureName)
+        val uri = runCatching {
+            if (captured && file?.isFile == true) FileProvider.getUriForFile(this, "$packageName.photos", file) else null
+        }.getOrNull()
+        if (captured && uri == null) toast(words("Could not read the photo. Please try again.", "No se pudo leer la foto. Inténtalo de nuevo."))
+        finishPhotoSelection(uri)
+    }
+
+    private val photoPickerLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        finishPhotoSelection(uri)
     }
 
     private val permissionLauncher = registerForActivityResult(
@@ -85,7 +150,7 @@ class MainActivity : AppCompatActivity() {
             afterPrinterPermission = null
             if (action != null) action() else showPrinterScreen()
         }
-        else toast("Bluetooth izni olmadan yazıcıya bağlanılamaz.")
+        else { afterPrinterPermission = null; toast(tr("Bluetooth izni olmadan yazıcıya bağlanılamaz.")) }
     }
 
     private val enableBluetoothLauncher = registerForActivityResult(
@@ -94,6 +159,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        uiLanguage = getSharedPreferences("fmna_preferences", MODE_PRIVATE).getString("language", "en").orEmpty()
+        updater = AppUpdater(this) { uiLanguage == "es" }
+        updater.check()
         window.setWindowAnimations(0)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         window.attributes = window.attributes.apply { alpha = 1f }
@@ -104,11 +172,25 @@ class MainActivity : AppCompatActivity() {
         session = sessions.load()
         if (session == null) showLogin() else {
             api.token = session!!.token
+            intakeStateToRestore = savedInstanceState?.getBundle("intake_form")
+            if (intakeStateToRestore != null) {
+                pendingPhotoTarget = savedInstanceState?.getString("photo_target")?.takeIf { it in IntakePhotoStorage.TARGETS }
+                pendingCaptureName = savedInstanceState?.getString("photo_capture")
+                photoDraftName = savedInstanceState?.getString("photo_draft")
+            }
             showWorkspace()
+            intakeStateToRestore?.let(::restoreIntakeForm)
+            intakeStateToRestore = null
         }
+        warehouseSubmission.state.observe(this, ::onWarehouseSubmissionChanged)
     }
 
     private fun showLogin() {
+        warehouseIntakeDialog?.dismiss()
+        clearPendingPhoto()
+        photoStorage.deletePhotos(photoDraftName)
+        photoDraftName = null
+        intakePhotos.clear()
         root.removeAllViews()
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -117,14 +199,8 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(BRAND_950)
         }
         val brandRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        brandRow.addView(TextView(this).apply {
-            text = "F+"
-            gravity = Gravity.CENTER
-            textSize = 23f
-            setTextColor(Color.WHITE)
-            setTypeface(typeface, Typeface.BOLD)
-            background = rounded(BRAND_600, BRAND_400, 16)
-        }, LinearLayout.LayoutParams(dp(68), dp(68)))
+        page.addView(secondaryButton(if (uiLanguage == "es") "ES · English" else "EN · Español") { chooseLanguage() }, matchWrap(dp(42)).apply { bottomMargin = dp(14) })
+        brandRow.addView(brandLogo(), LinearLayout.LayoutParams(dp(88), dp(68)))
         brandRow.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), 0, 0, 0)
@@ -133,7 +209,7 @@ class MainActivity : AppCompatActivity() {
         })
         page.addView(brandRow, matchWrap(dp(76)))
         page.addView(TextView(this).apply {
-            text = "Professional Warehouse\nManagement"
+            text = tr("Professional Warehouse\nManagement")
             textSize = 25f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -141,7 +217,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(0, dp(18), 0, dp(10))
         })
         page.addView(TextView(this).apply {
-            text = "Amazon dropshipping operasyonlarınızı yönetin, paketleri takip edin ve lojistik iş akışınızı optimize edin."
+            text = tr("Amazon dropshipping operasyonlarınızı yönetin, paketleri takip edin ve lojistik iş akışınızı optimize edin.")
             textSize = 14f
             gravity = Gravity.CENTER
             setTextColor(BRAND_100)
@@ -163,32 +239,32 @@ class MainActivity : AppCompatActivity() {
             elevation = dp(16).toFloat()
         }
         loginCard.addView(View(this).apply { background = rounded(BRAND_500, BRAND_500, 8) }, matchWrap(dp(6)))
-        loginCard.addView(TextView(this).apply { text = "Welcome Back"; textSize = 25f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(23), 0, dp(3)) })
-        loginCard.addView(TextView(this).apply { text = "Sign in to your warehouse account"; textSize = 13f; setTextColor(MUTED); setPadding(0, 0, 0, dp(18)) })
-        val email = field("E-posta", InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS).apply {
+        loginCard.addView(TextView(this).apply { text = tr("Welcome Back"); textSize = 25f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(23), 0, dp(3)) })
+        loginCard.addView(TextView(this).apply { text = tr("Sign in to your warehouse account"); textSize = 13f; setTextColor(MUTED); setPadding(0, 0, 0, dp(18)) })
+        val email = field(tr("E-posta"), InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS).apply {
             setText(getSharedPreferences("fmna_mobile_session", MODE_PRIVATE).getString("last_email", ""))
         }
-        val password = field("Şifre", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        val password = field(tr("Şifre"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         val error = TextView(this).apply { setTextColor(Color.rgb(190, 35, 35)); setPadding(0, dp(10), 0, 0) }
-        val login = primaryButton("Giriş Yap")
+        val login = primaryButton(tr("Giriş Yap"))
         val submit = {
             val mail = email.text.toString().trim()
             val pass = password.text.toString()
-            if (mail.isBlank() || pass.isBlank()) error.text = "E-posta ve şifre zorunludur."
+            if (mail.isBlank() || pass.isBlank()) error.text = tr("E-posta ve şifre zorunludur.")
             else {
                 login.isEnabled = false
-                login.text = "Bağlanıyor…"
+                login.text = tr("Bağlanıyor…")
                 error.text = ""
                 api.login(mail, pass) { result ->
                     login.isEnabled = true
-                    login.text = "Giriş Yap"
+                    login.text = tr("Giriş Yap")
                     result.onSuccess {
                         session = it
                         api.token = it.token
                         sessions.save(it)
                         getSharedPreferences("fmna_mobile_session", MODE_PRIVATE).edit().putString("last_email", mail).apply()
                         showWorkspace()
-                    }.onFailure { failure -> error.text = failure.message ?: "Giriş yapılamadı." }
+                    }.onFailure { failure -> error.text = failure.message ?: tr("Giriş yapılamadı.") }
                 }
             }
         }
@@ -196,49 +272,48 @@ class MainActivity : AppCompatActivity() {
             if (action == EditorInfo.IME_ACTION_DONE) { submit(); true } else false
         }
         login.setOnClickListener { submit() }
-        loginCard.addView(label("Email Address"))
+        loginCard.addView(label(tr("Email Address")))
         loginCard.addView(email, matchWrap(dp(52)))
-        loginCard.addView(label("Password"))
-        loginCard.addView(password, matchWrap(dp(52)))
+        loginCard.addView(label(tr("Password")))
+        val passwordRow = FrameLayout(this)
+        password.setPadding(dp(12), 0, dp(52), 0)
+        passwordRow.addView(password, FrameLayout.LayoutParams(-1, -1))
+        passwordRow.addView(ImageButton(this).apply {
+            setImageResource(R.drawable.ic_visibility)
+            contentDescription = tr("Şifreyi göster")
+            setBackgroundColor(Color.TRANSPARENT)
+            var visible = false
+            setOnClickListener {
+                val cursor = password.selectionStart.coerceAtLeast(0)
+                visible = !visible
+                password.transformationMethod = if (visible) null else android.text.method.PasswordTransformationMethod.getInstance()
+                password.setSelection(cursor.coerceAtMost(password.length()))
+                setImageResource(if (visible) R.drawable.ic_visibility_off else R.drawable.ic_visibility)
+                contentDescription = if (visible) tr("Şifreyi gizle") else tr("Şifreyi göster")
+            }
+        }, FrameLayout.LayoutParams(dp(48), -1, Gravity.END))
+        loginCard.addView(passwordRow, matchWrap(dp(52)))
         val passwordTools = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
             setPadding(0, dp(8), 0, 0)
         }
-        listOf("ı", "ğ", "ü", "ş", "ö", "ç").forEach { character ->
-            passwordTools.addView(Button(this).apply {
-                text = character
-                textSize = 15f
-                isAllCaps = false
-                minWidth = 0
-                minimumWidth = 0
-                setPadding(0, 0, 0, 0)
-                setOnClickListener {
-                    val start = password.selectionStart.coerceAtLeast(0)
-                    password.text.insert(start, character)
-                    password.requestFocus()
-                }
-            }, LinearLayout.LayoutParams(dp(42), dp(40)).apply { marginEnd = dp(4) })
-        }
         passwordTools.addView(Button(this).apply {
-            text = "Yapıştır"
+            text = tr("Yapıştır")
             textSize = 11f
             isAllCaps = false
             setOnClickListener {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val pasted = clipboard.primaryClip?.getItemAt(0)?.coerceToText(this@MainActivity)?.toString().orEmpty()
-                if (pasted.isBlank()) toast("Android panosunda metin bulunamadı.")
+                if (pasted.isBlank()) toast(tr("Android panosunda metin bulunamadı."))
                 else {
                     val start = password.selectionStart.coerceAtLeast(0)
                     password.text.insert(start, pasted)
                     password.requestFocus()
                 }
             }
-        }, LinearLayout.LayoutParams(0, dp(40), 1f))
-        loginCard.addView(HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(passwordTools)
-        }, matchWrap(dp(50)))
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)))
+        loginCard.addView(passwordTools, matchWrap(dp(50)))
         loginCard.addView(error, matchWrap())
         loginCard.addView(space(8))
         loginCard.addView(login, matchWrap(dp(54)))
@@ -276,6 +351,7 @@ class MainActivity : AppCompatActivity() {
         }
         appBar.addView(menu, LinearLayout.LayoutParams(dp(48), dp(48)))
         appBar.addView(titleView, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(8) })
+        appBar.addView(secondaryButton(tr("Yazıcı")) { ensurePrinterPermission() }, LinearLayout.LayoutParams(dp(82), dp(48)))
 
         statusView = TextView(this).apply {
             textSize = 12f
@@ -305,7 +381,7 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.rgb(250,250,250))
         }
         val logo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        logo.addView(TextView(this).apply { text = "F+"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD); background = rounded(BRAND_600, BRAND_400, 13) }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        logo.addView(brandLogo(), LinearLayout.LayoutParams(dp(68), dp(52)))
         logo.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(12),0,0,0)
             addView(TextView(this@MainActivity).apply { text="FMNA"; textSize=21f; setTextColor(TEXT); setTypeface(typeface,Typeface.BOLD) })
@@ -313,12 +389,53 @@ class MainActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
         logo.addView(Button(this).apply { text="×"; textSize=24f; background=rounded(Color.TRANSPARENT); setOnClickListener { dialog.dismiss() } }, LinearLayout.LayoutParams(dp(46),dp(46)))
         drawer.addView(logo)
-        drawer.addView(TextView(this).apply { text="MAIN MENU"; textSize=11f; letterSpacing=.12f; setTextColor(MUTED); setTypeface(typeface,Typeface.BOLD); setPadding(dp(6),dp(28),0,dp(10)) })
+        val drawerBody = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val versionCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = rounded(Color.WHITE, Color.rgb(228,228,231), 12)
+        }
+        versionCard.addView(TextView(this).apply {
+            text = words("Version", "Versión") + " ${updater.installedVersionName} (${updater.installedVersionCode})"
+            textSize = 15f
+            setTextColor(TEXT)
+            setTypeface(typeface, Typeface.BOLD)
+        }, matchWrap())
+        val updateStatus = TextView(this).apply {
+            textSize = 13f
+            setPadding(0, dp(5), 0, dp(10))
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        versionCard.addView(updateStatus, matchWrap())
+        val checkUpdate = secondaryButton(words("Check for updates", "Buscar actualizaciones")) { updater.check(manual = true) }
+            .apply { minimumHeight = dp(48) }
+        versionCard.addView(checkUpdate, matchWrap())
+        val stopObservingUpdates = updater.observeStatus { update ->
+            updateStatus.text = when (update.state) {
+                AppUpdateState.NOT_CHECKED -> words("Not checked yet", "Aún no comprobado")
+                AppUpdateState.CHECKING -> words("Checking for updates…", "Buscando actualizaciones…")
+                AppUpdateState.CURRENT -> words("Up to date", "Actualizada")
+                AppUpdateState.AVAILABLE -> words("New version available", "Nueva versión disponible") + " · ${update.latestVersionName.orEmpty()}"
+                AppUpdateState.FAILED -> words("Could not check — try again", "No se pudo comprobar — reintenta")
+                AppUpdateState.DEVELOPMENT -> words("Development build", "Versión de desarrollo")
+            }
+            updateStatus.setTextColor(when (update.state) {
+                AppUpdateState.CURRENT -> Color.rgb(4, 120, 87)
+                AppUpdateState.AVAILABLE -> BRAND_600
+                AppUpdateState.FAILED -> Color.rgb(180, 83, 9)
+                else -> MUTED
+            })
+            checkUpdate.isEnabled = update.state != AppUpdateState.CHECKING
+        }
+        dialog.setOnDismissListener { stopObservingUpdates() }
+        drawerBody.addView(versionCard, matchWrap().apply { topMargin = dp(12) })
+        drawerBody.addView(secondaryButton(if (uiLanguage == "es") "ES · English" else "EN · Español") { dialog.dismiss(); chooseLanguage() }, matchWrap(dp(44)).apply { topMargin = dp(14) })
+        drawerBody.addView(TextView(this).apply { text=tr("MAIN MENU"); textSize=11f; letterSpacing=.12f; setTextColor(MUTED); setTypeface(typeface,Typeface.BOLD); setPadding(dp(6),dp(28),0,dp(10)) })
         val menuScrollContent = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         visibleModules().forEach { module ->
             val active = module.id == currentModule.id
             menuScrollContent.addView(TextView(this).apply {
-                text = "${moduleIcon(module.id)}    ${module.title}"
+                text = "${moduleIcon(module.id)}    ${tr(module.title)}"
                 textSize = 15f; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(16),0,dp(12),0)
                 setTextColor(if(active) TEXT else Color.rgb(82,82,91)); setTypeface(typeface, if(active) Typeface.BOLD else Typeface.NORMAL)
                 background = rounded(if(active) Color.WHITE else Color.TRANSPARENT, if(active) Color.rgb(228,228,231) else Color.TRANSPARENT, 16)
@@ -326,7 +443,8 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener { dialog.dismiss(); openModule(module) }
             }, matchWrap(dp(56)).apply { bottomMargin=dp(5) })
         }
-        drawer.addView(ScrollView(this).apply { addView(menuScrollContent) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,0,1f))
+        drawerBody.addView(menuScrollContent)
+        drawer.addView(ScrollView(this).apply { addView(drawerBody) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,0,1f))
         drawer.addView(LinearLayout(this).apply {
             orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(12),dp(10),dp(8),dp(10)); background=rounded(Color.WHITE,Color.rgb(228,228,231),16)
             addView(TextView(this@MainActivity).apply { text=userInitials(); gravity=Gravity.CENTER; setTextColor(Color.WHITE); setTypeface(typeface,Typeface.BOLD); background=rounded(BRAND_600,BRAND_500,50) },LinearLayout.LayoutParams(dp(42),dp(42)))
@@ -339,9 +457,17 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
         dialog.window?.setLayout((resources.displayMetrics.widthPixels * .88f).toInt(), LinearLayout.LayoutParams.MATCH_PARENT)
         dialog.window?.setGravity(Gravity.START)
+        updater.check(notifyAvailable = false)
     }
 
     private fun userInitials(): String = (session?.name?.ifBlank { session?.email } ?: "FM").split(" ", "@").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
+    private fun brandLogo() = ImageView(this).apply {
+        setImageResource(R.drawable.fmnaship_logo)
+        contentDescription = "FMNAship"
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        background = rounded(Color.WHITE, Color.WHITE, 12)
+        clipToOutline = true
+    }
     private fun moduleIcon(id: String) = when(id) { "dashboard"->"▦"; "laredo","san-antonio"->"▣"; "inventory","monterrey"->"⌂"; "tasks","actions"->"☑"; "returns","monterrey-return"->"↶"; "printer"->"▤"; "custom-cost"->"$"; "box-exclusion"->"⊘"; "shipments"->"➜"; else->"•" }
 
     private fun visibleModules(): List<MobileModule> {
@@ -352,7 +478,7 @@ class MainActivity : AppCompatActivity() {
         currentModule = module
         currentPage = 0
         currentSearch = ""
-        titleView.text = module.title
+        titleView.text = tr(module.title)
         when (module.id) {
             "dashboard" -> showDashboard()
             "printer" -> ensurePrinterPermission()
@@ -363,82 +489,213 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showInboundPackageForm() {
-        content.removeAllViews(); intakePhotos.clear(); status("Yeni paket girişi")
+        warehouseIntakeDialog?.dismiss()
+        if (intakeStateToRestore == null) {
+            clearPendingPhoto()
+            photoStorage.deletePhotos(photoDraftName)
+            photoDraftName = null
+        }
+        content.removeAllViews(); intakePhotos.clear(); photoPreviews.clear(); photoRemoveButtons.clear(); photoCaptureButtons.clear(); status(tr("Yeni paket girişi"))
         content.addView(LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(17),dp(18),dp(17));background=rounded(Color.WHITE,Color.rgb(228,228,231),18)
-            addView(TextView(this@MainActivity).apply{text="▣  PAKET EKLE";textSize=11f;setTextColor(Color.rgb(29,78,216));setTypeface(typeface,Typeface.BOLD)})
-            addView(TextView(this@MainActivity).apply{text="San Antonio Paket Girişi";textSize=22f;setTextColor(TEXT);setTypeface(typeface,Typeface.BOLD);setPadding(0,dp(8),0,dp(4))})
-            addView(TextView(this@MainActivity).apply{text="Depoya ulaşan paketin ölçülerini, takip bilgisini ve fotoğraflarını kaydedin.";textSize=13f;setTextColor(MUTED)})
+            addView(TextView(this@MainActivity).apply{text=tr("▣  PAKET EKLE");textSize=11f;setTextColor(Color.rgb(29,78,216));setTypeface(typeface,Typeface.BOLD)})
+            addView(TextView(this@MainActivity).apply{text=tr("San Antonio Paket Girişi");textSize=22f;setTextColor(TEXT);setTypeface(typeface,Typeface.BOLD);setPadding(0,dp(8),0,dp(4))})
+            addView(TextView(this@MainActivity).apply{text=tr("Depoya ulaşan paketin ölçülerini, takip bilgisini ve fotoğraflarını kaydedin.");textSize=13f;setTextColor(MUTED)})
         },matchWrap().apply{bottomMargin=dp(12)})
 
-        val depot = Spinner(this).apply { adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,listOf("Depo seçin *","A — Arthuro","L — Laredo","R — Return","W — Monterrey Warehouse")) }
-        val labelPhoto=photoButton("Etiket Fotoğrafı *","labelPhoto")
-        val packagePhoto=photoButton("Paket Fotoğrafı *","packagePhoto")
-        val damagePhoto=photoButton("Hasar Fotoğrafı (opsiyonel)","damagePhoto")
-        content.addView(formCard("FOTOĞRAFLAR VE DEPO","Zorunlu fotoğrafları yükleyip paketin gideceği depoyu seçin.").apply {
-            addView(label("Depo *"));addView(depot,matchWrap(dp(52)));addView(space(8));addView(labelPhoto,matchWrap(dp(52)));addView(space(8));addView(packagePhoto,matchWrap(dp(52)));addView(space(8));addView(damagePhoto,matchWrap(dp(52)))
+        var selectedDepot = ""
+        var savePackageButton: Button? = null
+        val depot = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val depotButtons = mutableListOf<Button>()
+        listOf("A" to "Apodaca", "L" to "Laredo", "R" to "Return", "W" to "Warehouse").forEach { (code, name) ->
+            val button = secondaryButton("$code\n$name") {
+                selectedDepot = code
+                savePackageButton?.visibility = if (code == "W") View.GONE else View.VISIBLE
+                depotButtons.forEach { it.isSelected = it.tag == code; it.background = rounded(Color.rgb(248,250,252), Color.rgb(226,232,240), 12) }
+                depotButtons.first { it.tag == code }.background = rounded(BRAND_50, BRAND_500, 12)
+                if (code == "W" && !restoringDepotSelection) showWarehouseIntakeDialog()
+            }.apply { tag = code; textSize = 11f; setPadding(dp(2), 0, dp(2), 0) }
+            depotButtons.add(button)
+            depot.addView(button, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginEnd = dp(4) })
+        }
+        val labelPhoto=photoButton(tr("Etiket Fotoğrafı *"),"labelPhoto")
+        val packagePhoto=photoButton(tr("Paket Fotoğrafı *"),"packagePhoto")
+        val damagePhoto=photoButton(tr("Hasar Fotoğrafı (opsiyonel)"),"damagePhoto")
+        content.addView(formCard(tr("FOTOĞRAFLAR VE DEPO"),tr("Zorunlu fotoğrafları yükleyip paketin gideceği depoyu seçin.")).apply {
+            addView(label(tr("Depo *")));addView(depot,matchWrap(dp(64)));addView(space(12));addView(labelPhoto,matchWrap());addView(space(8));addView(packagePhoto,matchWrap());addView(space(8));addView(damagePhoto,matchWrap())
         },matchWrap().apply{bottomMargin=dp(12)})
 
-        val tracking=field("1Z12345... (opsiyonel)",InputType.TYPE_CLASS_TEXT)
-        val orderId=field("FS000000 (opsiyonel)",InputType.TYPE_CLASS_TEXT).apply { filters=arrayOf(android.text.InputFilter.LengthFilter(8)) }
-        content.addView(formCard("PAKET DETAYLARI","Inbound takip numarası ve müşteri FS kodu.").apply {
-            addView(label("Inbound Tracking"));addView(tracking,matchWrap(dp(52)));addView(label("FS Kodu"));addView(orderId,matchWrap(dp(52)))
+        val tracking=field(tr("1Z12345... (opsiyonel)"),InputType.TYPE_CLASS_TEXT)
+        val orderId=field(tr("FS000000 (opsiyonel)"),InputType.TYPE_CLASS_TEXT).apply { filters=arrayOf(android.text.InputFilter.LengthFilter(8)) }
+        content.addView(formCard(tr("PAKET DETAYLARI"),tr("Inbound takip numarası ve müşteri FS kodu.")).apply {
+            addView(label(tr("Inbound Tracking")));addView(tracking,matchWrap(dp(52)));addView(label(tr("FS Kodu")));addView(orderId,matchWrap(dp(52)))
         },matchWrap().apply{bottomMargin=dp(12)})
 
-        val units=Spinner(this).apply { adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,listOf("Metrik — cm / kg","Imperial — in / lb")) }
-        val length=numberField("Uzunluk *");val width=numberField("Genişlik *");val height=numberField("Yükseklik *");val weight=numberField("Ağırlık *")
+        val units=Spinner(this).apply { adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,listOf(tr("Metrik — cm / kg"),tr("Imperial — in / lb"))) }
+        val length=numberField(tr("Uzunluk *"));val width=numberField(tr("Genişlik *"));val height=numberField(tr("Yükseklik *"));val weight=numberField(tr("Ağırlık *"))
         val desiValue=TextView(this).apply{text="0.00 DESI";textSize=22f;setTextColor(BRAND_600);setTypeface(typeface,Typeface.BOLD);setPadding(0,dp(12),0,0)}
         val metricsWatcher=object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){val l=length.text.toString().toDoubleOrNull()?:0.0;val w=width.text.toString().toDoubleOrNull()?:0.0;val h=height.text.toString().toDoubleOrNull()?:0.0;val divisor=if(units.selectedItemPosition==0)5000.0 else 139.0;desiValue.text=String.format(java.util.Locale.US,"%.2f DESI",if(l*w*h>0)l*w*h/divisor else 0.0)};override fun afterTextChanged(s:Editable?) {}}
         listOf(length,width,height).forEach{it.addTextChangedListener(metricsWatcher)}
-        units.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:View?,position:Int,id:Long){metricsWatcher.onTextChanged(null,0,0,0)};override fun onNothingSelected(parent:android.widget.AdapterView<*>?){}}
-        content.addView(formCard("ÖLÇÜLER VE AĞIRLIK","Paketi ölçüp değerleri seçilen birime göre girin.").apply {
-            addView(label("Birim Sistemi"));addView(units,matchWrap(dp(52)));addView(label("Uzunluk"));addView(length,matchWrap(dp(52)));addView(label("Genişlik"));addView(width,matchWrap(dp(52)));addView(label("Yükseklik"));addView(height,matchWrap(dp(52)));addView(label("Ağırlık"));addView(weight,matchWrap(dp(52)));addView(label("Hacimsel Ağırlık"));addView(desiValue)
+        var previousUnit = (intakeStateToRestore?.getInt("unit")
+            ?: getSharedPreferences("fmna_preferences", MODE_PRIVATE).getInt("unitIndex", 0)).coerceIn(0, 1)
+        units.setSelection(previousUnit)
+        units.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (position != previousUnit) {
+                    listOf(length, width, height).forEach { input ->
+                        input.text.toString().replace(',', '.').toDoubleOrNull()?.let {
+                            input.setText(String.format(java.util.Locale.US, "%.2f", if (position == 1) it / 2.54 else it * 2.54))
+                        }
+                    }
+                    weight.text.toString().replace(',', '.').toDoubleOrNull()?.let {
+                        weight.setText(String.format(java.util.Locale.US, "%.2f", if (position == 1) it / 0.453592 else it * 0.453592))
+                    }
+                    previousUnit = position
+                    getSharedPreferences("fmna_preferences", MODE_PRIVATE).edit().putInt("unitIndex", position).apply()
+                }
+                listOf(length, width, height).forEachIndexed { index, input -> input.hint = listOf(tr("Uzunluk"), tr("Genişlik"), tr("Yükseklik"))[index] + if (position == 0) " (cm)" else " (in)" }
+                weight.hint = if (position == 0) tr("Ağırlık (kg)") else tr("Ağırlık (lb)")
+                metricsWatcher.onTextChanged(null, 0, 0, 0)
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+        content.addView(formCard(tr("ÖLÇÜLER VE AĞIRLIK"),tr("Paketi ölçüp değerleri seçilen birime göre girin.")).apply {
+            addView(label(tr("Birim Sistemi")));addView(units,matchWrap(dp(52)));addView(label(tr("Uzunluk")));addView(length,matchWrap(dp(52)));addView(label(tr("Genişlik")));addView(width,matchWrap(dp(52)));addView(label(tr("Yükseklik")));addView(height,matchWrap(dp(52)));addView(label(tr("Ağırlık")));addView(weight,matchWrap(dp(52)));addView(label(tr("Hacimsel Ağırlık")));addView(desiValue)
         },matchWrap().apply{bottomMargin=dp(12)})
 
-        val notes=EditText(this).apply{hint="Paketle ilgili ek notlar…";minLines=3;gravity=Gravity.TOP;setPadding(dp(14),dp(12),dp(14),dp(12));background=rounded(Color.rgb(250,250,250),Color.rgb(212,212,216),12);setTextColor(TEXT);setHintTextColor(MUTED)}
-        content.addView(formCard("NOTLAR","Operasyon ekibi için gerekli açıklamaları ekleyin.").apply{addView(notes,matchWrap(dp(110)))},matchWrap().apply{bottomMargin=dp(12)})
-
+        val notes=EditText(this).apply{hint=tr("Paketle ilgili ek notlar…");minLines=3;gravity=Gravity.TOP;setPadding(dp(14),dp(12),dp(14),dp(12));background=rounded(Color.rgb(250,250,250),Color.rgb(212,212,216),12);setTextColor(TEXT);setHintTextColor(MUTED)}
+        content.addView(formCard(tr("NOTLAR"),tr("Operasyon ekibi için gerekli açıklamaları ekleyin.")).apply{addView(notes,matchWrap(dp(110)))},matchWrap().apply{bottomMargin=dp(12)})
         val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        val reset=secondaryButton("Sıfırla") { showInboundPackageForm() }
-        val submit=primaryButton("Paketi Kaydet")
+        val reset=secondaryButton(tr("Sıfırla")) { showInboundPackageForm() }
+        val submit=primaryButton(tr("Paketi Kaydet"))
+        savePackageButton = submit
         actions.addView(reset,LinearLayout.LayoutParams(0,dp(54),1f).apply{marginEnd=dp(5)});actions.addView(submit,LinearLayout.LayoutParams(0,dp(54),1f).apply{marginStart=dp(5)})
         content.addView(actions)
         submit.setOnClickListener {
-            val depotCode=listOf("","A","L","R","W").getOrElse(depot.selectedItemPosition){""}
-            val numeric=listOf(length,width,height,weight).map{it.text.toString().toDoubleOrNull()}
+            val depotCode=selectedDepot
+            if (depotCode == "W") { showWarehouseIntakeDialog(); return@setOnClickListener }
+            val numeric=listOf(length,width,height,weight).map{it.text.toString().replace(',', '.').toDoubleOrNull()}
             val fs=orderId.text.toString().trim().uppercase()
             val validation=when {
-                depotCode.isBlank()->"Lütfen depo seçin."
-                numeric.any{it==null||it<=0.0}->"Uzunluk, genişlik, yükseklik ve ağırlık zorunludur."
-                fs.isNotBlank()&&!Regex("^FS\\d{6}$").matches(fs)->"FS kodu FS + 6 rakam biçiminde olmalıdır."
-                intakePhotos["labelPhoto"].isNullOrBlank()->"Etiket fotoğrafı zorunludur."
-                intakePhotos["packagePhoto"].isNullOrBlank()->"Paket fotoğrafı zorunludur."
+                depotCode.isBlank()->tr("Lütfen depo seçin.")
+                numeric.any{it==null||!it.isFinite()||it<=0.0}->tr("Uzunluk, genişlik, yükseklik ve ağırlık sıfırdan büyük olmalıdır.")
+                fs.isNotBlank()&&!Regex("^FS\\d{6}$").matches(fs)->tr("FS kodu FS + 6 rakam biçiminde olmalıdır.")
+                intakePhotos["labelPhoto"].isNullOrBlank()->tr("Etiket fotoğrafı zorunludur.")
+                intakePhotos["packagePhoto"].isNullOrBlank()->tr("Paket fotoğrafı zorunludur.")
                 else->null
             }
             if(validation!=null){toast(validation);status(validation);return@setOnClickListener}
             val metric=units.selectedItemPosition==0
-            val body=if(depotCode=="W") JSONObject().apply {
-                put("creationDate",java.time.Instant.now().toString());put("inboundTracking",tracking.text.toString().trim());put("length",numeric[0]);put("width",numeric[1]);put("height",numeric[2]);put("weight",numeric[3]);put("dimensionUnit",if(metric)"cm" else "in");put("weightUnit",if(metric)"kg" else "lb");put("image1",intakePhotos["labelPhoto"]);put("image2",intakePhotos["packagePhoto"]);put("image3",intakePhotos["damagePhoto"]?:JSONObject.NULL);put("addUser",session?.email);put("message",notes.text.toString().trim())
-            } else JSONObject().apply {
+            val body=JSONObject().apply {
                 if(fs.isNotBlank())put("orderId",fs);put("sideA",numeric[0]);put("sideB",numeric[1]);put("sideC",numeric[2]);put("weight",numeric[3]);put("image1","");put("image2",intakePhotos["labelPhoto"]);put("image3",intakePhotos["packagePhoto"]);put("image4",intakePhotos["damagePhoto"]?:"");put("inboundTracking",tracking.text.toString().trim());put("notes",notes.text.toString().trim());put("warehouseType",depotCode);put("dimensionsType",if(metric)"Kg" else "In")
             }
-            submit.isEnabled=false;submit.text="Kaydediliyor…";status("Paket kaydediliyor…")
+            submit.isEnabled=false;submit.text=tr("Kaydediliyor…");status(tr("Paket kaydediliyor…"))
             val trackingValue = tracking.text.toString().trim()
             val desi = (numeric[0]!! * numeric[1]!! * numeric[2]!!) / if (metric) 5000.0 else 139.0
-            api.request(if(depotCode=="W")"/MonterreyWareHouse/addwithemail" else "/LaredoWarehouse/addpackagewarehouse","POST",body) { result ->
+            fun savePackage(force: Boolean = false) {
+            if (force) body.put("forceAdd", true)
+            api.request("/LaredoWarehouse/addpackagewarehouse","POST",body) { result ->
                 submit.isEnabled = true
-                submit.text = "Paketi Kaydet"
+                submit.text = tr("Paketi Kaydet")
                 result.onSuccess { response ->
                     val boxId = extractCreatedBoxId(response)
                     if (boxId.isBlank()) {
-                        showError(IllegalStateException("Paket kaydedildi ancak API cevabında Box ID bulunamadı."))
+                        showError(IllegalStateException(tr("Paket kaydedildi ancak API cevabında Box ID bulunamadı.")))
                         return@onSuccess
                     }
                     showInboundPackageForm()
-                    status("Paket başarıyla kaydedildi")
+                    status(tr("Paket başarıyla kaydedildi"))
                     showQrPrintModal(boxId, desi, trackingValue)
-                }.onFailure(::showError)
+                }.onFailure { error ->
+                    if (!force && error is ApiException && error.body?.optBoolean("duplicate") == true) {
+                        AlertDialog.Builder(this).setTitle(tr("Bu paket zaten kayıtlı"))
+                            .setMessage(error.message + words("\nCreate another package anyway?", "\n¿Crear otro paquete de todos modos?"))
+                            .setPositiveButton(tr("Yine de ekle")) { _, _ -> submit.isEnabled = false; savePackage(true) }
+                            .setNegativeButton(tr("Vazgeç"), null).show()
+                    } else showError(error)
+                }
             }
+            }
+            savePackage()
+        }
+    }
+
+    private fun showWarehouseIntakeDialog(saved: Bundle? = null) {
+        if (warehouseIntakeDialog?.isShowing == true || isFinishing || isDestroyed) return
+        lateinit var form: WarehouseIntakeDialog
+        form = WarehouseIntakeDialog(this, ::words, ::photoButton) { input ->
+            submitWarehouseIntake(form, input)
+        }
+        warehouseIntakeDialog = form
+        form.setOnDismissListener {
+            if (warehouseIntakeDialog === form) {
+                warehouseIntakeDialog = null
+                if (!destroyingActivity) {
+                    if (pendingPhotoTarget in WarehouseIntakeInput.PHOTO_KEYS) clearPendingPhoto()
+                    WarehouseIntakeInput.PHOTO_KEYS.forEach { key ->
+                        intakePhotos.remove(key)
+                        photoPreviews.remove(key)?.setImageDrawable(null)
+                        photoCaptureButtons.remove(key)
+                        photoRemoveButtons.remove(key)
+                    }
+                }
+            }
+        }
+        if (saved != null) form.restoreState(saved)
+        form.setBusy(warehouseSubmission.state.value != null)
+        form.show()
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            onWarehouseSubmissionChanged(warehouseSubmission.state.value)
+        }
+    }
+
+    private fun submitWarehouseIntake(form: WarehouseIntakeDialog, input: WarehouseIntakeInput) {
+        if (warehouseIntakeDialog !== form || form.busy || warehouseSubmission.state.value != null) return
+        val submittedSession = session ?: return
+        val values = try {
+            input.payload(intakePhotos, submittedSession.email, java.time.Instant.now().toString())
+        } catch (error: WarehouseIntakeValidationException) {
+            val message = if (error.field in WarehouseIntakeInput.PHOTO_KEYS) {
+                words("All four photos are required.", "Las cuatro fotos son obligatorias.")
+            } else if (error.field == "cargoStock") {
+                words("Enter a whole number for stock, or leave it blank.", "Introduce un número entero para existencias o déjalo vacío.")
+            } else {
+                words("Enter a valid number, or leave it blank.", "Introduce un número válido o déjalo vacío.")
+            }
+            form.showValidation(error.field, message)
+            toast(message)
+            return
+        }
+        val body = JSONObject().apply { values.forEach { (key, value) -> put(key, value ?: JSONObject.NULL) } }
+        form.setBusy(true)
+        warehouseSubmission.submit(input, body, submittedSession.token)
+    }
+
+    private fun onWarehouseSubmissionChanged(submission: WarehouseIntakeViewModel.Submission?) {
+        if (submission?.result != null && submission.token != session?.token) {
+            warehouseSubmission.acknowledge()
+            return
+        }
+        val form = warehouseIntakeDialog ?: return
+        if (!form.isShowing || isFinishing || isDestroyed) return
+        if (submission == null) { form.setBusy(false); return }
+        if (submission.token != session?.token) return
+        form.setBusy(true)
+        val result = submission.result ?: return
+        warehouseSubmission.acknowledge()
+        form.setBusy(false)
+        result.onSuccess { boxId ->
+            form.dismiss()
+            status(tr("Paket başarıyla kaydedildi"))
+            if (boxId.isNotBlank()) {
+                showQrPrintModal(boxId, submission.input.desi(), submission.input.inboundTracking.trim())
+            } else {
+                toast(words("Package saved. Its ID could not be retrieved for QR printing.",
+                    "Paquete guardado. No se pudo obtener su ID para imprimir el QR."))
+            }
+        }.onFailure { error ->
+            form.showValidation("", error.message ?: words("Could not save the package.", "No se pudo guardar el paquete."))
+            if (error is ApiException && error.status == 401) { form.dismiss(); showError(error) }
         }
     }
 
@@ -468,7 +725,10 @@ class MainActivity : AppCompatActivity() {
             permissionLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN))
             return
         }
-        val qrBitmap = QrCodeGenerator.create(boxId, 768)
+        val printBoxId = PackageQrLayout.safeBoxId(boxId)
+        var qrSettings = printer.settingsFor()
+        var qrBitmap = QrCodeGenerator.createPackageQr(printBoxId, qrSettings)
+        var qrZpl = ZplLabelBuilder.qrLabel(printBoxId, settings = qrSettings)
         val dialog = Dialog(this)
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -477,26 +737,27 @@ class MainActivity : AppCompatActivity() {
             background = rounded(Color.WHITE, Color.rgb(226, 232, 240), 20)
         }
         card.addView(TextView(this).apply {
-            text = "Paket QR Kodu"
+            text = tr("Paket QR Kodu")
             textSize = 22f
             setTextColor(TEXT)
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
         }, matchWrap())
         card.addView(TextView(this).apply {
-            text = "Etiketi yazdırmak için QR kodunu kullanın."
+            text = tr("Etiketi yazdırmak için QR kodunu kullanın.")
             textSize = 13f
             setTextColor(MUTED)
             gravity = Gravity.CENTER
             setPadding(0, dp(5), 0, dp(14))
         }, matchWrap())
-        card.addView(ImageView(this).apply {
+        val qrView = ImageView(this).apply {
             setImageBitmap(qrBitmap)
             scaleType = ImageView.ScaleType.FIT_CENTER
             setBackgroundColor(Color.WHITE)
-        }, LinearLayout.LayoutParams(dp(270), dp(270)))
+        }
+        card.addView(qrView, LinearLayout.LayoutParams(dp(270), dp(270)))
         card.addView(TextView(this).apply {
-            text = boxId
+            text = printBoxId
             textSize = 44f
             gravity = Gravity.CENTER
             setTextColor(Color.BLACK)
@@ -515,54 +776,53 @@ class MainActivity : AppCompatActivity() {
         }, matchWrap())
 
         val devices = runCatching { printer.pairedDevices() }.getOrElse { emptyList() }
-        val deviceSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                if (devices.isEmpty()) listOf("Eşleştirilmiş Zebra yazıcı yok") else devices.map { "${it.name} • ${it.address}" }
-            )
+        val deviceSpinner = printerSpinner(devices) { selected ->
+            val next = printer.settingsFor(selected?.address)
+            if (next != qrSettings) {
+                qrSettings = next
+                qrBitmap = QrCodeGenerator.createPackageQr(printBoxId, next)
+                qrZpl = ZplLabelBuilder.qrLabel(printBoxId, settings = next)
+                qrView.setImageBitmap(qrBitmap)
+            }
         }
-        card.addView(label("Yazıcı"), matchWrap())
+        card.addView(label(tr("Yazıcı")), matchWrap())
         card.addView(deviceSpinner, matchWrap(dp(50)))
 
-        val zebraButton = primaryButton("Zebra ile Yazdır")
+        val zebraButton = primaryButton(tr("Zebra ile Yazdır"))
         zebraButton.setOnClickListener {
             val printAction = {
-                val device = devices.getOrNull(deviceSpinner.selectedItemPosition)
+                val device = selectedPrinter(deviceSpinner, devices)
                 if (device == null) {
-                    toast("Önce Android Bluetooth ayarlarından Zebra yazıcıyı eşleştirin.")
+                    toast(tr("Önce Android Bluetooth ayarlarından Zebra yazıcıyı eşleştirin."))
                 } else {
                     zebraButton.isEnabled = false
-                    zebraButton.text = "Yazıcıya bağlanıyor…"
-                    val send = {
-                        printer.print(ZplLabelBuilder.qrLabel(boxId)) { printed ->
-                            zebraButton.isEnabled = true
-                            zebraButton.text = "Zebra ile Yazdır"
-                            printed.onSuccess { toast("QR etiketi Zebra yazıcıya gönderildi") }.onFailure(::showError)
-                        }
-                    }
-                    if (printer.connectedAddress == device.address) send()
-                    else printer.connect(device) { connected ->
-                        connected.onSuccess { send() }.onFailure {
-                            zebraButton.isEnabled = true
-                            zebraButton.text = "Zebra ile Yazdır"
-                            showError(it)
-                        }
+                    zebraButton.text = tr("Yazıcıya bağlanıyor…")
+                    val settings = printer.settingsFor(device.address)
+                    val payload = if (settings == qrSettings) qrZpl else ZplLabelBuilder.qrLabel(printBoxId, settings = settings)
+                    printer.printTo(device, payload, settings) { printed ->
+                        zebraButton.isEnabled = true
+                        zebraButton.text = tr("Zebra ile Yazdır")
+                        printed.onSuccess { toast(tr("QR etiketi Zebra yazıcıya gönderildi")) }.onFailure(::showError)
                     }
                 }
             }
             printAction()
         }
         card.addView(zebraButton, matchWrap(dp(52)).apply { topMargin = dp(10) })
-        card.addView(secondaryButton("Sistem Yazdır") {
+        card.addView(secondaryButton(tr("Sistem Yazdır")) {
             val manager = getSystemService(Context.PRINT_SERVICE) as PrintManager
             manager.print(
                 "FMNA-$boxId-QR",
-                QrPrintDocumentAdapter(this, boxId, qrBitmap),
-                PrintAttributes.Builder().setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME).build()
+                QrPrintDocumentAdapter(this, printBoxId, qrBitmap, qrSettings),
+                PrintAttributes.Builder()
+                    .setMediaSize(PrintAttributes.MediaSize("FMNA_LABEL", "FMNA label",
+                        (qrSettings.widthDots * 1000.0 / PrinterSettings.DPI).toInt(),
+                        (qrSettings.heightDots * 1000.0 / PrinterSettings.DPI).toInt()))
+                    .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                    .setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME).build()
             )
         }, matchWrap(dp(50)).apply { topMargin = dp(8) })
-        card.addView(secondaryButton("Kapat") { dialog.dismiss() }, matchWrap(dp(50)).apply { topMargin = dp(8) })
+        card.addView(secondaryButton(tr("Kapat")) { dialog.dismiss() }, matchWrap(dp(50)).apply { topMargin = dp(8) })
 
         dialog.setContentView(ScrollView(this).apply { addView(card) })
         dialog.setCanceledOnTouchOutside(false)
@@ -577,12 +837,132 @@ class MainActivity : AppCompatActivity() {
 
     private fun formCard(title:String,subtitle:String)=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(15),dp(16),dp(16));background=rounded(Color.WHITE,Color.rgb(228,228,231),16);addView(TextView(this@MainActivity).apply{text=title;textSize=11f;letterSpacing=.1f;setTextColor(MUTED);setTypeface(typeface,Typeface.BOLD)});addView(TextView(this@MainActivity).apply{text=subtitle;textSize=12f;setTextColor(MUTED);setPadding(0,dp(3),0,dp(10))})}
     private fun numberField(hintValue:String)=field(hintValue,InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-    private fun photoButton(title:String,target:String)=secondaryButton("＋  $title") { pendingPhotoTarget=target;pendingPhotoButton=null }.apply{setOnClickListener{pendingPhotoTarget=target;pendingPhotoButton=this;photoPickerLauncher.launch("image/*")}}
+    private fun photoButton(title: String, target: String): LinearLayout {
+        val preview = ImageView(this).apply { visibility = View.GONE; scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = title }
+        photoPreviews[target] = preview
+        val choose = secondaryButton("📷  $title") {}.apply {
+            setOnClickListener { startPhotoSelection(target, camera = true) }
+        }
+        photoCaptureButtons[target] = choose
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = rounded(Color.rgb(248,250,252), Color.rgb(226,232,240), 12)
+            addView(preview, matchWrap(dp(130)))
+            addView(choose, matchWrap(dp(48)))
+            addView(secondaryButton(words("Choose from gallery", "Elegir de la galería")) {
+                startPhotoSelection(target, camera = false)
+            }, matchWrap(dp(44)).apply { topMargin = dp(6) })
+            val remove = secondaryButton(tr("Fotoğrafı kaldır")) {
+                intakePhotos.remove(target); preview.setImageDrawable(null); preview.visibility = View.GONE
+                photoRemoveButtons[target]?.visibility = View.GONE
+                choose.text = "📷  $title"; choose.setTextColor(PRIMARY)
+            }.apply { textSize = 11f; visibility = View.GONE }
+            photoRemoveButtons[target] = remove
+            addView(remove, matchWrap(dp(36)))
+        }
+    }
 
-    private fun imageUriToDataUrl(uri:android.net.Uri):String {
-        val bitmap=contentResolver.openInputStream(uri).use{BitmapFactory.decodeStream(it)}?:throw IllegalArgumentException("Geçersiz görsel")
-        val max=1280;val ratio=minOf(1.0,max.toDouble()/maxOf(bitmap.width,bitmap.height));val resized=if(ratio<1.0)Bitmap.createScaledBitmap(bitmap,(bitmap.width*ratio).toInt(),(bitmap.height*ratio).toInt(),true) else bitmap
-        val bytes=ByteArrayOutputStream();resized.compress(Bitmap.CompressFormat.JPEG,75,bytes);if(resized!==bitmap)resized.recycle();bitmap.recycle();return "data:image/jpeg;base64,"+Base64.encodeToString(bytes.toByteArray(),Base64.NO_WRAP)
+    private fun imageUriToDataUrl(uri: Uri): String = PhotoImageEncoder.dataUrl(this, uri)
+
+    private fun startPhotoSelection(target: String, camera: Boolean) {
+        if (pendingPhotoTarget != null || target !in IntakePhotoStorage.TARGETS) return
+        pendingPhotoTarget = target
+        if (camera) {
+            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) launchPhotoCamera()
+            else photoPermissionLauncher.launch(Manifest.permission.CAMERA)
+        } else {
+            runCatching { photoPickerLauncher.launch("image/*") }.onFailure {
+                clearPendingPhoto()
+                toast(words("Could not open the gallery.", "No se pudo abrir la galería."))
+            }
+        }
+    }
+
+    private fun launchPhotoCamera() {
+        if (pendingPhotoTarget == null || pendingCaptureName != null) return
+        runCatching {
+            val file = photoStorage.createCapture()
+            pendingCaptureName = file.name
+            takePhotoLauncher.launch(FileProvider.getUriForFile(this, "$packageName.photos", file))
+        }.onFailure {
+            clearPendingPhoto()
+            toast(words("Could not open the camera. You can choose a photo from the gallery.",
+                "No se pudo abrir la cámara. Puedes elegir una foto de la galería."))
+        }
+    }
+
+    private fun finishPhotoSelection(uri: Uri?) {
+        val target = pendingPhotoTarget
+        try {
+            if (uri != null && target != null && session != null && currentModule.id == MobileModules.addPackage.id &&
+                photoPreviews.containsKey(target) &&
+                (target !in WarehouseIntakeInput.PHOTO_KEYS || warehouseIntakeDialog?.isShowing == true)) {
+                runCatching { showIntakePhoto(target, imageUriToDataUrl(uri)) }
+                    .onFailure { toast(words("Could not read the photo. Please try again.", "No se pudo leer la foto. Inténtalo de nuevo.")) }
+            }
+        } finally { clearPendingPhoto() }
+    }
+
+    private fun showIntakePhoto(target: String, data: String) {
+        val bytes = Base64.decode(data.substringAfter(','), Base64.DEFAULT)
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw IllegalArgumentException("Invalid photo")
+        intakePhotos[target] = data
+        photoCaptureButtons[target]?.apply {
+            text = words("📷  Retake photo", "📷  Volver a tomar foto")
+            setTextColor(Color.rgb(4,120,87))
+        }
+        photoPreviews[target]?.apply { setImageBitmap(bitmap); visibility = View.VISIBLE }
+        photoRemoveButtons[target]?.visibility = View.VISIBLE
+    }
+
+    private fun clearPendingPhoto() {
+        photoStorage.capture(pendingCaptureName)?.let { file ->
+            runCatching {
+                revokeUriPermission(FileProvider.getUriForFile(this, "$packageName.photos", file),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
+            photoStorage.deleteCapture(file.name)
+        }
+        pendingPhotoTarget = null
+        pendingCaptureName = null
+    }
+
+    private fun formViews(view: View): List<View> = listOf(view) +
+        if (view is android.view.ViewGroup) (0 until view.childCount).flatMap { formViews(view.getChildAt(it)) } else emptyList()
+
+    private fun restoreIntakeForm(saved: Bundle) {
+        val views = formViews(content)
+        views.filterIsInstance<EditText>().zip(saved.getStringArrayList("fields").orEmpty()).forEach { (input, text) -> input.setText(text) }
+        restoringDepotSelection = true
+        try {
+            saved.getString("depot")?.let { depot -> views.firstOrNull { it.tag == depot }?.performClick() }
+        } finally { restoringDepotSelection = false }
+        saved.getBundle("warehouse_form")?.let(::showWarehouseIntakeDialog)
+        photoStorage.loadPhotos(photoDraftName).forEach { (target, data) -> runCatching { showIntakePhoto(target, data) } }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        if (::content.isInitialized && session != null && currentModule.id == MobileModules.addPackage.id) {
+            val views = formViews(content)
+            val form = Bundle().apply {
+                putStringArrayList("fields", ArrayList(views.filterIsInstance<EditText>().map { it.text.toString() }))
+                putInt("unit", views.filterIsInstance<Spinner>().firstOrNull()?.selectedItemPosition ?: 0)
+                putString("depot", views.firstOrNull { it.isSelected && it.tag in listOf("A", "L", "R", "W") }?.tag as? String)
+                putBundle("warehouse_form", warehouseIntakeDialog?.saveState())
+            }
+            runCatching { photoStorage.savePhotos(intakePhotos, photoDraftName) }
+                .onSuccess { photoDraftName = it }
+                .onFailure {
+                    runCatching { photoStorage.deletePhotos(photoDraftName) }
+                    photoDraftName = null
+                }
+            outState.putBundle("intake_form", form)
+            outState.putString("photo_target", pendingPhotoTarget)
+            outState.putString("photo_capture", pendingCaptureName)
+            outState.putString("photo_draft", photoDraftName)
+        }
+        super.onSaveInstanceState(outState)
     }
 
     private fun showDashboard() {
@@ -634,7 +1014,7 @@ class MainActivity : AppCompatActivity() {
     private fun showLaredoInventory() {
         content.removeAllViews()
         selectedLaredoIds.clear()
-        status("Laredo Warehouse yükleniyor…")
+        status(tr("Laredo Warehouse yükleniyor…"))
 
         val header = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val headerTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
@@ -644,35 +1024,35 @@ class MainActivity : AppCompatActivity() {
                 text = "Laredo Warehouse"; textSize = 22f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD)
             })
         }
-        val resultSummary = TextView(this).apply { text = "Sonuçlar yükleniyor…"; textSize = 13f; setTextColor(MUTED) }
+        val resultSummary = TextView(this).apply { text = tr("Sonuçlar yükleniyor…"); textSize = 13f; setTextColor(MUTED) }
         heading.addView(resultSummary)
         headerTop.addView(heading, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val bulkButton = primaryButton("Bulk Label").apply { textSize = 12f }
+        val bulkButton = primaryButton(tr("Bulk Label")).apply { textSize = 12f }
         headerTop.addView(bulkButton, LinearLayout.LayoutParams(dp(105), dp(42)))
         header.addView(headerTop)
-        val startLabelButton = primaryButton("Start Label Process").apply {
+        val startLabelButton = primaryButton(tr("Start Label Process")).apply {
             textSize = 12f
             background = rounded(Color.rgb(79, 70, 229), Color.rgb(99, 102, 241), 14)
         }
         header.addView(startLabelButton, LinearLayout.LayoutParams(dp(165), dp(42)).apply { topMargin = dp(8) })
         content.addView(header, matchWrap().apply { bottomMargin = dp(10) })
 
-        val searchInput = field("Search (FS, email, ASIN, tracking) — comma for multiple", InputType.TYPE_CLASS_TEXT).apply {
+        val searchInput = field(tr("Search (FS, email, ASIN, tracking) — comma for multiple"), InputType.TYPE_CLASS_TEXT).apply {
             imeOptions = EditorInfo.IME_ACTION_SEARCH
         }
-        val searchButton = primaryButton("Search")
+        val searchButton = primaryButton(tr("Search"))
         content.addView(searchInput, matchWrap(dp(52)))
         content.addView(searchButton, matchWrap(dp(48)).apply { topMargin = dp(7) })
 
-        val carrierValues = mutableListOf("All")
+        val carrierValues = mutableListOf(tr("All"))
         val carrier = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, carrierValues) }
-        val legacyStatusValues = listOf("All Statuses", "Delivered", "In Transit", "Delivered + In Transit")
+        val legacyStatusValues = listOf(tr("All Statuses"), "Delivered", "In Transit", "Delivered + In Transit")
         val legacyStatus = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, legacyStatusValues) }
-        val cargoValues = listOf("Tümü", "Statüsü Yok", "En espera", "No identificado", "Cancelado", "Return Amazon")
+        val cargoValues = listOf(tr("Tümü"), tr("Statüsü Yok"), "En espera", "No identificado", "Cancelado", "Return Amazon")
         val cargoStatus = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, cargoValues) }
-        val almacenValues = listOf("Tümü", "Statüsü Yok", "En espera", "No identificado", "Cancelado", "Return Amazon", "Etiqueta DHL")
+        val almacenValues = listOf(tr("Tümü"), tr("Statüsü Yok"), "En espera", "No identificado", "Cancelado", "Return Amazon", "Etiqueta DHL")
         val almacenStatus = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, almacenValues) }
-        val dateValues = listOf("All", "Today", "This week", "This month", "This quarter")
+        val dateValues = listOf(tr("All"), tr("Today"), tr("This week"), tr("This month"), tr("This quarter"))
         val dateFilter = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, dateValues) }
         val duplicate = field("2", InputType.TYPE_CLASS_NUMBER).apply { gravity = Gravity.CENTER; filters = arrayOf(android.text.InputFilter.LengthFilter(3)) }
 
@@ -688,10 +1068,10 @@ class MainActivity : AppCompatActivity() {
                 addView(view, LinearLayout.LayoutParams(0, dp(42), 1f))
             }, matchWrap(dp(48)).apply { bottomMargin = dp(5) })
         }
-        addFilterRow("Carrier", carrier)
-        addFilterRow("Status", legacyStatus)
-        addFilterRow("Laredo Status", cargoStatus)
-        addFilterRow("Almacén Status", almacenStatus)
+        addFilterRow(tr("Carrier"), carrier)
+        addFilterRow(tr("Status"), legacyStatus)
+        addFilterRow(tr("Laredo Status"), cargoStatus)
+        addFilterRow(tr("Almacén Status"), almacenStatus)
 
         val depotA = CheckBox(this).apply { text = "A"; isChecked = true }
         val depotL = CheckBox(this).apply { text = "L"; isChecked = true }
@@ -700,10 +1080,14 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             addView(depotA, LinearLayout.LayoutParams(0, dp(42), 1f)); addView(depotL, LinearLayout.LayoutParams(0, dp(42), 1f)); addView(depotUnknown, LinearLayout.LayoutParams(0, dp(42), 1f))
         }
-        addFilterRow("Depot", depotRow)
+        addFilterRow(tr("Depot"), depotRow)
         addFilterRow("Dup", duplicate)
-        addFilterRow("CREATED", dateFilter)
-        // Laredo mobile ekranında gelişmiş filtre bloğu bilerek gösterilmiyor.
+        addFilterRow(tr("CREATED"), dateFilter)
+        filters.visibility = View.GONE
+        content.addView(secondaryButton(tr("Filtreler  ▾")) {
+            filters.visibility = if (filters.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }, matchWrap(dp(44)).apply { topMargin = dp(8) })
+        content.addView(filters, matchWrap())
 
         val pager = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val previous = secondaryButton("‹") { }
@@ -735,7 +1119,7 @@ class MainActivity : AppCompatActivity() {
             val rowTitle = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             rowTitle.addView(TextView(this).apply { text = "SON ARAMALAR"; textSize = 11f; setTextColor(MUTED); setTypeface(typeface, Typeface.BOLD) }, LinearLayout.LayoutParams(0, dp(34), 1f))
             rowTitle.addView(TextView(this).apply {
-                text = "Tümünü sil"; textSize = 11f; gravity = Gravity.CENTER; setTextColor(PRIMARY)
+                text = tr("Tümünü sil"); textSize = 11f; gravity = Gravity.CENTER; setTextColor(PRIMARY)
                 setOnClickListener { recentLaredoSearches.clear(); refreshRecentSearches() }
             }, LinearLayout.LayoutParams(dp(84), dp(34)))
             recentCard.addView(rowTitle)
@@ -749,14 +1133,14 @@ class MainActivity : AppCompatActivity() {
         fun queryPath(): String {
             val params = mutableListOf("pageSize=50", "pageIndex=$pageIndex", "excludeFsCodes=false")
             searchInput.text.toString().trim().takeIf { it.isNotBlank() }?.let { params += "search=${ApiClient.encode(it)}" }
-            carrier.selectedItem?.toString()?.takeIf { it != "All" }?.let { params += "carrier=${ApiClient.encode(it)}" }
+            carrier.selectedItem?.toString()?.takeIf { it != tr("All") }?.let { params += "carrier=${ApiClient.encode(it)}" }
             when (legacyStatus.selectedItemPosition) {
                 1 -> params += "cargoStatusIds=14"
                 2 -> params += "cargoStatusIds=16"
                 3 -> params += "cargoStatusIds=14%2C16"
             }
-            cargoStatus.selectedItem?.toString()?.takeIf { it != "Tümü" }?.let { params += "cargoStatus=${ApiClient.encode(if (it == "Statüsü Yok") "null" else it)}" }
-            almacenStatus.selectedItem?.toString()?.takeIf { it != "Tümü" }?.let { params += "almacenStatus=${ApiClient.encode(if (it == "Statüsü Yok") "null" else it)}" }
+            cargoStatus.selectedItem?.toString()?.takeIf { it != tr("Tümü") }?.let { params += "cargoStatus=${ApiClient.encode(if (it == tr("Statüsü Yok")) "null" else it)}" }
+            almacenStatus.selectedItem?.toString()?.takeIf { it != tr("Tümü") }?.let { params += "almacenStatus=${ApiClient.encode(if (it == tr("Statüsü Yok")) "null" else it)}" }
             val depots = buildList { if (depotA.isChecked) add("A"); if (depotL.isChecked) add("L"); if (depotUnknown.isChecked) add("UNKNOWN") }
             if (depots.size in 1..2) params += "warehouseTypes=${ApiClient.encode(depots.joinToString(","))}"
             duplicate.text.toString().toIntOrNull()?.takeIf { it > 0 }?.let { params += "repeatCount=$it" }
@@ -776,7 +1160,7 @@ class MainActivity : AppCompatActivity() {
         fun showRows(rows: JSONArray) {
             listContainer.removeAllViews()
             val selectAll = CheckBox(this).apply {
-                text = "Select All (${rows.length()})"; textSize = 14f; setTypeface(typeface, Typeface.BOLD)
+                text = words("Select All", "Seleccionar todo") + " (${rows.length()})"; textSize = 14f; setTypeface(typeface, Typeface.BOLD)
                 isChecked = rows.length() > 0 && (0 until rows.length()).all { selectedLaredoIds.contains(rows.optJSONObject(it)?.optInt("id")) }
                 setOnCheckedChangeListener { _, checked ->
                     for (i in 0 until rows.length()) rows.optJSONObject(i)?.optInt("id")?.let { if (checked) selectedLaredoIds.add(it) else selectedLaredoIds.remove(it) }
@@ -801,7 +1185,7 @@ class MainActivity : AppCompatActivity() {
                     orientation = LinearLayout.VERTICAL
                     addView(TextView(this@MainActivity).apply { text = boxId; textSize = 18f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD) })
                     addView(TextView(this@MainActivity).apply { text = fs; textSize = 14f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD) })
-                    addView(TextView(this@MainActivity).apply { text = item.optStringAny("productTitle", "sku").ifBlank { "Veri yok" }; textSize = 11f; setTextColor(MUTED); maxLines = 1 })
+                    addView(TextView(this@MainActivity).apply { text = item.optStringAny("productTitle", "sku").ifBlank { tr("Veri yok") }; textSize = 11f; setTextColor(MUTED); maxLines = 1 })
                 }, LinearLayout.LayoutParams(0, dp(58), 1f))
                 top.addView(CheckBox(this).apply {
                     isChecked = selectedLaredoIds.contains(id)
@@ -825,12 +1209,15 @@ class MainActivity : AppCompatActivity() {
                     card.addView(TextView(this).apply { text = created.replace("T", " ").take(19); textSize = 11f; setTextColor(MUTED); setPadding(0, dp(6), 0, 0) })
                 }
                 listContainer.addView(card, matchWrap().apply { bottomMargin = dp(10) })
+                card.addView(secondaryButton(tr("Etiketi Aç / Zebra ile Yazdır")) {
+                    boxId.toIntOrNull()?.let { fetchStartLabel(it) } ?: toast(tr("Geçerli Box ID bulunamadı."))
+                }, matchWrap(dp(44)).apply { topMargin = dp(10) })
             }
         }
 
         load = {
             listContainer.removeAllViews(); listContainer.addView(progress())
-            status("Laredo Warehouse yükleniyor…")
+            status(tr("Laredo Warehouse yükleniyor…"))
             api.get(queryPath()) { result ->
                 if (currentModule.id != "laredo") return@get
                 result.onSuccess { root ->
@@ -844,12 +1231,12 @@ class MainActivity : AppCompatActivity() {
                     }
                     totalPages = maxOf(1, kotlin.math.ceil(total / 50.0).toInt())
                     pageIndex = pageIndex.coerceIn(0, totalPages - 1)
-                    pageLabel.text = "Page ${pageIndex + 1}/$totalPages"
+                    pageLabel.text = words("Page", "Página") + " ${pageIndex + 1}/$totalPages"
                     previous.isEnabled = pageIndex > 0; next.isEnabled = pageIndex + 1 < totalPages
-                    resultSummary.text = "Showing ${rows.length()} of $total results"
-                    status("${rows.length()} / $total kayıt")
+                    resultSummary.text = words("Showing ${rows.length()} of $total results", "Mostrando ${rows.length()} de $total resultados")
+                    status("${rows.length()} / $total " + words("records", "registros"))
                     showRows(rows)
-                }.onFailure { showError(it); listContainer.removeAllViews(); listContainer.addView(emptyState(it.message ?: "Veri alınamadı.")) }
+                }.onFailure { showError(it); listContainer.removeAllViews(); listContainer.addView(emptyState(it.message ?: tr("Veri alınamadı."))) }
             }
         }
 
@@ -879,7 +1266,7 @@ class MainActivity : AppCompatActivity() {
         api.get("/LaredoWarehouse/get-carrier-counts-from-laredo") { result ->
             result.onSuccess { root ->
                 val names = (0 until root.findArray().length()).mapNotNull { root.findArray().optJSONObject(it)?.optStringAny("carrierName", "carrier", "name") }.filter { it.isNotBlank() }.distinct()
-                carrierValues.clear(); carrierValues.add("All"); carrierValues.addAll(names)
+                carrierValues.clear(); carrierValues.add(tr("All")); carrierValues.addAll(names)
                 (carrier.adapter as? ArrayAdapter<*>)?.notifyDataSetChanged()
             }
         }
@@ -913,7 +1300,7 @@ class MainActivity : AppCompatActivity() {
         }
         val titleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         titleRow.addView(TextView(this).apply {
-            text = "Start Label Process"; textSize = 19f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD)
+            text = tr("Start Label Process"); textSize = 19f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         titleRow.addView(secondaryButton("Close") { dialog.dismiss() }.apply {
             setTextColor(Color.rgb(71, 85, 105)); textSize = 14f
@@ -937,7 +1324,7 @@ class MainActivity : AppCompatActivity() {
                 val raw = result?.text.orEmpty()
                 val boxId = parseScannedBoxId(raw)
                 if (boxId == null) {
-                    toast("QR içinde geçerli Box ID bulunamadı.")
+                    toast(tr("QR içinde geçerli Box ID bulunamadı."))
                     return
                 }
                 handled = true
@@ -963,9 +1350,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun fetchStartLabel(boxId: Int) {
-        val progressDialog = AlertDialog.Builder(this).setTitle("Etiket hazırlanıyor").setMessage("Box $boxId için etiket aranıyor…").setCancelable(false).create()
+        val progressDialog = AlertDialog.Builder(this).setTitle(tr("Etiket hazırlanıyor")).setMessage(words("Finding label for Box $boxId…", "Buscando etiqueta para Box $boxId…")).setCancelable(false).create()
         progressDialog.show()
-        api.get("/LaredoWarehouse/get-label-by-boxid?boxId=$boxId&createMissingLabelTask=true") { result ->
+        api.getLabel("/LaredoWarehouse/get-label-by-boxid?boxId=$boxId&createMissingLabelTask=true") { result ->
             progressDialog.dismiss()
             result.onSuccess { root ->
                 val data = root.optJSONObjectAny("data", "Data") ?: root
@@ -983,17 +1370,18 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (warehouse == null || url.isBlank()) {
                     val task = data.optJSONObjectAny("missingLabelTask", "MissingLabelTask")
-                    AlertDialog.Builder(this).setTitle("Etiket bulunamadı")
-                        .setMessage(if (task != null) "Bu paket için eksik etiket görevi oluşturuldu veya mevcut görev yeniden açıldı." else "Box $boxId için yazdırılabilir etiket bulunamadı.")
-                        .setPositiveButton("Tamam", null).show()
+                    AlertDialog.Builder(this).setTitle(tr("Etiket bulunamadı"))
+                        .setMessage(if (task != null) tr("Bu paket için eksik etiket görevi oluşturuldu veya mevcut görev yeniden açıldı.") else "Box $boxId için yazdırılabilir etiket bulunamadı.")
+                        .setPositiveButton(tr("Tamam"), null).show()
                     return@onSuccess
                 }
                 val carrier = if (isReturn) printLabel?.optStringAny("returnLabelCarrierName", "ReturnLabelCarrierName") else warehouse.optStringAny("carrierName", "shipmentCompanyName", "trackingDescription")
                 showBluetoothLabelPrintDialog(
                     LabelJob(
                         boxId = boxId.toString(), url = url, carrier = carrier,
-                        pageIndex = if (isReturn) 0 else carrierPageIndex(carrier), stampBoxId = !isReturn,
-                        warehouseId = warehouse.optInt("id").takeIf { it > 0 }, orderId = warehouse.optStringAny("orderId", "OrderId")
+                        pageIndex = if (isReturn) 0 else carrierPageIndex(carrier),
+                        warehouseId = warehouse.optInt("id", warehouse.optInt("Id")).takeIf { it > 0 },
+                        orderId = warehouse.optStringAny("orderId", "OrderId"), isCustomerReturn = isReturn
                     )
                 )
             }.onFailure(::showError)
@@ -1003,15 +1391,15 @@ class MainActivity : AppCompatActivity() {
     private fun showBulkLabelDialog(currentRows: JSONArray) {
         val dialog = Dialog(this)
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(18)); background = rounded(Color.WHITE, Color.rgb(226, 232, 240), 18) }
-        panel.addView(TextView(this).apply { text = "Bulk Label"; textSize = 21f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD) })
-        panel.addView(TextView(this).apply { text = "Her satıra bir Box ID girin. Tekrarlanan ID'ler otomatik atlanır."; textSize = 13f; setTextColor(MUTED); setPadding(0, dp(5), 0, dp(12)) })
+        panel.addView(TextView(this).apply { text = tr("Bulk Label"); textSize = 21f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD) })
+        panel.addView(TextView(this).apply { text = tr("Her satıra bir Box ID girin. Tekrarlanan ID'ler otomatik atlanır."); textSize = 13f; setTextColor(MUTED); setPadding(0, dp(5), 0, dp(12)) })
         val input = EditText(this).apply {
             hint = "75544\n75547\n75552"; minLines = 6; gravity = Gravity.TOP; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             setPadding(dp(13), dp(12), dp(13), dp(12)); background = rounded(Color.WHITE, Color.rgb(203, 213, 225), 12); setTextColor(TEXT); setHintTextColor(MUTED)
             val selectedBoxIds = (0 until currentRows.length()).mapNotNull { currentRows.optJSONObject(it) }.filter { selectedLaredoIds.contains(it.optInt("id")) }.map { it.optStringAny("boxId", "BoxId") }.filter { it.isNotBlank() }
             if (selectedBoxIds.isNotEmpty()) setText(selectedBoxIds.joinToString("\n"))
         }
-        val parseInfo = TextView(this).apply { text = "0 geçerli Box ID"; textSize = 12f; setTextColor(MUTED); setPadding(0, dp(8), 0, dp(8)) }
+        val parseInfo = TextView(this).apply { text = tr("0 geçerli Box ID"); textSize = 12f; setTextColor(MUTED); setPadding(0, dp(8), 0, dp(8)) }
         fun parsed(): Pair<List<Int>, List<String>> {
             val valid = linkedSetOf<Int>(); val invalid = mutableListOf<String>()
             input.text.toString().lines().forEach { line ->
@@ -1022,17 +1410,17 @@ class MainActivity : AppCompatActivity() {
         }
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { val p = parsed(); parseInfo.text = "${p.first.size} geçerli Box ID${if (p.second.isNotEmpty()) "  •  ${p.second.size} geçersiz satır" else ""}" }
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { val p = parsed(); parseInfo.text = words("${p.first.size} valid Box IDs • ${p.second.size} invalid lines", "${p.first.size} Box ID válidos • ${p.second.size} líneas no válidas") }
             override fun afterTextChanged(s: Editable?) = Unit
         })
         panel.addView(input, matchWrap(dp(170))); panel.addView(parseInfo)
-        val submit = primaryButton("Tüm Etiketleri Getir")
+        val submit = primaryButton(tr("Tüm Etiketleri Getir"))
         submit.setOnClickListener {
             val ids = parsed().first
-            if (ids.isEmpty()) { toast("En az bir geçerli Box ID girin."); return@setOnClickListener }
+            if (ids.isEmpty()) { toast(tr("En az bir geçerli Box ID girin.")); return@setOnClickListener }
             submit.isEnabled = false; submit.text = "Etiketler getiriliyor…"
-            api.postArray("/LaredoWarehouse/bulk-get-labels-by-boxids", JSONArray(ids)) { result ->
-                submit.isEnabled = true; submit.text = "Tüm Etiketleri Getir"
+            api.postLabelArray("/LaredoWarehouse/bulk-get-labels-by-boxids", JSONArray(ids)) { result ->
+                submit.isEnabled = true; submit.text = tr("Tüm Etiketleri Getir")
                 result.onSuccess { root ->
                     val rows = root.findArray()
                     val jobs = mutableListOf<LabelJob>(); val errors = mutableListOf<String>()
@@ -1042,7 +1430,7 @@ class MainActivity : AppCompatActivity() {
                         val url = item.optStringAny("label", "Label", "labelUrl", "LabelUrl")
                         val error = item.optStringAny("error", "Error")
                         val carrier = item.optStringAny("carrierName", "carrier", "selectedCarrier", "shipmentCompanyName", "trackingDescription")
-                        if (url.isNotBlank() && error.isBlank()) jobs += LabelJob(id, url, carrier, carrierPageIndex(carrier)) else errors += "$id — ${error.ifBlank { "Etiket bulunamadı" }}"
+                        if (url.isNotBlank() && error.isBlank()) jobs += LabelJob(id, url, carrier, carrierPageIndex(carrier)) else errors += "$id — ${error.ifBlank { tr("Etiket bulunamadı") }}"
                     }
                     dialog.dismiss(); showBulkLabelResults(jobs, errors)
                 }.onFailure(::showError)
@@ -1050,20 +1438,20 @@ class MainActivity : AppCompatActivity() {
         }
         panel.addView(submit, matchWrap(dp(52)))
         panel.addView(secondaryButton("Temizle") { input.setText("") }, matchWrap(dp(48)).apply { topMargin = dp(7) })
-        panel.addView(secondaryButton("Kapat") { dialog.dismiss() }, matchWrap(dp(48)).apply { topMargin = dp(7) })
+        panel.addView(secondaryButton(tr("Kapat")) { dialog.dismiss() }, matchWrap(dp(48)).apply { topMargin = dp(7) })
         dialog.setContentView(ScrollView(this).apply { addView(panel) }); dialog.show()
         dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent); setLayout((resources.displayMetrics.widthPixels * .94f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT) }
-        parseInfo.text = "${parsed().first.size} geçerli Box ID"
+        parseInfo.text = "${parsed().first.size} " + words("valid Box IDs", "Box ID válidos")
     }
 
     private fun showBulkLabelResults(jobs: List<LabelJob>, errors: List<String>) {
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(10), dp(20), 0) }
-        panel.addView(TextView(this).apply { text = "✓ ${jobs.size} başarılı   ✕ ${errors.size} başarısız"; textSize = 15f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); setPadding(0, 0, 0, dp(10)) })
+        panel.addView(TextView(this).apply { text = words("✓ ${jobs.size} successful   ✕ ${errors.size} failed", "✓ ${jobs.size} correctas   ✕ ${errors.size} fallidas"); textSize = 15f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); setPadding(0, 0, 0, dp(10)) })
         jobs.forEach { job -> panel.addView(TextView(this).apply { text = "✓ ${job.boxId}"; textSize = 13f; setTextColor(Color.rgb(4, 120, 87)); setPadding(0, dp(5), 0, dp(5)) }) }
         errors.forEach { error -> panel.addView(TextView(this).apply { text = "✕ $error"; textSize = 12f; setTextColor(Color.rgb(185, 28, 28)); setPadding(0, dp(5), 0, dp(5)) }) }
-        AlertDialog.Builder(this).setTitle("Bulk Label Sonuçları").setView(ScrollView(this).apply { addView(panel) })
-            .setPositiveButton("Başarılıları Zebra ile Yazdır") { _, _ -> if (jobs.isNotEmpty()) showPrinterPickerForJobs(jobs) }
-            .setNegativeButton("Kapat", null).show()
+        AlertDialog.Builder(this).setTitle(tr("Bulk Label Sonuçları")).setView(ScrollView(this).apply { addView(panel) })
+            .setPositiveButton(tr("Başarılıları Zebra ile Yazdır")) { _, _ -> if (jobs.isNotEmpty()) showPrinterPickerForJobs(jobs) }
+            .setNegativeButton(tr("Kapat"), null).show()
     }
 
     private fun carrierPageIndex(carrier: String?): Int? {
@@ -1082,89 +1470,211 @@ class MainActivity : AppCompatActivity() {
         } else action()
     }
 
+    private fun printerSpinner(devices: List<PrinterDevice>, onChanged: (PrinterDevice?) -> Unit = {}): Spinner = Spinner(this).apply {
+        val preferred = printer.preferredDeviceIndex(devices)
+        val prompt = when {
+            devices.isEmpty() -> words("No paired Zebra printer", "No hay impresoras Zebra vinculadas")
+            preferred < 0 -> words("Saved printer unavailable — select a printer", "Impresora guardada no disponible — seleccione otra")
+            else -> words("Select a Zebra printer", "Seleccione una impresora Zebra")
+        }
+        adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+            listOf(prompt) + devices.map { "${it.name} • ${it.address}" })
+        setSelection(preferred + 1)
+        onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val selected = devices.getOrNull(position - 1)
+                selected?.let(printer::rememberSelection)
+                onChanged(selected)
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+    }
+
+    private fun selectedPrinter(spinner: Spinner, devices: List<PrinterDevice>): PrinterDevice? =
+        devices.getOrNull(spinner.selectedItemPosition - 1)?.also(printer::rememberSelection)
+
     private fun showBluetoothLabelPrintDialog(job: LabelJob) = ensureBluetoothThen {
-        val loading = AlertDialog.Builder(this).setTitle("Etiket hazırlanıyor").setMessage("PDF Zebra ZPL formatına dönüştürülüyor…").setCancelable(false).create()
+        if (!printer.isAvailable()) {
+            toast(tr("Bu cihazda Bluetooth yazdırma kullanılamıyor. Zebra ile eşleşmiş Android telefon kullanın."))
+            return@ensureBluetoothThen
+        }
+        if (!printer.isEnabled() || printer.pairedDevices().isEmpty()) {
+            AlertDialog.Builder(this).setTitle(tr("Zebra yazıcıyı eşleştirin"))
+                .setMessage(tr("Android Bluetooth ayarlarından Zebra ile eşleşin. Ardından bu etiketi tekrar açıp yazıcıyı seçin."))
+                .setPositiveButton(tr("Bluetooth Ayarları")) { _, _ -> startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                .setNegativeButton(tr("Kapat"), null).show()
+            return@ensureBluetoothThen
+        }
+        val loading = AlertDialog.Builder(this).setTitle(tr("Etiket hazırlanıyor")).setMessage(words("Downloading label…", "Descargando etiqueta…")).setCancelable(false).create()
         loading.show()
+        val settings = printer.settingsFor()
         api.download(job.url) { downloaded ->
             downloaded.onSuccess { binary ->
+                loading.setMessage(words("Preparing print preview…", "Preparando vista previa…"))
                 labelExecutor.execute {
-                    val rendered = runCatching { LabelRasterizer.render(this, binary.bytes, binary.contentType, job.boxId, job.pageIndex, job.stampBoxId) }
+                    val rendered = runCatching {
+                        val bitmap = LabelRasterizer.render(this, binary.bytes, binary.contentType, job.pageIndex, settings.widthDots, settings.heightDots, boxId = job.boxId)
+                        try { bitmap to ZplLabelBuilder.prepareRaster(bitmap) }
+                        catch (error: Exception) { bitmap.recycle(); throw error }
+                    }
                     runOnUiThread {
                         loading.dismiss()
-                        rendered.onSuccess { bitmap -> showReadyLabelDialog(job, bitmap) }.onFailure(::showError)
+                        if (isFinishing || isDestroyed) {
+                            rendered.getOrNull()?.first?.recycle()
+                            return@runOnUiThread
+                        }
+                        rendered.onSuccess { (bitmap, prepared) -> showReadyLabelDialog(job, binary, bitmap, prepared, settings) }.onFailure(::showError)
                     }
                 }
             }.onFailure { loading.dismiss(); showError(it) }
         }
     }
 
-    private fun showReadyLabelDialog(job: LabelJob, bitmap: Bitmap) {
+    private fun showReadyLabelDialog(job: LabelJob, binary: BinaryResponse, bitmap: Bitmap,
+        prepared: ZplRasterEncoder.PreparedRaster, initialSettings: PrinterSettings) {
         val devices = runCatching { printer.pairedDevices() }.getOrElse { emptyList() }
+        val counterEvents = labelCounterEvents(job)
+        var activeBitmap = bitmap
+        var activePrepared = prepared
+        var preparing = false
+        var printing = false
+        var ready = true
+        var closed = false
+        var generation = 0
+        lateinit var dialog: AlertDialog
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
-        panel.addView(ImageView(this).apply { setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_CENTER; setBackgroundColor(Color.WHITE) }, matchWrap(dp(330)))
-        panel.addView(TextView(this).apply { text = "Box ID: ${job.boxId}"; textSize = 16f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(8)) })
-        val spinner = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, if (devices.isEmpty()) listOf("Eşleştirilmiş Zebra yok") else devices.map { "${it.name} • ${it.address}" }) }
-        val copies = field("Kopya", InputType.TYPE_CLASS_NUMBER).apply { setText("1") }
-        panel.addView(label("Zebra yazıcı")); panel.addView(spinner, matchWrap(dp(50))); panel.addView(label("Kopya")); panel.addView(copies, matchWrap(dp(50)))
-        val dialog = AlertDialog.Builder(this).setTitle("Etiket Yazdır").setView(ScrollView(this).apply { addView(panel) })
-            .setPositiveButton("Zebra ile Yazdır", null).setNegativeButton("Kapat", null).create()
-        dialog.setOnDismissListener { if (!bitmap.isRecycled) bitmap.recycle() }
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val device = devices.getOrNull(spinner.selectedItemPosition)
-                if (device == null) { toast("Önce Zebra QLn420'yi Android Bluetooth ayarlarından eşleştirin."); return@setOnClickListener }
-                val count = copies.text.toString().toIntOrNull()?.coerceIn(1, 20) ?: 1
-                val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE); button.isEnabled = false; button.text = "Gönderiliyor…"
-                val send = {
-                    labelExecutor.execute {
-                        val zpl = ZplLabelBuilder.rasterLabel(bitmap, count)
-                        runOnUiThread {
-                            printer.print(zpl) { result ->
-                                button.isEnabled = true; button.text = "Zebra ile Yazdır"
-                                result.onSuccess { toast("Etiket Zebra'ya ZPL olarak gönderildi"); markLabelPrinted(job); dialog.dismiss() }.onFailure(::showError)
-                            }
+        fun previewBadge(value: String, foreground: Int, fill: Int) = TextView(this).apply {
+            text = value
+            textSize = 13f
+            setTextColor(foreground)
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            background = rounded(fill, radius = 10)
+        }
+        val metadata = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val fs = job.orderId?.trim().orEmpty().ifBlank { "FS: —" }
+        metadata.addView(previewBadge(fs, Color.rgb(4, 120, 87), Color.rgb(209, 250, 229)),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
+        metadata.addView(previewBadge("Box ID: ${job.boxId}", Color.rgb(30, 64, 175), Color.rgb(219, 234, 254)),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        panel.addView(metadata, matchWrap().apply { bottomMargin = dp(10) })
+        val preview = ImageView(this).apply {
+            setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_CENTER; setBackgroundColor(Color.WHITE)
+            rotation = if (initialSettings.orientation == PrintOrientation.INVERTED) 180f else 0f
+        }
+        panel.addView(preview, matchWrap(dp(330)))
+        fun updateButton() {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
+                isEnabled = ready && !preparing && !printing
+                text = if (preparing) tr("Etiket hazırlanıyor") else if (printing) tr("Gönderiliyor…") else tr("Zebra ile Yazdır")
+            }
+        }
+        val spinner = printerSpinner(devices) { device ->
+            val next = printer.settingsFor(device?.address)
+            val currentGeneration = ++generation
+            preview.rotation = if (next.orientation == PrintOrientation.INVERTED) 180f else 0f
+            if (activeBitmap.width == next.widthDots && activeBitmap.height == next.heightDots) {
+                ready = true; preparing = false; updateButton()
+            } else {
+                preparing = true; ready = false; updateButton()
+                labelExecutor.execute {
+                    val result = runCatching {
+                        val nextBitmap = LabelRasterizer.render(this, binary.bytes, binary.contentType, job.pageIndex, next.widthDots, next.heightDots, boxId = job.boxId)
+                        try { nextBitmap to ZplLabelBuilder.prepareRaster(nextBitmap) }
+                        catch (error: Exception) { nextBitmap.recycle(); throw error }
+                    }
+                    runOnUiThread {
+                        if (closed || isFinishing || isDestroyed || currentGeneration != generation) {
+                            result.getOrNull()?.first?.recycle()
+                        } else {
+                            preparing = false
+                            result.onSuccess { (nextBitmap, nextPrepared) ->
+                                val previous = activeBitmap
+                                activeBitmap = nextBitmap; activePrepared = nextPrepared; ready = true
+                                preview.setImageBitmap(nextBitmap); previous.recycle()
+                            }.onFailure(::showError)
+                            updateButton()
                         }
                     }
                 }
-                if (printer.connectedAddress == device.address) send() else printer.connect(device) { it.onSuccess { send() }.onFailure { error -> button.isEnabled = true; button.text = "Zebra ile Yazdır"; showError(error) } }
+            }
+        }
+        val copies = field(tr("Kopya"), InputType.TYPE_CLASS_NUMBER).apply { setText("1") }
+        panel.addView(label(tr("Zebra yazıcı"))); panel.addView(spinner, matchWrap(dp(50))); panel.addView(label(tr("Kopya"))); panel.addView(copies, matchWrap(dp(50)))
+        dialog = AlertDialog.Builder(this).setTitle(tr("Etiket Yazdır")).setView(ScrollView(this).apply { addView(panel) })
+            .setPositiveButton(tr("Zebra ile Yazdır"), null).setNegativeButton(tr("Kapat"), null).create()
+        dialog.setOnDismissListener { closed = true; generation++; if (!activeBitmap.isRecycled) activeBitmap.recycle() }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val device = selectedPrinter(spinner, devices)
+                if (device == null) { toast(tr("Önce Zebra QLn420'yi Android Bluetooth ayarlarından eşleştirin.")); return@setOnClickListener }
+                if (preparing || printing || !ready) return@setOnClickListener
+                val settings = printer.settingsFor(device.address)
+                if (activeBitmap.width != settings.widthDots || activeBitmap.height != settings.heightDots) return@setOnClickListener
+                val count = copies.text.toString().toIntOrNull()?.coerceIn(1, 20) ?: 1
+                printing = true; spinner.isEnabled = false; updateButton()
+                printer.printTo(device, activePrepared.zpl(count), settings) { result ->
+                    counterEvents.printFinished(result)
+                    if (closed || isFinishing || isDestroyed) return@printTo
+                    printing = false; spinner.isEnabled = true; updateButton()
+                    result.onSuccess { toast(tr("Etiket Zebra'ya ZPL olarak gönderildi")); dialog.dismiss() }.onFailure(::showError)
+                }
             }
         }
         dialog.show()
+        counterEvents.previewShown()
     }
 
+    private fun labelCounterEvents(job: LabelJob) = LabelCounterEvents(job,
+        post = { path, values, callback ->
+            val body = values?.let { entries -> JSONObject().apply { entries.forEach { (key, value) -> put(key, value) } } }
+            api.request(path, "POST", body) { result -> callback(result.map { Unit }) }
+        },
+        onFailure = { event, error ->
+            android.util.Log.w("FmnaLabelCounter", "$event counter failed for Box ${job.boxId}", error)
+            if (!isFinishing && !isDestroyed) {
+                val message = if (event == LabelCounterEvents.Event.OPENED) {
+                    words("Could not confirm the opened count for Box ${job.boxId}.",
+                        "No se pudo confirmar el contador de aperturas de Box ${job.boxId}.")
+                } else {
+                    words("Label sent to Zebra; could not confirm the print count for Box ${job.boxId}.",
+                        "Etiqueta enviada a Zebra; no se pudo confirmar el contador de impresión de Box ${job.boxId}.")
+                }
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            }
+        })
+
     private fun markLabelPrinted(job: LabelJob) {
-        val id = job.warehouseId ?: return
-        val body = JSONObject().put("expectedOrderId", job.orderId.orEmpty()).put("expectedShippingLabel", job.url)
-        api.request("/LaredoWarehouse/increment-label-printed?id=$id", "POST", body) { }
+        if (job.warehouseId == null) return // Legacy bulk results do not include confirmation metadata.
+        labelCounterEvents(job).printFinished(Result.success(Unit))
     }
 
     private fun showPrinterPickerForJobs(jobs: List<LabelJob>) = ensureBluetoothThen {
         val devices = runCatching { printer.pairedDevices() }.getOrElse { emptyList() }
-        val spinner = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, if (devices.isEmpty()) listOf("Eşleştirilmiş Zebra yok") else devices.map { "${it.name} • ${it.address}" }) }
-        AlertDialog.Builder(this).setTitle("${jobs.size} etiketi Zebra'ya yazdır").setView(spinner)
-            .setPositiveButton("Yazdır") { _, _ ->
-                val device = devices.getOrNull(spinner.selectedItemPosition)
-                if (device == null) toast("Önce Zebra yazıcıyı eşleştirin.")
-                else {
-                    val start = { printLabelJobsSequentially(jobs, 0) }
-                    if (printer.connectedAddress == device.address) start() else printer.connect(device) { it.onSuccess { start() }.onFailure(::showError) }
-                }
-            }.setNegativeButton("Kapat", null).show()
+        val spinner = printerSpinner(devices)
+        AlertDialog.Builder(this).setTitle(words("Print ${jobs.size} labels with Zebra", "Imprimir ${jobs.size} etiquetas con Zebra")).setView(spinner)
+            .setPositiveButton(tr("Yazdır")) { _, _ ->
+                val device = selectedPrinter(spinner, devices)
+                if (device == null) toast(tr("Önce Zebra yazıcıyı eşleştirin."))
+                else printLabelJobsSequentially(jobs, 0, device)
+            }.setNegativeButton(tr("Kapat"), null).show()
     }
 
-    private fun printLabelJobsSequentially(jobs: List<LabelJob>, index: Int) {
-        if (index >= jobs.size) { status("${jobs.size} etiket Zebra'ya gönderildi"); toast("Bulk yazdırma tamamlandı"); return }
+    private fun printLabelJobsSequentially(jobs: List<LabelJob>, index: Int, device: PrinterDevice,
+        settings: PrinterSettings = printer.settingsFor(device.address)) {
+        if (index >= jobs.size) { status(words("${jobs.size} labels sent to Zebra", "${jobs.size} etiquetas enviadas a Zebra")); toast(tr("Bulk yazdırma tamamlandı")); return }
         val job = jobs[index]
-        status("Zebra yazdırılıyor: ${index + 1}/${jobs.size} • Box ${job.boxId}")
+        status(words("Printing", "Imprimiendo") + ": ${index + 1}/${jobs.size} • Box ${job.boxId}")
         api.download(job.url) { downloaded ->
             downloaded.onSuccess { binary ->
                 labelExecutor.execute {
                     val prepared = runCatching {
-                        val bitmap = LabelRasterizer.render(this, binary.bytes, binary.contentType, job.boxId, job.pageIndex, job.stampBoxId)
-                        val zpl = ZplLabelBuilder.rasterLabel(bitmap); bitmap.recycle(); zpl
+                        val bitmap = LabelRasterizer.render(this, binary.bytes, binary.contentType, job.pageIndex, settings.widthDots, settings.heightDots, boxId = job.boxId)
+                        try { ZplLabelBuilder.rasterLabel(bitmap) } finally { bitmap.recycle() }
                     }
                     runOnUiThread {
-                        prepared.onSuccess { zpl -> printer.print(zpl) { sent -> sent.onSuccess { markLabelPrinted(job); printLabelJobsSequentially(jobs, index + 1) }.onFailure(::showError) } }.onFailure(::showError)
+                        prepared.onSuccess { zpl -> printer.printTo(device, zpl, settings) { sent -> sent.onSuccess { markLabelPrinted(job); printLabelJobsSequentially(jobs, index + 1, device, settings) }.onFailure(::showError) } }.onFailure(::showError)
                     }
                 }
             }.onFailure(::showError)
@@ -1174,7 +1684,7 @@ class MainActivity : AppCompatActivity() {
     private fun showDataModule(module: MobileModule) {
         content.removeAllViews()
         content.addView(sectionTitle(module.title))
-        val search = field("Barkod okutun veya arama yazın", InputType.TYPE_CLASS_TEXT).apply {
+        val search = field(tr("Barkod okutun veya arama yazın"), InputType.TYPE_CLASS_TEXT).apply {
             setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setOnEditorActionListener { _, action, event ->
@@ -1192,7 +1702,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadModuleRows(module: MobileModule, search: EditText) {
         while (content.childCount > 3) content.removeViewAt(3)
-        status("${module.title} yükleniyor…")
+        status("${tr(module.title)} yükleniyor…")
         content.addView(progress())
         val base = if (currentSearch.isNotBlank() && module.searchEndpoint != null) module.searchEndpoint.invoke(currentSearch, currentPage)
         else module.endpoint.orEmpty().replace("pageIndex=0", "pageIndex=$currentPage")
@@ -1202,17 +1712,17 @@ class MainActivity : AppCompatActivity() {
             result.onSuccess { root ->
                 val rows = root.findArray()
                 status("${rows.length()} kayıt • Sayfa ${currentPage + 1}")
-                if (rows.length() == 0) content.addView(emptyState(if (currentSearch.isBlank()) "Kayıt bulunamadı." else "‘$currentSearch’ için sonuç yok."))
+                if (rows.length() == 0) content.addView(emptyState(if (currentSearch.isBlank()) tr("Kayıt bulunamadı.") else "‘$currentSearch’ için sonuç yok."))
                 for (index in 0 until rows.length()) {
                     val item = rows.optJSONObject(index) ?: continue
                     content.addView(jsonCard(item, module))
                 }
                 val pager = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(12), 0, dp(12)) }
-                pager.addView(secondaryButton("‹ Önceki") { if (currentPage > 0) { currentPage--; loadModuleRows(module, search) } }, LinearLayout.LayoutParams(0, dp(46), 1f))
+                pager.addView(secondaryButton(tr("‹ Önceki")) { if (currentPage > 0) { currentPage--; loadModuleRows(module, search) } }, LinearLayout.LayoutParams(0, dp(46), 1f))
                 pager.addView(spaceHorizontal(8))
-                pager.addView(primaryButton("Sonraki ›").apply { setOnClickListener { currentPage++; loadModuleRows(module, search) } }, LinearLayout.LayoutParams(0, dp(46), 1f))
+                pager.addView(primaryButton(tr("Sonraki ›")).apply { setOnClickListener { currentPage++; loadModuleRows(module, search) } }, LinearLayout.LayoutParams(0, dp(46), 1f))
                 content.addView(pager)
-            }.onFailure { showError(it); content.addView(emptyState(it.message ?: "Veri alınamadı.")) }
+            }.onFailure { showError(it); content.addView(emptyState(it.message ?: tr("Veri alınamadı."))) }
         }
     }
 
@@ -1255,13 +1765,13 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(module.title)
             .setView(ScrollView(this).apply { addView(layout) })
-            .setPositiveButton("Etiket Yazdır") { _, _ ->
+            .setPositiveButton(tr("Etiket Yazdır")) { _, _ ->
                 val box = item.optStringAny("boxId", "fmnaCode", "orderId", "id")
                 val tracking = item.optStringAny("inboundTracking", "inboundTrackingUsToMonterrey", "trackingNumber", "outboundTracking")
-                if (box.isBlank()) toast("Bu kayıtta yazdırılacak Box ID bulunamadı.")
+                if (box.isBlank()) toast(tr("Bu kayıtta yazdırılacak Box ID bulunamadı."))
                 else showQrPrintModal(box, 0.0, tracking)
             }
-            .setNegativeButton("Kapat", null)
+            .setNegativeButton(tr("Kapat"), null)
             .show()
     }
 
@@ -1271,64 +1781,68 @@ class MainActivity : AppCompatActivity() {
         } else showPrinterScreen()
     }
 
-    private fun showPrinterScreen(box: String = "", tracking: String = "", customer: String = "") {
+    private fun showPrinterScreen() {
         currentModule = MobileModules.printer
-        titleView.text = "Zebra Yazıcı"
+        titleView.text = tr("Zebra Yazıcı")
         content.removeAllViews()
         content.addView(sectionTitle("Bluetooth Zebra QLN420"))
-        if (!printer.isAvailable()) { content.addView(emptyState("Bu Android cihazda Bluetooth bulunmuyor.")); return }
+        content.addView(secondaryButton(tr("Bluetooth Ayarları / Eşleştir")) {
+            startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+        }, matchWrap(dp(48)))
+        content.addView(secondaryButton(tr("Yazıcı Listesini Yenile")) { ensurePrinterPermission() }, matchWrap(dp(48)))
+        if (!printer.isAvailable()) { content.addView(emptyState(tr("Bu Android cihazda Bluetooth bulunmuyor."))); return }
         if (!printer.isEnabled()) {
-            content.addView(emptyState("Bluetooth kapalı."))
-            content.addView(primaryButton("Bluetooth'u Aç").apply { setOnClickListener { enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } })
+            content.addView(emptyState(tr("Bluetooth kapalı.")))
+            content.addView(primaryButton(tr("Bluetooth'u Aç")).apply { setOnClickListener { enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } })
             return
         }
         val devices = runCatching { printer.pairedDevices() }.getOrElse { emptyList() }
-        val spinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, devices.map { "${it.name} • ${it.address}" })
+        var settingsPanel: PrinterSettingsPanel? = null
+        val spinner = printerSpinner(devices) { device -> settingsPanel?.bind(device) }
+        content.addView(label(tr("Eşleştirilmiş cihaz"))); content.addView(spinner, matchWrap(dp(52)))
+        val connection = TextView(this).apply { setTextColor(MUTED); setPadding(0, dp(8), 0, dp(8)) }
+        fun refreshConnectionStatus() {
+            val address = printer.connectedAddress
+            connection.text = if (address == null) tr("Bağlı değil") else
+                words("Connected: ", "Conectada: ") + (devices.firstOrNull { it.address == address }?.name ?: address)
         }
-        content.addView(label("Eşleştirilmiş cihaz")); content.addView(spinner, matchWrap(dp(52)))
-        val connection = TextView(this).apply { text = if (printer.connectedAddress == null) "Bağlı değil" else "Bağlı: ${printer.connectedAddress}"; setTextColor(MUTED); setPadding(0, dp(8), 0, dp(8)) }
+        refreshConnectionStatus()
         content.addView(connection)
         val connectionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        connectionRow.addView(primaryButton("Bağlan").apply {
+        connectionRow.addView(primaryButton(tr("Bağlan")).apply {
             setOnClickListener {
-                val device = devices.getOrNull(spinner.selectedItemPosition)
-                if (device == null) toast("Önce Android Bluetooth ayarlarından QLN420 ile eşleştirin.")
-                else { isEnabled = false; printer.connect(device) { result -> isEnabled = true; result.onSuccess { connection.text = "Bağlı: ${device.name}"; status("Yazıcı bağlantısı kuruldu") }.onFailure { showError(it) } } }
+                val device = selectedPrinter(spinner, devices)
+                if (device == null) toast(tr("Önce Android Bluetooth ayarlarından QLN420 ile eşleştirin."))
+                else { isEnabled = false; printer.connect(device) { result -> isEnabled = true; refreshConnectionStatus(); result.onSuccess { status(tr("Yazıcı bağlantısı kuruldu")) }.onFailure { showError(it) } } }
             }
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         connectionRow.addView(spaceHorizontal(8))
-        connectionRow.addView(secondaryButton("Bağlantıyı Kes") { printer.disconnect(); connection.text = "Bağlı değil" }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        connectionRow.addView(secondaryButton(tr("Bağlantıyı Kes")) { printer.disconnect(); connection.text = tr("Bağlı değil") }, LinearLayout.LayoutParams(0, dp(48), 1f))
         content.addView(connectionRow)
-        content.addView(sectionTitle("Etiket Bilgileri"))
-        val boxInput = field("Kutu / FMNA kodu", InputType.TYPE_CLASS_TEXT).apply { setText(box) }
-        val trackingInput = field("Tracking numarası", InputType.TYPE_CLASS_TEXT).apply { setText(tracking) }
-        val customerInput = field("Müşteri", InputType.TYPE_CLASS_TEXT).apply { setText(customer) }
-        val copies = field("Kopya adedi", InputType.TYPE_CLASS_NUMBER).apply { setText("1") }
-        listOf(boxInput, trackingInput, customerInput, copies).forEach { content.addView(it, matchWrap(dp(52))); content.addView(space(8)) }
-        content.addView(primaryButton("Etiketi Yazdır").apply {
-            setOnClickListener {
-                val zpl = ZplLabelBuilder.warehouseLabel(boxInput.text.toString(), trackingInput.text.toString(), customerInput.text.toString(), copies.text.toString().toIntOrNull() ?: 1)
-                isEnabled = false
-                printer.print(zpl) { result -> isEnabled = true; result.onSuccess { status("Etiket QLN420'ye gönderildi"); toast("Yazdırma başarılı") }.onFailure { showError(it) } }
-            }
-        }, matchWrap(dp(54)))
+        settingsPanel = PrinterSettingsPanel(this, uiLanguage == "es", printer)
+        settingsPanel.bind(devices.getOrNull(spinner.selectedItemPosition - 1))
+        content.addView(settingsPanel, matchWrap())
         content.addView(space(8))
-        content.addView(secondaryButton("Test Etiketi") {
-            printer.print(ZplLabelBuilder.testLabel(devices.getOrNull(spinner.selectedItemPosition)?.name ?: "Zebra")) { it.onSuccess { toast("Test etiketi gönderildi") }.onFailure(::showError) }
+        content.addView(secondaryButton(tr("Test Etiketi")) {
+            val device = selectedPrinter(spinner, devices)
+            if (device == null) toast(tr("Önce Zebra yazıcıyı eşleştirin."))
+            else {
+                val settings = printer.settingsFor(device.address)
+                printer.printTo(device, ZplLabelBuilder.testLabel(device.name, settings), settings) { refreshConnectionStatus(); it.onSuccess { toast(tr("Test etiketi gönderildi")) }.onFailure(::showError) }
+            }
         }, matchWrap(dp(50)))
-        if (devices.isEmpty()) content.addView(emptyState("Eşleştirilmiş cihaz yok. QLN420'yi Android Bluetooth ayarlarından bir kez eşleştirin."))
+        if (devices.isEmpty()) content.addView(emptyState(tr("Eşleştirilmiş cihaz yok. QLN420'yi Android Bluetooth ayarlarından bir kez eşleştirin.")))
     }
 
-    private fun confirmLogout() = AlertDialog.Builder(this).setTitle("Çıkış yapılsın mı?").setMessage("Yerel oturum bilgisi silinecek.")
-        .setPositiveButton("Çıkış") { _, _ -> printer.disconnect(); sessions.clear(); session = null; api.token = null; showLogin() }
-        .setNegativeButton("Vazgeç", null).show()
+    private fun confirmLogout() = AlertDialog.Builder(this).setTitle(tr("Çıkış yapılsın mı?")).setMessage(tr("Yerel oturum bilgisi silinecek."))
+        .setPositiveButton(tr("Çıkış")) { _, _ -> printer.disconnect(); sessions.clear(); session = null; api.token = null; showLogin() }
+        .setNegativeButton(tr("Vazgeç"), null).show()
 
     private fun showError(error: Throwable) {
         if (error is ApiException && error.status == 401) {
             sessions.clear(); session = null; api.token = null
-            AlertDialog.Builder(this).setTitle("Oturum sona erdi").setMessage("Lütfen yeniden giriş yapın.").setPositiveButton("Tamam") { _, _ -> showLogin() }.show()
-        } else { status("Hata: ${error.message ?: "İşlem tamamlanamadı"}"); toast(error.message ?: "İşlem tamamlanamadı") }
+            AlertDialog.Builder(this).setTitle(tr("Oturum sona erdi")).setMessage(tr("Lütfen yeniden giriş yapın.")).setPositiveButton(tr("Tamam")) { _, _ -> showLogin() }.show()
+        } else { status("Hata: ${error.message ?: tr("İşlem tamamlanamadı")}"); toast(error.message ?: tr("İşlem tamamlanamadı")) }
     }
 
     private fun status(message: String) { if (::statusView.isInitialized) statusView.text = message }
@@ -1360,8 +1874,8 @@ class MainActivity : AppCompatActivity() {
     }
     private fun label(textValue: String) = TextView(this).apply { text = textValue; textSize = 13f; setTextColor(MUTED); setPadding(0, dp(8), 0, dp(5)) }
     private fun sectionTitle(textValue: String) = TextView(this).apply { text = textValue; textSize = 20f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(8), 0, dp(10)) }
-    private fun primaryButton(textValue: String) = Button(this).apply { text = textValue; isAllCaps = false; setTextColor(Color.WHITE); background = rounded(PRIMARY) }
-    private fun secondaryButton(textValue: String, action: () -> Unit) = Button(this).apply { text = textValue; isAllCaps = false; setTextColor(PRIMARY); background = rounded(Color.WHITE, Color.rgb(180, 198, 220)); setOnClickListener { action() } }
+    private fun primaryButton(textValue: String) = Button(this).apply { text = textValue; textSize = 14f; isAllCaps = false; stateListAnimator = null; elevation = 0f; setTextColor(Color.WHITE); background = rounded(PRIMARY, PRIMARY, 12) }
+    private fun secondaryButton(textValue: String, action: () -> Unit) = Button(this).apply { text = textValue; textSize = 13f; isAllCaps = false; stateListAnimator = null; elevation = 0f; setTextColor(PRIMARY); background = rounded(Color.WHITE, Color.rgb(226, 232, 240), 12); setOnClickListener { action() } }
     private fun progress() = ProgressBar(this).apply { layoutParams = matchWrap(dp(54)) }
     private fun emptyState(message: String) = TextView(this).apply { text = message; textSize = 15f; gravity = Gravity.CENTER; setTextColor(MUTED); setPadding(dp(18), dp(28), dp(18), dp(28)); background = rounded(Color.WHITE, Color.rgb(225, 230, 236)) }
     private fun metricCard(label: String, value: String) = LinearLayout(this).apply {
@@ -1388,7 +1902,16 @@ class MainActivity : AppCompatActivity() {
         layoutParams = matchWrap().apply { bottomMargin = dp(8) }
     }
 
-    override fun onDestroy() { printer.disconnect(); super.onDestroy() }
+    override fun onResume() {
+        super.onResume()
+        if (::updater.isInitialized) updater.resumePendingInstall()
+    }
+
+    override fun onDestroy() {
+        destroyingActivity = true
+        warehouseIntakeDialog?.dismiss()
+        api.detachCallbacks(); updater.close(); printer.shutdown(); labelExecutor.shutdown(); super.onDestroy()
+    }
 
     companion object {
         private val PRIMARY = Color.rgb(79, 70, 229)

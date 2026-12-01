@@ -1,4 +1,30 @@
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:9: Warning: Attribute usesPermissionFlags is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\PhotoImageEncoder.kt:7: Warning: Avoid using android.media.ExifInterface; use androidx.exifinterface.media.ExifInterface instead [ExifInterface]
+import android.media.ExifInterface
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "ExifInterface":
+   The android.media.ExifInterface implementation has some known security bugs
+   in older versions of Android. There is a new implementation available of
+   this library in the support library, which is preferable.
+
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\WarehouseActivity.kt:82: Warning: addWebMessageListener should only be called if the feature WEB_MESSAGE_LISTENER is present; to check call androidx.webkit.WebViewFeature#isFeatureSupported [RequiresFeature]
+        WebViewCompat.addWebMessageListener(web, "FmnaBluetooth", setOf(ORIGIN)) { _, message, source, isMainFrame, reply ->
+        ^
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\WarehouseActivity.kt:137: Warning: addWebMessageListener should only be called if the feature WEB_MESSAGE_LISTENER is present; to check call androidx.webkit.WebViewFeature#isFeatureSupported [RequiresFeature]
+                    WebViewCompat.addWebMessageListener(popup, "FmnaSystemPrint", setOf(ORIGIN)) { _, _, source, mainFrame, _ ->
+                    ^
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\WarehouseActivity.kt:137: Warning: addWebMessageListener should only be called if the feature WEB_MESSAGE_LISTENER is present; to check call androidx.webkit.WebViewFeature#isFeatureSupported [RequiresFeature]
+                    WebViewCompat.addWebMessageListener(popup, "FmnaSystemPrint", setOf(ORIGIN)) { _, _, source, mainFrame, _ ->
+                    ^
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\WarehouseActivity.kt:221: Warning: postMessage should only be called if the feature WEB_MESSAGE_LISTENER is present; to check call androidx.webkit.WebViewFeature#isFeatureSupported [RequiresFeature]
+            runCatching { reply.postMessage(result.toString()) }
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "RequiresFeature":
+   Some APIs require optional features to be present. This check makes sure
+   that calls to these APIs are surrounded by a check which enforces this.
+
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:11: Warning: Attribute usesPermissionFlags is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -19,104 +45,108 @@ C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.x
    can be unused too, such as the new <tag> element in layouts introduced in
    API 21.
 
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts:39: Warning: A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.19.0 [GradleDependency]
-    implementation("androidx.core:core-ktx:1.13.1")
-                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts:40: Warning: A newer version of androidx.appcompat:appcompat than 1.7.0 is available: 1.7.1 [GradleDependency]
-    implementation("androidx.appcompat:appcompat:1.7.0")
-                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts:41: Warning: A newer version of androidx.activity:activity-ktx than 1.9.2 is available: 1.13.0 [GradleDependency]
-    implementation("androidx.activity:activity-ktx:1.9.2")
-                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts:42: Warning: A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.4 is available: 2.11.0 [GradleDependency]
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
-                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-   Explanation for issues of type "GradleDependency":
-   This detector looks for usages of libraries where the version you are using
-   is not the current stable release. Using older versions is fine, and there
-   are cases where you deliberately want to stick with an older version.
-   However, you may simply not be aware that a more recent version is
-   available, and that is what this lint check helps find.
-
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:83: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\AppUpdateInstaller.kt:311: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+        progressText?.text = text("Downloading update", "Descargando actualización") +
+                             ^
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:207: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             addView(TextView(this@MainActivity).apply { text = "FMNA"; textSize = 34f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
                                                                 ~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:84: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:208: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             addView(TextView(this@MainActivity).apply { text = "ENTERPRISE PORTAL"; textSize = 10f; letterSpacing = .18f; setTextColor(BRAND_200) })
                                                                 ~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:88: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
-            text = "Professional Warehouse\nManagement"
-                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:88: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-            text = "Professional Warehouse\nManagement"
-                    ~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:88: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-            text = "Professional Warehouse\nManagement"
-                                            ~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:96: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-            text = "Amazon dropshipping operasyonlarınızı yönetin, paketleri takip edin ve lojistik iş akışınızı optimize edin."
-                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:118: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        loginCard.addView(TextView(this).apply { text = "Welcome Back"; textSize = 25f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(23), 0, dp(3)) })
-                                                         ~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:119: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        loginCard.addView(TextView(this).apply { text = "Sign in to your warehouse account"; textSize = 13f; setTextColor(MUTED); setPadding(0, 0, 0, dp(18)) })
-                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:129: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-            if (mail.isBlank() || pass.isBlank()) error.text = "E-posta ve şifre zorunludur."
-                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:132: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-                login.text = "Bağlanıyor…"
-                              ~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:136: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-                    login.text = "Giriş Yap"
-                                  ~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:176: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-            text = "Yapıştır"
-                    ~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:198: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:321: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             text = "© 2026 FMNA. All rights reserved."
                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:224: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:347: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             text = "FMNA+ Warehouse"
                     ~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:273: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:387: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             addView(TextView(this@MainActivity).apply { text="FMNA"; textSize=21f; setTextColor(TEXT); setTypeface(typeface,Typeface.BOLD) })
                                                               ~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:274: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:388: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             addView(TextView(this@MainActivity).apply { text="ENTERPRISE"; textSize=9f; letterSpacing=.15f; setTextColor(MUTED) })
                                                               ~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:278: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        drawer.addView(TextView(this).apply { text="MAIN MENU"; textSize=11f; letterSpacing=.12f; setTextColor(MUTED); setTypeface(typeface,Typeface.BOLD); setPadding(dp(6),dp(28),0,dp(10)) })
-                                                    ~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:283: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
-                text = "${moduleIcon(module.id)}    ${module.title}"
-                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:334: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:399: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+            text = words("Version", "Versión") + " ${updater.installedVersionName} (${updater.installedVersionCode})"
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:399: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+            text = words("Version", "Versión") + " ${updater.installedVersionName} (${updater.installedVersionCode})"
+                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:438: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                text = "${moduleIcon(module.id)}    ${tr(module.title)}"
+                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:536: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        val desiValue=TextView(this).apply{text="0.00 DESI";textSize=22f;setTextColor(BRAND_600);setTypeface(typeface,Typeface.BOLD);setPadding(0,dp(12),0,0)}
+                                                 ~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:859: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                choose.text = "📷  $title"; choose.setTextColor(PRIMARY)
+                              ~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:975: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             addView(TextView(this@MainActivity).apply { text="Depo operasyonlarına genel bakış";textSize=13f;setTextColor(MUTED) })
                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:336: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:977: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
         heading.addView(TextView(this).apply { text="●  CANLI";textSize=11f;gravity=Gravity.CENTER;setTextColor(Color.rgb(4,120,87));setTypeface(typeface,Typeface.BOLD);background=rounded(Color.rgb(236,253,245),Color.rgb(167,243,208),12) },LinearLayout.LayoutParams(dp(86),dp(38)))
                                                      ~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:449: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1024: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+                text = "Laredo Warehouse"; textSize = 22f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD)
+                        ~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1094: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        val pageLabel = TextView(this).apply { text = "Page 1/1"; gravity = Gravity.CENTER; textSize = 12f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD) }
+                                                       ~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1120: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            rowTitle.addView(TextView(this).apply { text = "SON ARAMALAR"; textSize = 11f; setTextColor(MUTED); setTypeface(typeface, Typeface.BOLD) }, LinearLayout.LayoutParams(0, dp(34), 1f))
+                                                            ~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1163: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                text = words("Select All", "Seleccionar todo") + " (${rows.length()})"; textSize = 14f; setTypeface(typeface, Typeface.BOLD)
+                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1163: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                text = words("Select All", "Seleccionar todo") + " (${rows.length()})"; textSize = 14f; setTypeface(typeface, Typeface.BOLD)
+                                                                 ~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1198: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                    text = "$depot     ●  $state"; textSize = 12f; setTextColor(Color.rgb(180, 83, 9)); setPadding(0, dp(9), 0, 0)
+                           ~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1234: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                    pageLabel.text = words("Page", "Página") + " ${pageIndex + 1}/$totalPages"
+                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1234: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                    pageLabel.text = words("Page", "Página") + " ${pageIndex + 1}/$totalPages"
+                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1234: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                    pageLabel.text = words("Page", "Página") + " ${pageIndex + 1}/$totalPages"
+                                                                   ~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1310: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+            text = "Scan a box with the camera. The system will fetch\nthe label and open the print screen."
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1310: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            text = "Scan a box with the camera. The system will fetch\nthe label and open the print screen."
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1310: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            text = "Scan a box with the camera. The system will fetch\nthe label and open the print screen."
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1421: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            submit.isEnabled = false; submit.text = "Etiketler getiriliyor…"
+                                                     ~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1444: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+        parseInfo.text = "${parsed().first.size} " + words("valid Box IDs", "Box ID válidos")
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1444: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+        parseInfo.text = "${parsed().first.size} " + words("valid Box IDs", "Box ID válidos")
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1450: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+        jobs.forEach { job -> panel.addView(TextView(this).apply { text = "✓ ${job.boxId}"; textSize = 13f; setTextColor(Color.rgb(4, 120, 87)); setPadding(0, dp(5), 0, dp(5)) }) }
+                                                                          ~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1451: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+        errors.forEach { error -> panel.addView(TextView(this).apply { text = "✕ $error"; textSize = 12f; setTextColor(Color.rgb(185, 28, 28)); setPadding(0, dp(5), 0, dp(5)) }) }
+                                                                              ~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1758: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
                     text = "${prettyKey(key)}\n$value"
                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:477: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        titleView.text = "Zebra Yazıcı"
-                          ~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:498: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
-                else { isEnabled = false; printer.connect(device) { result -> isEnabled = true; result.onSuccess { connection.text = "Bağlı: ${device.name}"; status("Yazıcı bağlantısı kuruldu") }.onFailure { showError(it) } } }
-                                                                                                                                     ~~~~~~~~~~~~~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:498: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-                else { isEnabled = false; printer.connect(device) { result -> isEnabled = true; result.onSuccess { connection.text = "Bağlı: ${device.name}"; status("Yazıcı bağlantısı kuruldu") }.onFailure { showError(it) } } }
-                                                                                                                                      ~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:502: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        connectionRow.addView(secondaryButton("Bağlantıyı Kes") { printer.disconnect(); connection.text = "Bağlı değil" }, LinearLayout.LayoutParams(0, dp(48), 1f))
-                                                                                                           ~~~~~~~~~~~
-C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:565: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt:1896: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
         for(i in 0 until minOf(rows.length(),6)){val row=rows.optJSONObject(i)?:continue;addView(TextView(this@MainActivity).apply{text="${row.optString(labelKey,"—")}                                      ${row.optInt(valueKey)}";textSize=13f;setTextColor(MUTED);setPadding(0,dp(6),0,dp(6))})}
                                                                                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\WarehouseIntakeDialog.kt:256: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+            text = "$title\n${words("(Optional)", "(Opcional)")}"
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
    Explanation for issues of type "SetTextI18n":
    When calling TextView#setText
@@ -131,4 +161,4 @@ C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zeb
 
    https://developer.android.com/guide/topics/resources/localization.html
 
-0 errors, 31 warnings
+0 errors, 40 warnings

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     kotlin("android")
@@ -11,12 +13,26 @@ android {
         applicationId = "com.fmna.zebraqln420"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "3.6-soft-keyboard-fix"
+        versionCode = 33
+        versionName = "4.21"
     }
 
+    signingConfigs {
+        create("distribution") {
+            val signingFile = rootProject.file("signing-private/release.properties")
+            if (signingFile.isFile) {
+                val properties = Properties().apply { signingFile.inputStream().use { load(it) } }
+                storeFile = rootProject.file("signing-private/fmna-release.p12")
+                storePassword = properties.getProperty("storePassword")
+                keyAlias = "fmna-release"
+                keyPassword = properties.getProperty("keyPassword")
+                storeType = "PKCS12"
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("distribution")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -33,9 +49,12 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    sourceSets.getByName("main").assets.setSrcDirs(emptyList<String>())
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
+    implementation("androidx.webkit:webkit:1.11.0")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-ktx:1.9.2")

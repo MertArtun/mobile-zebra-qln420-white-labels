@@ -5,7 +5,7 @@ data class LabelJob(
     val url: String,
     val carrier: String? = null,
     val pageIndex: Int? = null,
-    val stampBoxId: Boolean = true,
     val warehouseId: Int? = null,
-    val orderId: String? = null
+    val orderId: String? = null,
+    val isCustomerReturn: Boolean = false
 )

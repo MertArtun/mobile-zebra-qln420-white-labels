@@ -24,6 +24,7 @@ object MobileModules {
     )
     val all = listOf(
         addPackage,
-        laredoInventory
+        laredoInventory,
+        printer
     )
 }
