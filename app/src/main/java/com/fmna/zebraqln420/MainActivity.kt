@@ -510,7 +510,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openModule(module: MobileModule) {
-        if (intakeBusy() && module.id != currentModule.id) {
+        if (!restoringIntake && intakeBusy() && module.id != currentModule.id) {
             toast(words("Wait for the package result before leaving.", "Espera el resultado del paquete antes de salir."))
             return
         }
@@ -1007,18 +1007,25 @@ class MainActivity : AppCompatActivity() {
         card.addView(deviceSpinner, matchWrap(dp(50)))
 
         val zebraButton = primaryButton(tr("Zebra ile Yazdır"))
+        var qrPrinting = false
         zebraButton.setOnClickListener {
-            val printAction = {
+            val printAction = printAction@ {
+                if (qrPrinting || !dialog.isShowing) return@printAction
                 val device = selectedPrinter(deviceSpinner, devices)
                 if (device == null) {
                     toast(tr("Önce Android Bluetooth ayarlarından Zebra yazıcıyı eşleştirin."))
                 } else {
+                    qrPrinting = true
                     zebraButton.isEnabled = false
+                    deviceSpinner.isEnabled = false
                     zebraButton.text = tr("Yazıcıya bağlanıyor…")
                     val settings = printer.settingsFor(device.address)
                     val payload = if (settings == qrSettings) qrZpl else ZplLabelBuilder.qrLabel(printBoxId, settings = settings)
                     printer.printTo(device, payload, settings) { printed ->
+                        qrPrinting = false
+                        if (!dialog.isShowing || isFinishing || isDestroyed) return@printTo
                         zebraButton.isEnabled = true
+                        deviceSpinner.isEnabled = true
                         zebraButton.text = tr("Zebra ile Yazdır")
                         printed.onSuccess { toast(tr("QR etiketi Zebra yazıcıya gönderildi")) }.onFailure(::showError)
                     }
@@ -1852,6 +1859,7 @@ class MainActivity : AppCompatActivity() {
         panel.addView(label(tr("Zebra yazıcı"))); panel.addView(spinner, matchWrap(dp(50))); panel.addView(label(tr("Kopya"))); panel.addView(copies, matchWrap(dp(50)))
         dialog = AlertDialog.Builder(this).setTitle(tr("Etiket Yazdır")).setView(ScrollView(this).apply { addView(panel) })
             .setPositiveButton(tr("Zebra ile Yazdır"), null).setNegativeButton(tr("Kapat"), null).create()
+        dialog.setCanceledOnTouchOutside(false)
         dialog.setOnDismissListener { closed = true; generation++; if (!activeBitmap.isRecycled) activeBitmap.recycle(); onClosed?.invoke() }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -1867,7 +1875,7 @@ class MainActivity : AppCompatActivity() {
                     counterEvents.printFinished(result)
                     if (closed || isFinishing || isDestroyed) return@printTo
                     printing = false; spinner.isEnabled = true; updateButton()
-                    result.onSuccess { toast(tr("Etiket Zebra'ya ZPL olarak gönderildi")); dialog.dismiss() }.onFailure(::showError)
+                    result.onSuccess { toast(tr("Etiket Zebra'ya ZPL olarak gönderildi")) }.onFailure(::showError)
                 }
                 }
                 if (onClosed != null) ensureBluetoothThen {

@@ -17,8 +17,8 @@ android {
         applicationId = "com.fmna.zebraqln420"
         minSdk = 26
         targetSdk = 34
-        versionCode = 34
-        versionName = "4.22"
+        versionCode = 35
+        versionName = "4.23"
         testInstrumentationRunner = "android.test.InstrumentationTestRunner"
     }
 

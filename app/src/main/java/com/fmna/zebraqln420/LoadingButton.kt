@@ -28,7 +28,7 @@ class LoadingButton(context: Context) : AppCompatButton(context) {
         }
         override fun setAlpha(alpha: Int) { paint.alpha = alpha }
         override fun setColorFilter(filter: ColorFilter?) { paint.colorFilter = filter }
-        @Suppress("DEPRECATION")
+        @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
         override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
     private val animation = ValueAnimator.ofFloat(0f, 360f).apply {

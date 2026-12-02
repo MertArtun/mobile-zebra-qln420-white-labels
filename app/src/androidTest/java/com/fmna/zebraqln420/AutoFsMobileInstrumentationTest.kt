@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.ScrollView
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModelProvider
 import org.json.JSONObject
@@ -53,6 +54,89 @@ class AutoFsMobileInstrumentationTest : InstrumentationTestCase() {
             assertNull(field(activity, "autoFsOrderField"))
             assertFalse(texts(activity.window.decorView).any { it.contains("Read photo again") })
         }
+    }
+
+    fun testNormalSaveButtonStaysLockedAndSpinningAcrossRecreation() {
+        lateinit var vm: LaredoIntakeViewModel
+        lateinit var pending: SingleSubmission.Receipt<LaredoIntakeViewModel.Request, JSONObject>
+        onMain {
+            vm = ViewModelProvider(activity)[LaredoIntakeViewModel::class.java]
+            pending = SingleSubmission.Receipt(LaredoIntakeViewModel.Request(JSONObject(), 1.0, "LOCAL", token))
+            normalState(vm).value = pending
+            assertSaveButton(loading = true, enabled = false)
+            repeat(100) { saveButton().performClick() }
+            assertSame(pending, vm.state.value)
+            openAutoFs()
+            assertEquals(MobileModules.addPackage, field(activity, "currentModule"))
+            scrollToSave()
+        }
+        capture("normal-save-loading.png")
+        recreateActivity()
+        onMain {
+            assertSame(vm, ViewModelProvider(activity)[LaredoIntakeViewModel::class.java])
+            assertSame(pending, vm.state.value)
+            assertSaveButton(loading = true, enabled = false)
+            normalState(vm).value = null
+            assertSaveButton(loading = false, enabled = true)
+        }
+    }
+
+    fun testAutoFsSaveButtonSpinsThroughLabelCheckAndUnlocksAfterReceipt() {
+        onMain {
+            openAutoFs()
+            val vm = model()
+            val guard = field(vm, "saveGuard") as AutoFsSaveGuard
+            assertTrue(guard.begin())
+            mutable(vm).value = AutoFsIntakeState(savePhase = "saving")
+            assertSaveButton(loading = true, enabled = false)
+            repeat(100) {
+                saveButton().performClick()
+                assertFalse(vm.save(JSONObject(), token))
+            }
+            scrollToSave()
+        }
+        capture("auto-fs-save-loading.png")
+        recreateActivity()
+        onMain {
+            val vm = model()
+            val guard = field(vm, "saveGuard") as AutoFsSaveGuard
+            assertSaveButton(loading = true, enabled = false)
+            guard.created()
+            mutable(vm).value = vm.state.value!!.copy(savePhase = "checking_label")
+            assertSaveButton(loading = true, enabled = false)
+            assertEquals("Checking label…", saveButton().text.toString())
+            guard.complete()
+            mutable(vm).value = vm.state.value!!.copy(savePhase = "completed")
+            assertSaveButton(loading = false, enabled = false)
+            vm.consumeSaveResult()
+            assertSaveButton(loading = false, enabled = true)
+        }
+    }
+
+    private fun saveButton() = field(activity, "intakeSaveButton") as LoadingButton
+    private fun assertSaveButton(loading: Boolean, enabled: Boolean) {
+        assertEquals(enabled, saveButton().isEnabled)
+        assertEquals(loading, saveButton().compoundDrawablesRelative[0] != null)
+        assertEquals(loading, (field(saveButton(), "animation") as android.animation.ValueAnimator).isStarted)
+        assertEquals(enabled, (field(activity, "intakeResetButton") as View).isEnabled)
+    }
+    @Suppress("UNCHECKED_CAST")
+    private fun normalState(vm: LaredoIntakeViewModel) = field(vm, "mutableState") as MutableLiveData<SingleSubmission.Receipt<LaredoIntakeViewModel.Request, JSONObject>?>
+    private fun scrollToSave() {
+        var parent = saveButton().parent
+        while (parent != null) {
+            if (parent is ScrollView) { parent.scrollTo(0, parent.getChildAt(0).height); return }
+            parent = parent.parent
+        }
+    }
+    private fun recreateActivity() {
+        val monitor = instrumentation.addMonitor(MainActivity::class.java.name, null, false)
+        onMain { activity.recreate() }
+        val recreated = instrumentation.waitForMonitorWithTimeout(monitor, 15_000) as? MainActivity
+        instrumentation.removeMonitor(monitor)
+        assertNotNull("Activity must recreate", recreated)
+        activity = recreated!!
+        instrumentation.waitForIdleSync()
     }
 
     fun testVerifiedAutofillManualDeletionAndStaleResultsThroughActualForm() {
@@ -162,6 +246,12 @@ class AutoFsMobileInstrumentationTest : InstrumentationTestCase() {
     }
     private fun capture(name: String) {
         instrumentation.waitForIdleSync()
+        if (name.endsWith("save-loading.png")) {
+            onMain { scrollToSave() }
+            // Let the navigation warning toast leave the Save button visible in evidence.
+            Thread.sleep(2500)
+            instrumentation.waitForIdleSync()
+        }
         val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: return
         try {
             val directory = instrumentation.targetContext.getExternalFilesDir("test-evidence")!!

@@ -77,8 +77,8 @@ class AutoFsStateTest {
     }
 
     @Test fun RapidSaveAndRotationCannotStartAnotherCreation() {
-        val guard = AutoFsSaveGuard(); assertTrue(guard.begin()); assertFalse(guard.begin())
-        guard.created(); assertFalse(guard.begin())
+        val guard = AutoFsSaveGuard(); assertTrue(guard.begin()); repeat(100) { assertFalse(guard.begin()) }
+        guard.created(); repeat(100) { assertFalse(guard.begin()) }
         guard.complete(); assertFalse(guard.begin())
         guard.consume(); assertTrue(guard.begin())
     }

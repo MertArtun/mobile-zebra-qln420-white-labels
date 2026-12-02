@@ -1,4 +1,4 @@
-# FMNA Warehouse Mobile — 4.21 Native
+# FMNA Warehouse Mobile — 4.23 Native
 
 Uygulama MainActivity ile açılır. Giriş, paket kabulü, Laredo listesi, etiket önizlemesi ve yazıcı seçimi Kotlin Android görünümleridir. WebView ekranı kullanılmaz ve warehouse web dosyaları APK'ya dahil edilmez. Eski WebView kaynakları geçmiş çalışma olarak klasörde tutulur; manifestte kayıtlı değildir.
 
@@ -22,7 +22,7 @@ Native ekranlar mevcut Kotlin uygulamasından gelir; web arayüzünün tüm ekra
 
 A/L/R paket girişinde Save ilk geçerli basışta kilitlenir; yanıt gelene kadar butonun içinde dönen gösterge ve “Saving… / Guardando…” yazısı görünür. Sıfırla da bu sırada kapalıdır. İstek ViewModel'de tutulur; ekran yeniden oluşturulması veya hızlı tekrar basış aynı isteği yeniden göndermez. Hata sonrası kullanıcı tekrar deneyebilir; otomatik kayıt tekrarı yapılmaz. Başarılı yanıtta Box ID eksik olsa bile form temizlenir, yeniden kayıt yerine QR bilgisinin eksik olduğu bildirilir. W depo formu mevcut istek kilidini korur ve aynı dönen göstergeyi kullanır.
 
-`SingleSubmissionTest` bekleyen istekte 100 tekrar basışı, ekranın yanıtı tüketmeden yeni kayıt başlatamamasını, hata sonrası açık yeniden denemeyi ve eski cevabın yeni isteği etkilememesini kapsar. Bu yerel değişiklik sürüm numarasını veya güncelleme sunucusunu değiştirmez.
+`SingleSubmissionTest` bekleyen istekte 100 tekrar basışı, ekranın yanıtı tüketmeden yeni kayıt başlatamamasını, hata sonrası açık yeniden denemeyi ve eski cevabın yeni isteği etkilememesini kapsar.
 
 ## Paket, envanter ve Zebra güncellemesi
 
@@ -194,3 +194,11 @@ Kayıt ve etiket kararı ViewModel'de ekran dönüşü boyunca korunur; sonuç �
 W depo seçeneği mevcut ayrı Warehouse formunu ve QR davranışını korur; Laredo Auto Label kararı W kaydına uygulanmaz. Fiziksel telefon/kamera ve Zebra baskısı ayrıca sahada denenmelidir. Testler gerçek paket veya taşıyıcı etiketi satın almaz.
 
 Dağıtım sürümü 4.22 / versionCode 34'tür. Mevcut kalıcı release anahtarıyla imzalanır. `python package_update.py --output <klasör>` yalnız APK, SHA-256 içeren güncelleme JSON'u, yükleme yönergesi ve ZIP üretir. Sunucuya önce APK, sonra JSON yüklenmelidir; signing-private dağıtılmaz. `-PautoFsTest=true` debug derlemesi ayrı `.autofstest` uygulama kimliği kullanarak mevcut telefon kurulumuna dokunmadan emülatör testine izin verir.
+
+## 4.23 iki kayıt ekranında Save kilidi ve yükleme göstergesi
+
+Normal Add Package ve Add Package (Oto FS) aynı LoadingButton bileşenini kullanır. İlk geçerli kayıtta Save ve Sıfırla pasifleştirilir; istek sürerken Save içinde gösterge döner. Auto FS paket oluşturulduktan sonra etiket kontrolü bitene kadar “Checking label… / Verificando…” gösterir. Mükerrer onayı veya kayıt sonucu açıldığında gösterge durur, sonuç tüketilene kadar ikinci gönderim kapalı kalır. Hata sonrası açık yeniden deneme mümkündür. Bekleyen kayıt sırasında sayfa değiştirme, dil değiştirme ve çıkış engellenir; Android ekranı yeniden oluşturursa kilit ve gösterge geri yüklenir. W formundaki mevcut gönderim kilidine de gösterge eklenmiştir.
+
+Sürüm 4.23 / versionCode 35 iki sayfayı da içerir. Android instrumentation testleri iki gerçek ekranda 100 hızlı basışı, yükleme göstergesini, reset kilidini ve ekran yeniden oluşturmayı sahte sonuçlarla doğrular; canlı paket oluşturmaz. Ayrı test uygulaması için `gradlew.bat -PautoFsTest=true connectedDebugAndroidTest` kullanılır. APK ve güncelleme dosyalarının hazırlanması sunucuya yayınlama anlamına gelmez.
+
+Aynı sürümde kargo etiketi önizlemesi başarılı yazıcı gönderiminden sonra otomatik kapanmaz. QR önizlemesi de açık kalır; her gönderim bittikten sonra Yazdır yeniden kullanılabilir. Pencereyi kullanıcı Kapat/geri ile kapatır. Yeniden yazdırma aynı hazırlanmış etiket/QR'ı kullanır, yeni paket veya taşıyıcı etiketi oluşturmaz. Bluetooth gönderimi fiziksel kâğıt çıkışını doğrulamaz; kâğıt bittiyse kullanıcı kâğıdı tamamlayıp tekrar Yazdır'a basabilir. Gönderim sırasında ek basışlar engellenir, kendiliğinden tekrar baskı yapılmaz.
