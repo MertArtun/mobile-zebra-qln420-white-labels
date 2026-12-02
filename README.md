@@ -18,6 +18,12 @@ Android Studio JBR ile proje kökünde `gradlew.bat testDebugUnitTest assembleRe
 
 Native ekranlar mevcut Kotlin uygulamasından gelir; web arayüzünün tüm ekranlarıyla birebir tasarım ve işlev eşitliği doğrulanmış değildir. Gerçek Zebra üzerinde bağlantı ve tek etiket baskısı ayrıca doğrulanmalıdır.
 
+## Paket kaydı sırasında bekleme
+
+A/L/R paket girişinde Save ilk geçerli basışta kilitlenir; yanıt gelene kadar butonun içinde dönen gösterge ve “Saving… / Guardando…” yazısı görünür. Sıfırla da bu sırada kapalıdır. İstek ViewModel'de tutulur; ekran yeniden oluşturulması veya hızlı tekrar basış aynı isteği yeniden göndermez. Hata sonrası kullanıcı tekrar deneyebilir; otomatik kayıt tekrarı yapılmaz. Başarılı yanıtta Box ID eksik olsa bile form temizlenir, yeniden kayıt yerine QR bilgisinin eksik olduğu bildirilir. W depo formu mevcut istek kilidini korur ve aynı dönen göstergeyi kullanır.
+
+`SingleSubmissionTest` bekleyen istekte 100 tekrar basışı, ekranın yanıtı tüketmeden yeni kayıt başlatamamasını, hata sonrası açık yeniden denemeyi ve eski cevabın yeni isteği etkilememesini kapsar. Bu yerel değişiklik sürüm numarasını veya güncelleme sunucusunu değiştirmez.
+
 ## Paket, envanter ve Zebra güncellemesi
 
 - Paket girişinde A/L/R/W depo kartları, seçilen fotoğrafın önizlemesi, değiştirme ve silme.

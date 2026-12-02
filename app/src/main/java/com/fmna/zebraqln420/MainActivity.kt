@@ -97,6 +97,9 @@ class MainActivity : AppCompatActivity() {
     private var intakeStateToRestore: Bundle? = null
     private var warehouseIntakeDialog: WarehouseIntakeDialog? = null
     private val warehouseSubmission by lazy { ViewModelProvider(this)[WarehouseIntakeViewModel::class.java] }
+    private val laredoSubmission by lazy { ViewModelProvider(this)[LaredoIntakeViewModel::class.java] }
+    private var intakeSaveButton: LoadingButton? = null
+    private var intakeResetButton: Button? = null
     private var restoringDepotSelection = false
     private var destroyingActivity = false
     private val photoStorage by lazy { IntakePhotoStorage(cacheDir) }
@@ -183,6 +186,7 @@ class MainActivity : AppCompatActivity() {
             intakeStateToRestore = null
         }
         warehouseSubmission.state.observe(this, ::onWarehouseSubmissionChanged)
+        laredoSubmission.state.observe(this, ::onLaredoSubmissionChanged)
     }
 
     private fun showLogin() {
@@ -566,12 +570,22 @@ class MainActivity : AppCompatActivity() {
         val notes=EditText(this).apply{hint=tr("Paketle ilgili ek notlar…");minLines=3;gravity=Gravity.TOP;setPadding(dp(14),dp(12),dp(14),dp(12));background=rounded(Color.rgb(250,250,250),Color.rgb(212,212,216),12);setTextColor(TEXT);setHintTextColor(MUTED)}
         content.addView(formCard(tr("NOTLAR"),tr("Operasyon ekibi için gerekli açıklamaları ekleyin.")).apply{addView(notes,matchWrap(dp(110)))},matchWrap().apply{bottomMargin=dp(12)})
         val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        val reset=secondaryButton(tr("Sıfırla")) { showInboundPackageForm() }
-        val submit=primaryButton(tr("Paketi Kaydet"))
+        val reset=secondaryButton(tr("Sıfırla")) {
+            if (laredoSubmission.state.value == null) showInboundPackageForm()
+        }
+        val submit=LoadingButton(this).apply {
+            textSize = 14f; isAllCaps = false; stateListAnimator = null; elevation = 0f
+            setTextColor(Color.WHITE); background = rounded(PRIMARY, PRIMARY, 12)
+            backgroundTintList = null
+        }
+        intakeSaveButton = submit
+        intakeResetButton = reset
+        updateIntakeSaveState()
         savePackageButton = submit
         actions.addView(reset,LinearLayout.LayoutParams(0,dp(54),1f).apply{marginEnd=dp(5)});actions.addView(submit,LinearLayout.LayoutParams(0,dp(54),1f).apply{marginStart=dp(5)})
         content.addView(actions)
         submit.setOnClickListener {
+            if (laredoSubmission.state.value != null) return@setOnClickListener
             val depotCode=selectedDepot
             if (depotCode == "W") { showWarehouseIntakeDialog(); return@setOnClickListener }
             val numeric=listOf(length,width,height,weight).map{it.text.toString().replace(',', '.').toDoubleOrNull()}
@@ -589,34 +603,44 @@ class MainActivity : AppCompatActivity() {
             val body=JSONObject().apply {
                 if(fs.isNotBlank())put("orderId",fs);put("sideA",numeric[0]);put("sideB",numeric[1]);put("sideC",numeric[2]);put("weight",numeric[3]);put("image1","");put("image2",intakePhotos["labelPhoto"]);put("image3",intakePhotos["packagePhoto"]);put("image4",intakePhotos["damagePhoto"]?:"");put("inboundTracking",tracking.text.toString().trim());put("notes",notes.text.toString().trim());put("warehouseType",depotCode);put("dimensionsType",if(metric)"Kg" else "In")
             }
-            submit.isEnabled=false;submit.text=tr("Kaydediliyor…");status(tr("Paket kaydediliyor…"))
             val trackingValue = tracking.text.toString().trim()
             val desi = (numeric[0]!! * numeric[1]!! * numeric[2]!!) / if (metric) 5000.0 else 139.0
-            fun savePackage(force: Boolean = false) {
-            if (force) body.put("forceAdd", true)
-            api.request("/LaredoWarehouse/addpackagewarehouse","POST",body) { result ->
-                submit.isEnabled = true
-                submit.text = tr("Paketi Kaydet")
-                result.onSuccess { response ->
-                    val boxId = extractCreatedBoxId(response)
-                    if (boxId.isBlank()) {
-                        showError(IllegalStateException(tr("Paket kaydedildi ancak API cevabında Box ID bulunamadı.")))
-                        return@onSuccess
+            val token = session?.token ?: return@setOnClickListener
+            status(tr("Paket kaydediliyor…"))
+            laredoSubmission.submit(LaredoIntakeViewModel.Request(body, desi, trackingValue, token))
+        }
+    }
+
+    private fun updateIntakeSaveState() {
+        val busy = laredoSubmission.state.value != null
+        intakeSaveButton?.setLoading(busy, tr(if (busy) "Kaydediliyor…" else "Paketi Kaydet"))
+        intakeResetButton?.isEnabled = !busy
+    }
+
+    private fun onLaredoSubmissionChanged(receipt: SingleSubmission.Receipt<LaredoIntakeViewModel.Request, JSONObject>?) {
+        updateIntakeSaveState()
+        val result = receipt?.result ?: return
+        if (isFinishing || isDestroyed) return
+        val request = receipt.request
+        laredoSubmission.acknowledge()
+        if (request.token != session?.token) return
+        result.onSuccess { response ->
+            val boxId = extractCreatedBoxId(response)
+            // A successful create must clear the form even if the receipt lacks a QR ID.
+            if (currentModule.id == MobileModules.addPackage.id) showInboundPackageForm()
+            status(tr("Paket başarıyla kaydedildi"))
+            if (boxId.isBlank()) {
+                toast(tr("Paket kaydedildi ancak API cevabında Box ID bulunamadı."))
+            } else showQrPrintModal(boxId, request.desi, request.tracking)
+        }.onFailure { error ->
+            if (!request.force && error is ApiException && error.body?.optBoolean("duplicate") == true) {
+                AlertDialog.Builder(this).setTitle(tr("Bu paket zaten kayıtlı"))
+                    .setMessage(error.message + words("\nCreate another package anyway?", "\n¿Crear otro paquete de todos modos?"))
+                    .setPositiveButton(tr("Yine de ekle")) { _, _ ->
+                        if (request.token == session?.token) laredoSubmission.submit(request.copy(force = true))
                     }
-                    showInboundPackageForm()
-                    status(tr("Paket başarıyla kaydedildi"))
-                    showQrPrintModal(boxId, desi, trackingValue)
-                }.onFailure { error ->
-                    if (!force && error is ApiException && error.body?.optBoolean("duplicate") == true) {
-                        AlertDialog.Builder(this).setTitle(tr("Bu paket zaten kayıtlı"))
-                            .setMessage(error.message + words("\nCreate another package anyway?", "\n¿Crear otro paquete de todos modos?"))
-                            .setPositiveButton(tr("Yine de ekle")) { _, _ -> submit.isEnabled = false; savePackage(true) }
-                            .setNegativeButton(tr("Vazgeç"), null).show()
-                    } else showError(error)
-                }
-            }
-            }
-            savePackage()
+                    .setNegativeButton(tr("Vazgeç"), null).show()
+            } else showError(error)
         }
     }
 

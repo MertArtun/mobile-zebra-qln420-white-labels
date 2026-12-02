@@ -35,7 +35,16 @@ class WarehouseIntakeDialog(
     private val content = column()
     private val scroll = ScrollView(activity)
     private val errorText = TextView(activity)
-    private val submitButton = button(words("Submit", "Enviar"), primary = true)
+    private val submitButton = LoadingButton(activity).apply {
+        text = words("Submit", "Enviar")
+        textSize = 14f
+        isAllCaps = false
+        minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
+        setPadding(dp(10), 0, dp(10), 0)
+        setTextColor(Color.WHITE)
+        background = rounded(INDIGO, INDIGO, 9)
+        backgroundTintList = null
+    }
     private val convertButton = button("lbs→kg")
     private var submitting = false
     val busy: Boolean get() = submitting
@@ -216,8 +225,7 @@ class WarehouseIntakeDialog(
             enabledBeforeBusy.clear()
             convertButton.isEnabled = fields.getValue("weight").text.isNotBlank()
         }
-        submitButton.text = if (value) words("Submitting…", "Enviando…") else words("Submit", "Enviar")
-        submitButton.alpha = if (value) .6f else 1f
+        submitButton.setLoading(value, if (value) words("Submitting…", "Enviando…") else words("Submit", "Enviar"))
     }
 
     fun showValidation(field: String, message: String) {
