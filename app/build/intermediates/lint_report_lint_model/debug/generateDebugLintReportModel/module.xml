@@ -6,7 +6,7 @@
     maven="FMNAWarehouseMobile:app:unspecified"
     agpVersion="8.4.2"
     buildFolder="build"
-    bootClassPath="C:\Users\ibrahim\AppData\Local\Android\Sdk\platforms\android-34\android.jar;C:\Users\ibrahim\AppData\Local\Android\Sdk\build-tools\34.0.0\core-lambda-stubs.jar"
+    bootClassPath="C:\Users\ibrahim\AppData\Local\Android\Sdk\platforms\android-34\android.jar;C:\Users\ibrahim\AppData\Local\Android\Sdk\platforms\android-34\optional\android.test.base.jar;C:\Users\ibrahim\AppData\Local\Android\Sdk\platforms\android-34\optional\android.test.runner.jar;C:\Users\ibrahim\AppData\Local\Android\Sdk\build-tools\34.0.0\core-lambda-stubs.jar"
     javaSourceLevel="17"
     compileTarget="android-34"
     neverShrinking="true">

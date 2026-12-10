@@ -286,7 +286,7 @@ ADDED from [androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transform
 		ADDED from [androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
 	android:name
 		ADDED from [androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:23:9-81
-permission#com.fmna.zebraqln420.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+permission#com.fmna.zebraqln420.autofstest.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 ADDED from [androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:22:5-24:47
 	android:protectionLevel
 		ADDED from [androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
@@ -296,7 +296,7 @@ uses-permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 ADDED from [androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
 	android:name
 		ADDED from [androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:26:22-94
-uses-permission#com.fmna.zebraqln420.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission#com.fmna.zebraqln420.autofstest.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 ADDED from [androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
 	android:name
 		ADDED from [androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:26:22-94

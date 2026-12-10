@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.fmna.zebraqln420"
-    android:versionCode="33"
-    android:versionName="4.21" >
+    package="com.fmna.zebraqln420.autofstest"
+    android:versionCode="39"
+    android:versionName="4.27" >
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -30,10 +30,10 @@
     <uses-permission android:name="android.permission.CAMERA" />
 
     <permission
-        android:name="com.fmna.zebraqln420.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        android:name="com.fmna.zebraqln420.autofstest.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         android:protectionLevel="signature" />
 
-    <uses-permission android:name="com.fmna.zebraqln420.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+    <uses-permission android:name="com.fmna.zebraqln420.autofstest.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
 
     <uses-feature
         android:name="android.hardware.camera.front"
@@ -63,7 +63,7 @@
         android:theme="@style/Theme.ZebraQLN420" >
         <provider
             android:name="com.fmna.zebraqln420.UpdateFileProvider"
-            android:authorities="com.fmna.zebraqln420.updates"
+            android:authorities="com.fmna.zebraqln420.autofstest.updates"
             android:exported="false"
             android:grantUriPermissions="true" >
             <meta-data
@@ -72,7 +72,7 @@
         </provider>
         <provider
             android:name="com.fmna.zebraqln420.PhotoFileProvider"
-            android:authorities="com.fmna.zebraqln420.photos"
+            android:authorities="com.fmna.zebraqln420.autofstest.photos"
             android:exported="false"
             android:grantUriPermissions="true" >
             <meta-data
@@ -93,7 +93,7 @@
 
         <provider
             android:name="androidx.startup.InitializationProvider"
-            android:authorities="com.fmna.zebraqln420.androidx-startup"
+            android:authorities="com.fmna.zebraqln420.autofstest.androidx-startup"
             android:exported="false" >
             <meta-data
                 android:name="androidx.emoji2.text.EmojiCompatInitializer"

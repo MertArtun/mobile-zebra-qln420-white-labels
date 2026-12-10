@@ -98,6 +98,86 @@
     </issue>
 
     <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.webkit:webkit than 1.11.0 is available: 1.18.0"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.webkit:webkit:1.11.0&quot;)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts"
+            line="65"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.19.1"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.core:core-ktx:1.13.1&quot;)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts"
+            line="66"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.appcompat:appcompat than 1.7.0 is available: 1.8.0"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.appcompat:appcompat:1.7.0&quot;)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts"
+            line="67"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.activity:activity-ktx than 1.9.2 is available: 1.13.0"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.activity:activity-ktx:1.9.2&quot;)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts"
+            line="68"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.4 is available: 2.11.0"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.lifecycle:lifecycle-runtime-ktx:2.8.4&quot;)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\build.gradle.kts"
+            line="69"
+            column="21"/>
+    </issue>
+
+    <issue
         id="SetTextI18n"
         severity="Warning"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
@@ -129,7 +209,7 @@
         errorLine2="                                                                ~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="207"
+            line="241"
             column="65"/>
     </issue>
 
@@ -147,7 +227,7 @@
         errorLine2="                                                                ~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="208"
+            line="242"
             column="65"/>
     </issue>
 
@@ -165,7 +245,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="321"
+            line="355"
             column="21"/>
     </issue>
 
@@ -183,7 +263,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="347"
+            line="381"
             column="21"/>
     </issue>
 
@@ -201,7 +281,7 @@
         errorLine2="                                                              ~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="387"
+            line="421"
             column="63"/>
     </issue>
 
@@ -219,7 +299,7 @@
         errorLine2="                                                              ~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="388"
+            line="422"
             column="63"/>
     </issue>
 
@@ -237,7 +317,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="399"
+            line="433"
             column="20"/>
     </issue>
 
@@ -255,7 +335,7 @@
         errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="399"
+            line="433"
             column="50"/>
     </issue>
 
@@ -273,26 +353,8 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="438"
+            line="472"
             column="24"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        severity="Warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        category="Internationalization"
-        priority="6"
-        summary="TextView Internationalization"
-        explanation="When calling `TextView#setText`&#xA;* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.&#xA;* Do not pass a string literal (e.g. &quot;Hello&quot;) to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.&#xA;* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
-        url="https://developer.android.com/guide/topics/resources/localization.html"
-        urls="https://developer.android.com/guide/topics/resources/localization.html"
-        errorLine1="        val desiValue=TextView(this).apply{text=&quot;0.00 DESI&quot;;textSize=22f;setTextColor(BRAND_600);setTypeface(typeface,Typeface.BOLD);setPadding(0,dp(12),0,0)}"
-        errorLine2="                                                 ~~~~~~~~~">
-        <location
-            file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="536"
-            column="50"/>
     </issue>
 
     <issue
@@ -309,7 +371,7 @@
         errorLine2="                              ~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="859"
+            line="1050"
             column="31"/>
     </issue>
 
@@ -327,7 +389,7 @@
         errorLine2="                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="975"
+            line="1184"
             column="63"/>
     </issue>
 
@@ -345,7 +407,7 @@
         errorLine2="                                                     ~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="977"
+            line="1186"
             column="54"/>
     </issue>
 
@@ -363,7 +425,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1024"
+            line="1233"
             column="25"/>
     </issue>
 
@@ -381,7 +443,7 @@
         errorLine2="                                                       ~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1094"
+            line="1303"
             column="56"/>
     </issue>
 
@@ -399,7 +461,7 @@
         errorLine2="                                                            ~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1120"
+            line="1329"
             column="61"/>
     </issue>
 
@@ -417,7 +479,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1163"
+            line="1372"
             column="24"/>
     </issue>
 
@@ -435,7 +497,7 @@
         errorLine2="                                                                 ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1163"
+            line="1372"
             column="66"/>
     </issue>
 
@@ -453,7 +515,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1198"
+            line="1407"
             column="28"/>
     </issue>
 
@@ -471,7 +533,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1234"
+            line="1443"
             column="38"/>
     </issue>
 
@@ -489,7 +551,7 @@
         errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1234"
+            line="1443"
             column="64"/>
     </issue>
 
@@ -507,7 +569,7 @@
         errorLine2="                                                                   ~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1234"
+            line="1443"
             column="68"/>
     </issue>
 
@@ -525,7 +587,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1310"
+            line="1519"
             column="20"/>
     </issue>
 
@@ -543,7 +605,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1310"
+            line="1519"
             column="21"/>
     </issue>
 
@@ -561,7 +623,7 @@
         errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1310"
+            line="1519"
             column="72"/>
     </issue>
 
@@ -579,7 +641,7 @@
         errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1421"
+            line="1630"
             column="54"/>
     </issue>
 
@@ -597,7 +659,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1444"
+            line="1653"
             column="26"/>
     </issue>
 
@@ -615,7 +677,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1444"
+            line="1653"
             column="26"/>
     </issue>
 
@@ -633,7 +695,7 @@
         errorLine2="                                                                          ~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1450"
+            line="1659"
             column="75"/>
     </issue>
 
@@ -651,7 +713,7 @@
         errorLine2="                                                                              ~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1451"
+            line="1660"
             column="79"/>
     </issue>
 
@@ -669,7 +731,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1758"
+            line="1989"
             column="28"/>
     </issue>
 
@@ -687,7 +749,7 @@
         errorLine2="                                                                                                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\MainActivity.kt"
-            line="1896"
+            line="2130"
             column="137"/>
     </issue>
 
@@ -705,7 +767,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\java\com\fmna\zebraqln420\WarehouseIntakeDialog.kt"
-            line="256"
+            line="264"
             column="20"/>
     </issue>
 

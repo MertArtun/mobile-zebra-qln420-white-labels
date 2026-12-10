@@ -218,6 +218,95 @@ class PrinterConnectionSessionTest {
         assertNull(session.connectedAddress)
     }
 
+    @Test fun tearOffIsAppliedToTheSelectedPrinterAndSavedOnlyAfterReadingItsMode() {
+        val session = PrinterConnectionSession()
+        val previous = FakeConnection()
+        session.connect("AA:01") { previous }
+        val selected = FakeConnection().apply { response = "\"tear off\"" }
+
+        session.enableTearOffTo("AA:02") { selected }
+
+        assertEquals(1, previous.closes)
+        assertTrue(previous.writes.isEmpty())
+        assertEquals(listOf("^XA\r\n^MMT\r\n^XZ\r\n",
+            "! U1 getvar \"ezpl.print_mode\"\r\n", "^XA\r\n^JUS\r\n^XZ\r\n"), selected.writes)
+        assertEquals(1, selected.reads)
+        assertEquals(2, selected.writesAtRead)
+        assertEquals("AA:02", session.connectedAddress)
+    }
+
+    @Test fun staleModeReplyCannotConfirmTheNewModeAndARejectedModeIsNotSavedOrRetried() {
+        val session = PrinterConnectionSession()
+        val stale = FakeConnection().apply { response = "\"tear off\"" }
+        session.connect("AA:01") { stale }
+        val fresh = FakeConnection().apply { response = "\"cutter\"" }
+        var creations = 0
+
+        val result = runCatching { session.enableTearOffTo("AA:01") { creations++; fresh } }
+
+        assertTrue(result.exceptionOrNull() is PrinterPrintModeMismatch)
+        assertEquals(1, creations)
+        assertEquals(1, stale.closes)
+        assertEquals(0, stale.reads)
+        assertEquals(listOf(PrinterPrintMode.TEAR_OFF, PrinterPrintMode.QUERY), fresh.writes)
+        assertEquals(1, fresh.closes)
+        assertNull(session.connectedAddress)
+    }
+
+    @Test fun anUnsupportedModeQueryOrTimeoutCannotSaveSettingsOrSendALabel() {
+        for (failure in listOf(null, IOException("Read timed out"))) {
+            val session = PrinterConnectionSession()
+            val connection = FakeConnection().apply { response = "\"?\""; readError = failure }
+            val result = runCatching { session.enableTearOffTo("AA:01") { connection } }
+
+            assertTrue(result.exceptionOrNull() is IOException)
+            assertEquals(listOf(PrinterPrintMode.TEAR_OFF, PrinterPrintMode.QUERY), connection.writes)
+            assertEquals(1, connection.reads)
+            assertEquals(1, connection.closes)
+            assertNull(session.connectedAddress)
+        }
+    }
+
+    @Test fun aFailedModeWriteIsNotQueriedSavedOrReplayed() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection().apply { writeError = IOException("Partial write") }
+        var creations = 0
+        val result = runCatching { session.enableTearOffTo("AA:01") { creations++; connection } }
+
+        assertTrue(result.isFailure)
+        assertEquals(1, creations)
+        assertEquals(listOf(PrinterPrintMode.TEAR_OFF), connection.writes)
+        assertEquals(0, connection.reads)
+        assertNull(session.connectedAddress)
+    }
+
+    @Test fun aFailedSaveDoesNotReportSuccessOrRetryEvenAfterModeWasVerified() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection().apply {
+            response = "\"tear off\""
+            onWrite = { if (it.contains("^JUS")) throw IOException("Save send failed") }
+        }
+        val result = runCatching { session.enableTearOffTo("AA:01") { connection } }
+
+        assertTrue(result.isFailure)
+        assertEquals(3, connection.writes.size)
+        assertEquals(1, connection.reads)
+        assertNull(session.connectedAddress)
+    }
+
+    @Test fun shutdownWhileReadingTheModeCannotSaveOrConfirmThePrinter() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection().apply {
+            response = "\"tear off\""
+            onRead = { session.shutdown() }
+        }
+        val result = runCatching { session.enableTearOffTo("AA:01") { connection } }
+
+        assertTrue(result.isFailure)
+        assertEquals(listOf(PrinterPrintMode.TEAR_OFF, PrinterPrintMode.QUERY), connection.writes)
+        assertNull(session.connectedAddress)
+    }
+
     private class FakeConnection : PrinterConnectionSession.Connection {
         @Volatile override var isConnected = false
         var connects = 0
@@ -226,6 +315,8 @@ class PrinterConnectionSessionTest {
         var connectError: Exception? = null
         var writeError: Exception? = null
         var onConnect: (() -> Unit)? = null
+        var onWrite: ((String) -> Unit)? = null
+        var onRead: (() -> Unit)? = null
         var response = "\"1218\""
         var readError: Exception? = null
         var reads = 0
@@ -241,6 +332,7 @@ class PrinterConnectionSessionTest {
         override fun write(bytes: ByteArray) {
             check(isConnected)
             writes.add(bytes.toString(Charsets.UTF_8))
+            onWrite?.invoke(bytes.toString(Charsets.UTF_8))
             writeError?.let { throw it }
         }
 
@@ -252,6 +344,7 @@ class PrinterConnectionSessionTest {
         override fun readSgdValue(): String {
             reads++
             writesAtRead = writes.size
+            onRead?.invoke()
             readError?.let { throw it }
             return response
         }

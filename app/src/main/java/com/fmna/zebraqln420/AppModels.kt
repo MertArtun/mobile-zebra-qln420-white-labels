@@ -14,7 +14,7 @@ object MobileModules {
     val dashboard = MobileModule("dashboard", "Genel Bakış", "Depo özeti")
     val printer = MobileModule("printer", "Zebra Yazıcı", "Bluetooth bağlantısı ve etiket")
     val addPackage = MobileModule("san-antonio", "Paket Ekle", "San Antonio inbound paket girişi")
-    val autoFsPackage = MobileModule("auto-fs-package", "Add Package (Oto FS)", "Ollama FS verification and automatic label")
+    val autoFsPackage = MobileModule("auto-fs-package", "Paket Ekle", "Ollama FS verification and automatic label")
     val laredoInventory = MobileModule(
         "laredo",
         "Envanter",
@@ -24,7 +24,6 @@ object MobileModules {
         listOf("boxId", "orderId", "customerName", "cargoStatus", "carrierName")
     )
     val all = listOf(
-        addPackage,
         autoFsPackage,
         laredoInventory,
         printer

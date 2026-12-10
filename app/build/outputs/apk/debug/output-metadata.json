@@ -4,15 +4,15 @@
     "type": "APK",
     "kind": "Directory"
   },
-  "applicationId": "com.fmna.zebraqln420",
+  "applicationId": "com.fmna.zebraqln420.autofstest",
   "variantName": "debug",
   "elements": [
     {
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 14,
-      "versionName": "4.2",
+      "versionCode": 39,
+      "versionName": "4.27",
       "outputFile": "app-debug.apk"
     }
   ],

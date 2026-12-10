@@ -89,7 +89,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sessions: SessionStore
     private lateinit var printer: BluetoothPrinterManager
     private var session: UserSession? = null
-    private var currentModule = MobileModules.addPackage
+    private var currentModule = MobileModules.autoFsPackage
     private var currentPage = 0
     private var currentSearch = ""
     private lateinit var root: FrameLayout
@@ -107,7 +107,6 @@ class MainActivity : AppCompatActivity() {
     private var intakeResetButton: Button? = null
     private val autoFsIntake by lazy { ViewModelProvider(this)[AutoFsIntakeViewModel::class.java] }
     private var autoFsOrderField: EditText? = null
-    private var autoFsReadStatus: TextView? = null
     private var autoFsRetryButton: Button? = null
     private var syncingAutoFsOrder = false
     private var restoringIntake = false
@@ -199,7 +198,7 @@ class MainActivity : AppCompatActivity() {
                 photoDraftName = savedInstanceState?.getString("photo_draft")
             }
             restoringIntake = intakeStateToRestore != null
-            showWorkspace(if (intakeStateToRestore?.getBoolean("autoFs") == true) MobileModules.autoFsPackage else MobileModules.addPackage)
+            showWorkspace()
             intakeStateToRestore?.let(::restoreIntakeForm)
             intakeStateToRestore = null
             restoringIntake = false
@@ -364,7 +363,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(ScrollView(this).apply { addView(page) })
     }
 
-    private fun showWorkspace(initialModule: MobileModule = MobileModules.addPackage) {
+    private fun showWorkspace(initialModule: MobileModule = MobileModules.autoFsPackage) {
         root.removeAllViews()
         val shell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(BG) }
         val appBar = LinearLayout(this).apply {
@@ -516,7 +515,6 @@ class MainActivity : AppCompatActivity() {
         }
         if (isAutoFsModule() && module.id != currentModule.id) autoFsIntake.reset()
         autoFsOrderField = null
-        autoFsReadStatus = null
         autoFsRetryButton = null
         currentModule = module
         currentPage = 0
@@ -543,33 +541,37 @@ class MainActivity : AppCompatActivity() {
         content.addView(LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(17),dp(18),dp(17));background=rounded(Color.WHITE,Color.rgb(228,228,231),18)
             addView(TextView(this@MainActivity).apply{text=if(autoFs) "✦  READ AI" else tr("▣  PAKET EKLE");textSize=11f;setTextColor(Color.rgb(29,78,216));setTypeface(typeface,Typeface.BOLD)})
-            addView(TextView(this@MainActivity).apply{text=if(autoFs) tr("Add Package (Oto FS)") else tr("San Antonio Paket Girişi");textSize=22f;setTextColor(TEXT);setTypeface(typeface,Typeface.BOLD);setPadding(0,dp(8),0,dp(4))})
-            addView(TextView(this@MainActivity).apply{text=if(autoFs) words("Take the label photo; verified FS fills below while you enter measurements. Save opens the shipping label when eligible, otherwise the Box ID QR.", "Toma la foto de etiqueta; el FS verificado se completa mientras introduces las medidas. Al guardar se abre la etiqueta si corresponde, o el QR del Box ID.") else tr("Depoya ulaşan paketin ölçülerini, takip bilgisini ve fotoğraflarını kaydedin.");textSize=13f;setTextColor(MUTED)})
+            addView(TextView(this@MainActivity).apply{text=if(autoFs) tr("Paket Ekle") else tr("San Antonio Paket Girişi");textSize=22f;setTextColor(TEXT);setTypeface(typeface,Typeface.BOLD);setPadding(0,dp(8),0,dp(4))})
         },matchWrap().apply{bottomMargin=dp(12)})
 
-        var selectedDepot = ""
+        val intakePreferences = getSharedPreferences("fmna_preferences", MODE_PRIVATE)
+        var selectedDepot = intakePreferences.getString("intakeDepot", "")
+            ?.takeIf { it in setOf("A", "L", "R", "W") }.orEmpty()
         var savePackageButton: Button? = null
         val depot = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val depotButtons = mutableListOf<Button>()
         listOf("A" to "Apodaca", "L" to "Laredo", "R" to "Return", "W" to "Warehouse").forEach { (code, name) ->
             val button = secondaryButton("$code\n$name") {
                 selectedDepot = code
+                if (!restoringDepotSelection) intakePreferences.edit().putString("intakeDepot", code).apply()
                 savePackageButton?.visibility = if (code == "W") View.GONE else View.VISIBLE
                 depotButtons.forEach { it.isSelected = it.tag == code; it.background = rounded(Color.rgb(248,250,252), Color.rgb(226,232,240), 12) }
                 depotButtons.first { it.tag == code }.background = rounded(BRAND_50, BRAND_500, 12)
                 if (code == "W" && !restoringDepotSelection) showWarehouseIntakeDialog()
-            }.apply { tag = code; textSize = 11f; setPadding(dp(2), 0, dp(2), 0) }
+            }.apply {
+                tag = code; textSize = 11f; setPadding(dp(2), 0, dp(2), 0)
+                isSelected = code == selectedDepot
+                if (isSelected) background = rounded(BRAND_50, BRAND_500, 12)
+            }
             depotButtons.add(button)
             depot.addView(button, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginEnd = dp(4) })
         }
         val labelPhoto=photoButton(tr("Etiket Fotoğrafı *"),"labelPhoto")
         val packagePhoto=photoButton(tr("Paket Fotoğrafı *"),"packagePhoto")
-        val damagePhoto=photoButton(tr("Hasar Fotoğrafı (opsiyonel)"),"damagePhoto")
-        content.addView(formCard(tr("FOTOĞRAFLAR VE DEPO"),tr("Zorunlu fotoğrafları yükleyip paketin gideceği depoyu seçin.")).apply {
-            addView(label(tr("Depo *")));addView(depot,matchWrap(dp(64)));addView(space(12));addView(labelPhoto,matchWrap());addView(space(8));addView(packagePhoto,matchWrap());addView(space(8));addView(damagePhoto,matchWrap())
+        content.addView(formCard(tr("FOTOĞRAFLAR VE DEPO")).apply {
+            addView(label(tr("Depo *")));addView(depot,matchWrap(dp(64)));addView(space(12));addView(labelPhoto,matchWrap());addView(space(8));addView(packagePhoto,matchWrap())
         },matchWrap().apply{bottomMargin=dp(12)})
 
-        val tracking=field(tr("1Z12345... (opsiyonel)"),InputType.TYPE_CLASS_TEXT)
         val orderId=field(tr("FS000000 (opsiyonel)"),InputType.TYPE_CLASS_TEXT).apply { filters=arrayOf(android.text.InputFilter.LengthFilter(if(autoFs) 10 else 8)) }
         if (autoFs) {
             autoFsOrderField = orderId
@@ -581,24 +583,22 @@ class MainActivity : AppCompatActivity() {
                 }
                 override fun afterTextChanged(s: Editable?) = Unit
             })
-            autoFsReadStatus = TextView(this).apply { textSize = 13f; setTextColor(MUTED); setPadding(0,dp(8),0,dp(8)) }
             autoFsRetryButton = secondaryButton(words("Read photo again", "Volver a leer la foto")) {
                 session?.token?.let(autoFsIntake::retryPhoto)
             }
-            content.addView(formCard("✦  read AI", words("FS and customer name are checked in the system. SYN is not used.", "Se verifican FS y nombre del cliente en el sistema. No se usa SYN.")).apply {
+            content.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(16), dp(15), dp(16), dp(16))
                 background = rounded(Color.rgb(238,242,255), Color.rgb(199,210,254), 16)
-                addView(autoFsReadStatus); addView(autoFsRetryButton, matchWrap(dp(46)))
+                addView(autoFsRetryButton, matchWrap(dp(46)))
             }, matchWrap().apply { bottomMargin = dp(12) })
         }
-        content.addView(formCard(tr("PAKET DETAYLARI"),tr("Inbound takip numarası ve müşteri FS kodu.")).apply {
-            addView(label(tr("Inbound Tracking")));addView(tracking,matchWrap(dp(52)));addView(label(tr("FS Kodu")));addView(orderId,matchWrap(dp(52)))
+        content.addView(formCard(tr("PAKET DETAYLARI")).apply {
+            addView(label(tr("FS Kodu")));addView(orderId,matchWrap(dp(52)))
         },matchWrap().apply{bottomMargin=dp(12)})
 
         val units=Spinner(this).apply { adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,listOf(tr("Metrik — cm / kg"),tr("Imperial — in / lb"))) }
         val length=numberField(tr("Uzunluk *"));val width=numberField(tr("Genişlik *"));val height=numberField(tr("Yükseklik *"));val weight=numberField(tr("Ağırlık *"))
-        val desiValue=TextView(this).apply{text="0.00 DESI";textSize=22f;setTextColor(BRAND_600);setTypeface(typeface,Typeface.BOLD);setPadding(0,dp(12),0,0)}
-        val metricsWatcher=object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){val l=length.text.toString().toDoubleOrNull()?:0.0;val w=width.text.toString().toDoubleOrNull()?:0.0;val h=height.text.toString().toDoubleOrNull()?:0.0;val divisor=if(units.selectedItemPosition==0)5000.0 else 139.0;desiValue.text=String.format(java.util.Locale.US,"%.2f DESI",if(l*w*h>0)l*w*h/divisor else 0.0)};override fun afterTextChanged(s:Editable?) {}}
-        listOf(length,width,height).forEach{it.addTextChangedListener(metricsWatcher)}
         var previousUnit = (intakeStateToRestore?.getInt("unit")
             ?: getSharedPreferences("fmna_preferences", MODE_PRIVATE).getInt("unitIndex", 0)).coerceIn(0, 1)
         units.setSelection(previousUnit)
@@ -618,12 +618,11 @@ class MainActivity : AppCompatActivity() {
                 }
                 listOf(length, width, height).forEachIndexed { index, input -> input.hint = listOf(tr("Uzunluk"), tr("Genişlik"), tr("Yükseklik"))[index] + if (position == 0) " (cm)" else " (in)" }
                 weight.hint = if (position == 0) tr("Ağırlık (kg)") else tr("Ağırlık (lb)")
-                metricsWatcher.onTextChanged(null, 0, 0, 0)
             }
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
         }
-        content.addView(formCard(tr("ÖLÇÜLER VE AĞIRLIK"),tr("Paketi ölçüp değerleri seçilen birime göre girin.")).apply {
-            addView(label(tr("Birim Sistemi")));addView(units,matchWrap(dp(52)));addView(label(tr("Uzunluk")));addView(length,matchWrap(dp(52)));addView(label(tr("Genişlik")));addView(width,matchWrap(dp(52)));addView(label(tr("Yükseklik")));addView(height,matchWrap(dp(52)));addView(label(tr("Ağırlık")));addView(weight,matchWrap(dp(52)));addView(label(tr("Hacimsel Ağırlık")));addView(desiValue)
+        content.addView(formCard(tr("ÖLÇÜLER VE AĞIRLIK")).apply {
+            addView(label(tr("Birim Sistemi")));addView(units,matchWrap(dp(52)));addView(label(tr("Uzunluk")));addView(length,matchWrap(dp(52)));addView(label(tr("Genişlik")));addView(width,matchWrap(dp(52)));addView(label(tr("Yükseklik")));addView(height,matchWrap(dp(52)));addView(label(tr("Ağırlık")));addView(weight,matchWrap(dp(52)))
         },matchWrap().apply{bottomMargin=dp(12)})
 
         val notes=EditText(this).apply{hint=tr("Paketle ilgili ek notlar…");minLines=3;gravity=Gravity.TOP;setPadding(dp(14),dp(12),dp(14),dp(12));background=rounded(Color.rgb(250,250,250),Color.rgb(212,212,216),12);setTextColor(TEXT);setHintTextColor(MUTED)}
@@ -644,6 +643,7 @@ class MainActivity : AppCompatActivity() {
         intakeResetButton = reset
         updateIntakeSaveState()
         savePackageButton = submit
+        submit.visibility = if (selectedDepot == "W") View.GONE else View.VISIBLE
         actions.addView(reset,LinearLayout.LayoutParams(0,dp(54),1f).apply{marginEnd=dp(5)});actions.addView(submit,LinearLayout.LayoutParams(0,dp(54),1f).apply{marginStart=dp(5)})
         content.addView(actions)
         submit.setOnClickListener {
@@ -663,7 +663,7 @@ class MainActivity : AppCompatActivity() {
             if(validation!=null){toast(validation);status(validation);return@setOnClickListener}
             val metric=units.selectedItemPosition==0
             val body=JSONObject().apply {
-                if(fs.isNotBlank())put("orderId",fs);put("sideA",numeric[0]);put("sideB",numeric[1]);put("sideC",numeric[2]);put("weight",numeric[3]);put("image1","");put("image2",intakePhotos["labelPhoto"]);put("image3",intakePhotos["packagePhoto"]);put("image4",intakePhotos["damagePhoto"]?:"");put("inboundTracking",tracking.text.toString().trim());put("notes",notes.text.toString().trim());put("warehouseType",depotCode);put("dimensionsType",if(metric)"Kg" else "In")
+                if(fs.isNotBlank())put("orderId",fs);put("sideA",numeric[0]);put("sideB",numeric[1]);put("sideC",numeric[2]);put("weight",numeric[3]);put("image1","");put("image2",intakePhotos["labelPhoto"]);put("image3",intakePhotos["packagePhoto"]);put("image4","");put("inboundTracking","");put("notes",notes.text.toString().trim());put("warehouseType",depotCode);put("dimensionsType",if(metric)"Kg" else "In")
             }
             if (autoFs) {
                 session?.token?.let {
@@ -671,11 +671,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 return@setOnClickListener
             }
-            val trackingValue = tracking.text.toString().trim()
             val desi = (numeric[0]!! * numeric[1]!! * numeric[2]!!) / if (metric) 5000.0 else 139.0
             val token = session?.token ?: return@setOnClickListener
             status(tr("Paket kaydediliyor…"))
-            laredoSubmission.submit(LaredoIntakeViewModel.Request(body, desi, trackingValue, token))
+            laredoSubmission.submit(LaredoIntakeViewModel.Request(body, desi, "", token))
         }
         if (autoFs) onAutoFsStateChanged(autoFsIntake.state.value ?: AutoFsIntakeState())
     }
@@ -729,30 +728,6 @@ class MainActivity : AppCompatActivity() {
         }
         formViews(content).forEach { if (it is EditText || it is Button || it is Spinner) it.isEnabled = !state.busy }
         updateIntakeSaveState()
-        val result = state.photoResult
-        val verified = result?.verification?.verified == true && state.blockedReason != "unsupported_format"
-        val code = result?.fsCodes?.joinToString(", ").orEmpty()
-        autoFsReadStatus?.text = when (state.photoPhase) {
-            "preparing", "queued" -> words("Photo queued for reading. You can enter measurements.", "Foto en espera. Puedes introducir las medidas.")
-            "processing" -> words("Reading FS and checking the customer name…", "Leyendo FS y verificando el nombre del cliente…")
-            "error" -> words("FS could not be read reliably. Try again or enter it manually.", "No se pudo leer FS con confianza. Reintenta o introdúcelo manualmente.") + "\n" + autoFsReason(state.photoError)
-            "ready" -> when {
-                verified && state.applied -> words("Verified and filled: $code", "Verificado y completado: $code")
-                verified -> words("Verified: $code. Your manual FS entry was preserved.", "Verificado: $code. Se conservó el FS introducido manualmente.")
-                else -> words("FS was not verified. Check the label or enter it manually.", "FS no verificado. Comprueba la etiqueta o introdúcelo manualmente.") +
-                    (if (code.isNotBlank()) "\n${words("Read", "Leído")}: $code" else "") +
-                    "\n" + autoFsReason(state.blockedReason ?: result?.verification?.reason ?: result?.status)
-            }
-            else -> words("Take or select the label photo to start reading FS.", "Toma o selecciona la foto de etiqueta para leer FS.")
-        }
-        result?.verification?.let { verification ->
-            val names = listOfNotNull(
-                verification.observedCustomerName?.takeIf { it.isNotBlank() }?.let { words("Label name: $it", "Nombre en etiqueta: $it") },
-                verification.customerName?.takeIf { it.isNotBlank() }?.let { words("System name: $it", "Nombre en sistema: $it") }
-            )
-            if (names.isNotEmpty()) autoFsReadStatus?.append("\n" + names.joinToString("\n"))
-        }
-        autoFsReadStatus?.setTextColor(if (verified) Color.rgb(4,120,87) else MUTED)
         autoFsRetryButton?.isEnabled = !state.busy && !intakePhotos["labelPhoto"].isNullOrBlank() && state.photoPhase !in setOf("preparing", "queued", "processing")
         when (state.savePhase) {
             "saving" -> status(words("Saving package…", "Guardando paquete…"))
@@ -813,25 +788,6 @@ class MainActivity : AppCompatActivity() {
         autoFsIntake.consumeSaveResult()
         autoFsIntake.reset()
         showInboundPackageForm(autoFs = true)
-    }
-
-    private fun autoFsReason(reason: String?): String = when (reason) {
-        "unsupported_format" -> words("The read FS has an unsupported length. Check it manually.", "El FS leído tiene una longitud no admitida. Compruébalo manualmente.")
-        "auth_required" -> words("Sign in again to read the photo.", "Inicia sesión de nuevo para leer la foto.")
-        "worker_unavailable" -> words("The reader is offline. Try again shortly.", "El lector está desconectado. Inténtalo en unos momentos.")
-        "queue_full" -> words("The reader is busy. Try again shortly.", "El lector está ocupado. Inténtalo en unos momentos.")
-        "timeout", "job_expired" -> words("The reading timed out. Please try again.", "La lectura agotó el tiempo. Inténtalo de nuevo.")
-        "verification_unavailable" -> words("System verification could not be completed.", "No se pudo completar la verificación del sistema.")
-        "invalid_file" -> words("The photo could not be used. Take it again.", "No se pudo usar la foto. Tómala de nuevo.")
-        "read_error" -> words("The reading service could not complete the request.", "El servicio de lectura no pudo completar la solicitud.")
-        "customer_not_found" -> words("The order customer could not be found.", "No se pudo encontrar el cliente del pedido.")
-        "customer_name_missing", "label_name_missing", "customer_name_not_read" -> words("The customer name could not be read.", "No se pudo leer el nombre del cliente.")
-        "customer_name_mismatch", "name_mismatch" -> words("The customer name does not match the order.", "El nombre del cliente no coincide con el pedido.")
-        "order_not_found", "not_found" -> words("The FS was not found in the system.", "No se encontró el FS en el sistema.")
-        "multiple", "multiple_fs", "ambiguous" -> words("More than one FS was detected; check the label.", "Se detectó más de un FS; comprueba la etiqueta.")
-        "blurry", "blurred", "too_blurry" -> words("The photo is blurry; take a clearer photo.", "La foto está borrosa; toma una foto más clara.")
-        "not_detected", "unreadable" -> words("FS could not be detected reliably in this photo.", "No se pudo detectar FS con confianza en esta foto.")
-        else -> ""
     }
 
     private fun showWarehouseIntakeDialog(saved: Bundle? = null) {
@@ -1070,7 +1026,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun formCard(title:String,subtitle:String)=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(15),dp(16),dp(16));background=rounded(Color.WHITE,Color.rgb(228,228,231),16);addView(TextView(this@MainActivity).apply{text=title;textSize=11f;letterSpacing=.1f;setTextColor(MUTED);setTypeface(typeface,Typeface.BOLD)});addView(TextView(this@MainActivity).apply{text=subtitle;textSize=12f;setTextColor(MUTED);setPadding(0,dp(3),0,dp(10))})}
+    private fun formCard(title:String,subtitle:String="")=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(15),dp(16),dp(16));background=rounded(Color.WHITE,Color.rgb(228,228,231),16);addView(TextView(this@MainActivity).apply{text=title;textSize=11f;letterSpacing=.1f;setTextColor(MUTED);setTypeface(typeface,Typeface.BOLD)});if(subtitle.isNotBlank())addView(TextView(this@MainActivity).apply{text=subtitle;textSize=12f;setTextColor(MUTED);setPadding(0,dp(3),0,dp(10))})}
     private fun numberField(hintValue:String)=field(hintValue,InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
     private fun photoButton(title: String, target: String): LinearLayout {
         val preview = ImageView(this).apply { visibility = View.GONE; scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = title }
@@ -1174,13 +1130,17 @@ class MainActivity : AppCompatActivity() {
         restoringIntake = true
         try {
         val views = formViews(content)
-        views.filterIsInstance<EditText>().zip(saved.getStringArrayList("fields").orEmpty()).forEach { (input, text) -> input.setText(text) }
+        val savedFields = saved.getStringArrayList("fields").orEmpty()
+        // Older drafts start with the now-removed inbound tracking field.
+        val fields = if (saved.getInt("fieldsVersion", 1) < 2) savedFields.drop(1) else savedFields
+        views.filterIsInstance<EditText>().zip(fields).forEach { (input, text) -> input.setText(text) }
         restoringDepotSelection = true
         try {
             saved.getString("depot")?.let { depot -> views.firstOrNull { it.tag == depot }?.performClick() }
         } finally { restoringDepotSelection = false }
         saved.getBundle("warehouse_form")?.let(::showWarehouseIntakeDialog)
-        photoStorage.loadPhotos(photoDraftName).forEach { (target, data) -> runCatching { showIntakePhoto(target, data) } }
+        photoStorage.loadPhotos(photoDraftName).filterKeys { it != "damagePhoto" }
+            .forEach { (target, data) -> runCatching { showIntakePhoto(target, data) } }
         } finally { restoringIntake = false }
         if (isAutoFsModule()) {
             if (autoFsIntake.state.value?.orderId.isNullOrEmpty() && !autoFsOrderField?.text.isNullOrEmpty())
@@ -1194,6 +1154,7 @@ class MainActivity : AppCompatActivity() {
             val views = formViews(content)
             val form = Bundle().apply {
                 putBoolean("autoFs", isAutoFsModule())
+                putInt("fieldsVersion", 2)
                 putStringArrayList("fields", ArrayList(views.filterIsInstance<EditText>().map { it.text.toString() }))
                 putInt("unit", views.filterIsInstance<Spinner>().firstOrNull()?.selectedItemPosition ?: 0)
                 putString("depot", views.firstOrNull { it.isSelected && it.tag in listOf("A", "L", "R", "W") }?.tag as? String)

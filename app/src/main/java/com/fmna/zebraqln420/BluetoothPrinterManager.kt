@@ -107,6 +107,20 @@ class BluetoothPrinterManager(context: Context) {
         }
     }
 
+    internal fun enableTearOff(printer: PrinterDevice, callback: (Result<Unit>) -> Unit) {
+        try {
+            executor.execute {
+                val result = runCatching {
+                    session.enableTearOffTo(printer.address) { createConnection(printer) }
+                    preferences.edit().putString("last_address", printer.address).apply()
+                }
+                main.post { callback(result) }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            main.post { callback(Result.failure(IllegalStateException("Yazıcı bağlantısı kapatıldı.", error))) }
+        }
+    }
+
     internal fun calibrateGapLabels(printer: PrinterDevice, callback: (Result<Unit>) -> Unit) {
         val settings = settingsFor(printer.address).copy(media = MediaTracking.GAP)
         val attempt = profiles.begin(printer.address, settings)

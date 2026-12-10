@@ -2,7 +2,6 @@ package com.fmna.zebraqln420
 
 object UiText {
     private val messages = mapOf(
-        "Add Package (Oto FS)" to arrayOf("Add Package (Oto FS)", "Agregar paquete (Oto FS)"),
         "Bluetooth izni olmadan yazıcıya bağlanılamaz." to arrayOf("Bluetooth permission is required to connect.", "Se requiere permiso de Bluetooth para conectar."),
         "Paket kaydedildi ancak API cevabında Box ID bulunamadı." to arrayOf("Package saved, but no Box ID was returned.", "Paquete guardado, pero no se recibió un Box ID."),
         "Önce Android Bluetooth ayarlarından Zebra yazıcıyı eşleştirin." to arrayOf("Pair the Zebra printer in Android Bluetooth settings first.", "Primero vincula la impresora Zebra en los ajustes de Bluetooth."),

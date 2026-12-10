@@ -177,9 +177,9 @@ document.getElementById(id).style.display = 'none';
 <div class="mdl-layout mdl-js-layout mdl-layout--fixed-header">
   <header class="mdl-layout__header">
     <div class="mdl-layout__header-row">
-      <span class="mdl-layout-title">Lint Report: 40 warnings</span>
+      <span class="mdl-layout-title">Lint Report: 44 warnings</span>
       <div class="mdl-layout-spacer"></div>
-      <nav class="mdl-navigation mdl-layout--large-screen-only">Check performed at Sat Nov 21 18:36:33 TRT 2026 by AGP (8.4.2)</nav>
+      <nav class="mdl-navigation mdl-layout--large-screen-only">Check performed at Wed Dec 09 11:46:58 TRT 2026 by AGP (8.4.2)</nav>
     </div>
   </header>
   <div class="mdl-layout__drawer">
@@ -189,7 +189,8 @@ document.getElementById(id).style.display = 'none';
       <a class="mdl-navigation__link" href="#ExifInterface"><i class="material-icons warning-icon">warning</i>Using <code>android.media.ExifInterface</code> (1)</a>
       <a class="mdl-navigation__link" href="#RequiresFeature"><i class="material-icons warning-icon">warning</i>Requires Feature (4)</a>
       <a class="mdl-navigation__link" href="#UnusedAttribute"><i class="material-icons warning-icon">warning</i>Attribute unused on older versions (1)</a>
-      <a class="mdl-navigation__link" href="#SetTextI18n"><i class="material-icons warning-icon">warning</i>TextView Internationalization (34)</a>
+      <a class="mdl-navigation__link" href="#GradleDependency"><i class="material-icons warning-icon">warning</i>Obsolete Gradle Dependency (5)</a>
+      <a class="mdl-navigation__link" href="#SetTextI18n"><i class="material-icons warning-icon">warning</i>TextView Internationalization (33)</a>
     </nav>
   </div>
   <main class="mdl-layout__content">
@@ -213,10 +214,13 @@ document.getElementById(id).style.display = 'none';
 <tr>
 <td class="countColumn">1</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
 <a href="#UnusedAttribute">UnusedAttribute</a>: Attribute unused on older versions</td></tr>
+<tr>
+<td class="countColumn">5</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
+<a href="#GradleDependency">GradleDependency</a>: Obsolete Gradle Dependency</td></tr>
 <tr><td class="countColumn"></td><td class="categoryColumn"><a href="#Internationalization">Internationalization</a>
 </td></tr>
 <tr>
-<td class="countColumn">34</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
+<td class="countColumn">33</td><td class="issueColumn"><i class="material-icons warning-icon">warning</i>
 <a href="#SetTextI18n">SetTextI18n</a>: TextView Internationalization</td></tr>
 <tr><td></td><td class="categoryColumn"><a href="#ExtraIssues">Included Additional Checks (30)</a>
 </td></tr>
@@ -399,6 +403,92 @@ To suppress this error, use the issue id "UnusedAttribute" as explained in the <
 Explain</button><button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="UnusedAttributeCardLink" onclick="hideid('UnusedAttributeCard');">
 Dismiss</button>            </div>
             </div>
+          </section><a name="GradleDependency"></a>
+<section class="section--center mdl-grid mdl-grid--no-spacing mdl-shadow--2dp" id="GradleDependencyCard" style="display: block;">
+            <div class="mdl-card mdl-cell mdl-cell--12-col">
+  <div class="mdl-card__title">
+    <h2 class="mdl-card__title-text">Obsolete Gradle Dependency</h2>
+  </div>
+              <div class="mdl-card__supporting-text">
+<div class="issue">
+<div class="warningslist">
+<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:65</span>: <span class="message">A newer version of androidx.webkit:webkit than 1.11.0 is available: 1.18.0</span><br /><pre class="errorlines">
+<span class="lineno"> 62 </span>
+<span class="lineno"> 63 </span>dependencies {
+<span class="lineno"> 64 </span>    testImplementation("junit:junit:4.13.2")
+<span class="caretline"><span class="lineno"> 65 </span>    implementation("<span class="warning">androidx.webkit:webkit:1.11.0</span>")&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 66 </span>    implementation("androidx.core:core-ktx:1.13.1")
+<span class="lineno"> 67 </span>    implementation("androidx.appcompat:appcompat:1.7.0")
+<span class="lineno"> 68 </span>    implementation("androidx.activity:activity-ktx:1.9.2")
+</pre>
+
+<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:66</span>: <span class="message">A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.19.1</span><br /><pre class="errorlines">
+<span class="lineno"> 63 </span>dependencies {
+<span class="lineno"> 64 </span>    testImplementation("junit:junit:4.13.2")
+<span class="lineno"> 65 </span>    implementation("androidx.webkit:webkit:1.11.0")
+<span class="caretline"><span class="lineno"> 66 </span>    implementation("<span class="warning">androidx.core:core-ktx:1.13.1</span>")&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 67 </span>    implementation("androidx.appcompat:appcompat:1.7.0")
+<span class="lineno"> 68 </span>    implementation("androidx.activity:activity-ktx:1.9.2")
+<span class="lineno"> 69 </span>    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+</pre>
+
+<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:67</span>: <span class="message">A newer version of androidx.appcompat:appcompat than 1.7.0 is available: 1.8.0</span><br /><pre class="errorlines">
+<span class="lineno"> 64 </span>    testImplementation("junit:junit:4.13.2")
+<span class="lineno"> 65 </span>    implementation("androidx.webkit:webkit:1.11.0")
+<span class="lineno"> 66 </span>    implementation("androidx.core:core-ktx:1.13.1")
+<span class="caretline"><span class="lineno"> 67 </span>    implementation("<span class="warning">androidx.appcompat:appcompat:1.7.0</span>")&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 68 </span>    implementation("androidx.activity:activity-ktx:1.9.2")
+<span class="lineno"> 69 </span>    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+<span class="lineno"> 70 </span>    implementation("com.google.zxing:core:3.5.3")
+</pre>
+
+<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:68</span>: <span class="message">A newer version of androidx.activity:activity-ktx than 1.9.2 is available: 1.13.0</span><br /><pre class="errorlines">
+<span class="lineno"> 65 </span>    implementation("androidx.webkit:webkit:1.11.0")
+<span class="lineno"> 66 </span>    implementation("androidx.core:core-ktx:1.13.1")
+<span class="lineno"> 67 </span>    implementation("androidx.appcompat:appcompat:1.7.0")
+<span class="caretline"><span class="lineno"> 68 </span>    implementation("<span class="warning">androidx.activity:activity-ktx:1.9.2</span>")&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 69 </span>    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+<span class="lineno"> 70 </span>    implementation("com.google.zxing:core:3.5.3")
+<span class="lineno"> 71 </span>    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+</pre>
+
+<span class="location"><a href="../../build.gradle.kts">../../build.gradle.kts</a>:69</span>: <span class="message">A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.4 is available: 2.11.0</span><br /><pre class="errorlines">
+<span class="lineno"> 66 </span>    implementation("androidx.core:core-ktx:1.13.1")
+<span class="lineno"> 67 </span>    implementation("androidx.appcompat:appcompat:1.7.0")
+<span class="lineno"> 68 </span>    implementation("androidx.activity:activity-ktx:1.9.2")
+<span class="caretline"><span class="lineno"> 69 </span>    implementation("<span class="warning">androidx.lifecycle:lifecycle-runtime-ktx:2.8.4</span>")&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 70 </span>    implementation("com.google.zxing:core:3.5.3")
+<span class="lineno"> 71 </span>    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+<span class="lineno"> 72 </span>}
+</pre>
+
+</div>
+<div class="metadata"><div class="explanation" id="explanationGradleDependency" style="display: none;">
+This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find.<br/>Note: This issue has an associated quickfix operation in Android Studio and IntelliJ IDEA.<br>
+To suppress this error, use the issue id "GradleDependency" as explained in the <a href="#SuppressInfo">Suppressing Warnings and Errors</a> section.<br/>
+<br/></div>
+</div>
+</div>
+<div class="chips">
+<span class="mdl-chip">
+    <span class="mdl-chip__text">GradleDependency</span>
+</span>
+<span class="mdl-chip">
+    <span class="mdl-chip__text">Correctness</span>
+</span>
+<span class="mdl-chip">
+    <span class="mdl-chip__text">Warning</span>
+</span>
+<span class="mdl-chip">
+    <span class="mdl-chip__text">Priority 4/10</span>
+</span>
+</div>
+              </div>
+              <div class="mdl-card__actions mdl-card--border">
+<button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="explanationGradleDependencyLink" onclick="reveal('explanationGradleDependency');">
+Explain</button><button class="mdl-button mdl-js-button mdl-js-ripple-effect" id="GradleDependencyCardLink" onclick="hideid('GradleDependencyCard');">
+Dismiss</button>            </div>
+            </div>
           </section>
 <a name="Internationalization"></a>
 <a name="SetTextI18n"></a>
@@ -419,333 +509,323 @@ Dismiss</button>            </div>
 <span class="lineno"> 313 </span>  }
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:207</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno">  204 </span>  brandRow.addView(LinearLayout(<span class="keyword">this</span>).apply {
-<span class="lineno">  205 </span>      orientation = LinearLayout.VERTICAL
-<span class="lineno">  206 </span>      setPadding(dp(<span class="number">16</span>), <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>)
-<span class="caretline"><span class="lineno">  207 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text = <span class="string">"</span><span class="warning"><span class="string">FMNA</span></span><span class="string">"</span>; textSize = <span class="number">34f</span>; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })</span>
-<span class="lineno">  208 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text = <span class="string">"ENTERPRISE PORTAL"</span>; textSize = <span class="number">10f</span>; letterSpacing = .<span class="number">18f</span>; setTextColor(BRAND_200) })
-<span class="lineno">  209 </span>  })
-<span class="lineno">  210 </span>  page.addView(brandRow, matchWrap(dp(<span class="number">76</span>)))
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:241</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno">  238 </span>  brandRow.addView(LinearLayout(<span class="keyword">this</span>).apply {
+<span class="lineno">  239 </span>      orientation = LinearLayout.VERTICAL
+<span class="lineno">  240 </span>      setPadding(dp(<span class="number">16</span>), <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>)
+<span class="caretline"><span class="lineno">  241 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text = <span class="string">"</span><span class="warning"><span class="string">FMNA</span></span><span class="string">"</span>; textSize = <span class="number">34f</span>; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })</span>
+<span class="lineno">  242 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text = <span class="string">"ENTERPRISE PORTAL"</span>; textSize = <span class="number">10f</span>; letterSpacing = .<span class="number">18f</span>; setTextColor(BRAND_200) })
+<span class="lineno">  243 </span>  })
+<span class="lineno">  244 </span>  page.addView(brandRow, matchWrap(dp(<span class="number">76</span>)))
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:208</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno">  205 </span>      orientation = LinearLayout.VERTICAL
-<span class="lineno">  206 </span>      setPadding(dp(<span class="number">16</span>), <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>)
-<span class="lineno">  207 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text = <span class="string">"FMNA"</span>; textSize = <span class="number">34f</span>; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
-<span class="caretline"><span class="lineno">  208 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text = <span class="string">"</span><span class="warning"><span class="string">ENTERPRISE PORTAL</span></span><span class="string">"</span>; textSize = <span class="number">10f</span>; letterSpacing = .<span class="number">18f</span>; setTextColor(BRAND_200) })</span>
-<span class="lineno">  209 </span>  })
-<span class="lineno">  210 </span>  page.addView(brandRow, matchWrap(dp(<span class="number">76</span>)))
-<span class="lineno">  211 </span>  page.addView(TextView(<span class="keyword">this</span>).apply {
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:242</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno">  239 </span>      orientation = LinearLayout.VERTICAL
+<span class="lineno">  240 </span>      setPadding(dp(<span class="number">16</span>), <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>)
+<span class="lineno">  241 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text = <span class="string">"FMNA"</span>; textSize = <span class="number">34f</span>; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
+<span class="caretline"><span class="lineno">  242 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text = <span class="string">"</span><span class="warning"><span class="string">ENTERPRISE PORTAL</span></span><span class="string">"</span>; textSize = <span class="number">10f</span>; letterSpacing = .<span class="number">18f</span>; setTextColor(BRAND_200) })</span>
+<span class="lineno">  243 </span>  })
+<span class="lineno">  244 </span>  page.addView(brandRow, matchWrap(dp(<span class="number">76</span>)))
+<span class="lineno">  245 </span>  page.addView(TextView(<span class="keyword">this</span>).apply {
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:321</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno">  318 </span>        loginCard.addView(space(<span class="number">8</span>))
-<span class="lineno">  319 </span>        loginCard.addView(login, matchWrap(dp(<span class="number">54</span>)))
-<span class="lineno">  320 </span>        loginCard.addView(TextView(<span class="keyword">this</span>).apply {
-<span class="caretline"><span class="lineno">  321 </span>            text = <span class="string">"</span><span class="warning"><span class="string">© 2026 FMNA. All rights reserved.</span></span><span class="string">"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  322 </span>            textSize = <span class="number">11f</span>
-<span class="lineno">  323 </span>            setTextColor(Color.rgb(<span class="number">161</span>,<span class="number">161</span>,<span class="number">170</span>))
-<span class="lineno">  324 </span>            gravity = Gravity.CENTER
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:355</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno">  352 </span>        loginCard.addView(space(<span class="number">8</span>))
+<span class="lineno">  353 </span>        loginCard.addView(login, matchWrap(dp(<span class="number">54</span>)))
+<span class="lineno">  354 </span>        loginCard.addView(TextView(<span class="keyword">this</span>).apply {
+<span class="caretline"><span class="lineno">  355 </span>            text = <span class="string">"</span><span class="warning"><span class="string">© 2026 FMNA. All rights reserved.</span></span><span class="string">"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  356 </span>            textSize = <span class="number">11f</span>
+<span class="lineno">  357 </span>            setTextColor(Color.rgb(<span class="number">161</span>,<span class="number">161</span>,<span class="number">170</span>))
+<span class="lineno">  358 </span>            gravity = Gravity.CENTER
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:347</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno">  344 </span>            setOnClickListener { showNavigationDrawer() }
-<span class="lineno">  345 </span>        }
-<span class="lineno">  346 </span>        titleView = TextView(<span class="keyword">this</span>).apply {
-<span class="caretline"><span class="lineno">  347 </span>            text = <span class="string">"</span><span class="warning"><span class="string">FMNA+ Warehouse</span></span><span class="string">"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  348 </span>            textSize = <span class="number">18f</span>
-<span class="lineno">  349 </span>            setTextColor(TEXT)
-<span class="lineno">  350 </span>            setTypeface(typeface, Typeface.BOLD)
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:381</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno">  378 </span>            setOnClickListener { showNavigationDrawer() }
+<span class="lineno">  379 </span>        }
+<span class="lineno">  380 </span>        titleView = TextView(<span class="keyword">this</span>).apply {
+<span class="caretline"><span class="lineno">  381 </span>            text = <span class="string">"</span><span class="warning"><span class="string">FMNA+ Warehouse</span></span><span class="string">"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  382 </span>            textSize = <span class="number">18f</span>
+<span class="lineno">  383 </span>            setTextColor(TEXT)
+<span class="lineno">  384 </span>            setTypeface(typeface, Typeface.BOLD)
 </pre>
 
-<button class="mdl-button mdl-js-button mdl-button--primary" id="SetTextI18nDivLink" onclick="reveal('SetTextI18nDiv');" />+ 29 More Occurrences...</button>
+<button class="mdl-button mdl-js-button mdl-button--primary" id="SetTextI18nDivLink" onclick="reveal('SetTextI18nDiv');" />+ 28 More Occurrences...</button>
 <div id="SetTextI18nDiv" style="display: none">
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:387</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno">  384 </span>  logo.addView(brandLogo(), LinearLayout.LayoutParams(dp(<span class="number">68</span>), dp(<span class="number">52</span>)))
-<span class="lineno">  385 </span>  logo.addView(LinearLayout(<span class="keyword">this</span>).apply {
-<span class="lineno">  386 </span>      orientation = LinearLayout.VERTICAL; setPadding(dp(<span class="number">12</span>),<span class="number">0</span>,<span class="number">0</span>,<span class="number">0</span>)
-<span class="caretline"><span class="lineno">  387 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text=<span class="string">"</span><span class="warning"><span class="string">FMNA</span></span><span class="string">"</span>; textSize=<span class="number">21f</span>; setTextColor(TEXT); setTypeface(typeface,Typeface.BOLD) })</span>
-<span class="lineno">  388 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text=<span class="string">"ENTERPRISE"</span>; textSize=<span class="number">9f</span>; letterSpacing=.<span class="number">15f</span>; setTextColor(MUTED) })
-<span class="lineno">  389 </span>  }, LinearLayout.LayoutParams(<span class="number">0</span>, dp(<span class="number">54</span>), <span class="number">1f</span>))
-<span class="lineno">  390 </span>  logo.addView(Button(<span class="keyword">this</span>).apply { text=<span class="string">"×"</span>; textSize=<span class="number">24f</span>; background=rounded(Color.TRANSPARENT); setOnClickListener { dialog.dismiss() } }, LinearLayout.LayoutParams(dp(<span class="number">46</span>),dp(<span class="number">46</span>)))
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:421</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno">  418 </span>  logo.addView(brandLogo(), LinearLayout.LayoutParams(dp(<span class="number">68</span>), dp(<span class="number">52</span>)))
+<span class="lineno">  419 </span>  logo.addView(LinearLayout(<span class="keyword">this</span>).apply {
+<span class="lineno">  420 </span>      orientation = LinearLayout.VERTICAL; setPadding(dp(<span class="number">12</span>),<span class="number">0</span>,<span class="number">0</span>,<span class="number">0</span>)
+<span class="caretline"><span class="lineno">  421 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text=<span class="string">"</span><span class="warning"><span class="string">FMNA</span></span><span class="string">"</span>; textSize=<span class="number">21f</span>; setTextColor(TEXT); setTypeface(typeface,Typeface.BOLD) })</span>
+<span class="lineno">  422 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text=<span class="string">"ENTERPRISE"</span>; textSize=<span class="number">9f</span>; letterSpacing=.<span class="number">15f</span>; setTextColor(MUTED) })
+<span class="lineno">  423 </span>  }, LinearLayout.LayoutParams(<span class="number">0</span>, dp(<span class="number">54</span>), <span class="number">1f</span>))
+<span class="lineno">  424 </span>  logo.addView(Button(<span class="keyword">this</span>).apply { text=<span class="string">"×"</span>; textSize=<span class="number">24f</span>; background=rounded(Color.TRANSPARENT); setOnClickListener { dialog.dismiss() } }, LinearLayout.LayoutParams(dp(<span class="number">46</span>),dp(<span class="number">46</span>)))
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:388</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno">  385 </span>  logo.addView(LinearLayout(<span class="keyword">this</span>).apply {
-<span class="lineno">  386 </span>      orientation = LinearLayout.VERTICAL; setPadding(dp(<span class="number">12</span>),<span class="number">0</span>,<span class="number">0</span>,<span class="number">0</span>)
-<span class="lineno">  387 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text=<span class="string">"FMNA"</span>; textSize=<span class="number">21f</span>; setTextColor(TEXT); setTypeface(typeface,Typeface.BOLD) })
-<span class="caretline"><span class="lineno">  388 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text=<span class="string">"</span><span class="warning"><span class="string">ENTERPRISE</span></span><span class="string">"</span>; textSize=<span class="number">9f</span>; letterSpacing=.<span class="number">15f</span>; setTextColor(MUTED) })</span>
-<span class="lineno">  389 </span>  }, LinearLayout.LayoutParams(<span class="number">0</span>, dp(<span class="number">54</span>), <span class="number">1f</span>))
-<span class="lineno">  390 </span>  logo.addView(Button(<span class="keyword">this</span>).apply { text=<span class="string">"×"</span>; textSize=<span class="number">24f</span>; background=rounded(Color.TRANSPARENT); setOnClickListener { dialog.dismiss() } }, LinearLayout.LayoutParams(dp(<span class="number">46</span>),dp(<span class="number">46</span>)))
-<span class="lineno">  391 </span>  drawer.addView(logo)
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:422</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno">  419 </span>  logo.addView(LinearLayout(<span class="keyword">this</span>).apply {
+<span class="lineno">  420 </span>      orientation = LinearLayout.VERTICAL; setPadding(dp(<span class="number">12</span>),<span class="number">0</span>,<span class="number">0</span>,<span class="number">0</span>)
+<span class="lineno">  421 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text=<span class="string">"FMNA"</span>; textSize=<span class="number">21f</span>; setTextColor(TEXT); setTypeface(typeface,Typeface.BOLD) })
+<span class="caretline"><span class="lineno">  422 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text=<span class="string">"</span><span class="warning"><span class="string">ENTERPRISE</span></span><span class="string">"</span>; textSize=<span class="number">9f</span>; letterSpacing=.<span class="number">15f</span>; setTextColor(MUTED) })</span>
+<span class="lineno">  423 </span>  }, LinearLayout.LayoutParams(<span class="number">0</span>, dp(<span class="number">54</span>), <span class="number">1f</span>))
+<span class="lineno">  424 </span>  logo.addView(Button(<span class="keyword">this</span>).apply { text=<span class="string">"×"</span>; textSize=<span class="number">24f</span>; background=rounded(Color.TRANSPARENT); setOnClickListener { dialog.dismiss() } }, LinearLayout.LayoutParams(dp(<span class="number">46</span>),dp(<span class="number">46</span>)))
+<span class="lineno">  425 </span>  drawer.addView(logo)
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:399</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno">  396 </span>      background = rounded(Color.WHITE, Color.rgb(<span class="number">228</span>,<span class="number">228</span>,<span class="number">231</span>), <span class="number">12</span>)
-<span class="lineno">  397 </span>  }
-<span class="lineno">  398 </span>  versionCard.addView(TextView(<span class="keyword">this</span>).apply {
-<span class="caretline"><span class="lineno">  399 </span>      text = <span class="warning">words(<span class="string">"Version"</span>, <span class="string">"Versión"</span>) + <span class="string">" ${</span>updater.installedVersionName<span class="string">} (${</span>updater.installedVersionCode<span class="string">})"</span></span></span>
-<span class="lineno">  400 </span>      textSize = <span class="number">15f</span>
-<span class="lineno">  401 </span>      setTextColor(TEXT)
-<span class="lineno">  402 </span>      setTypeface(typeface, Typeface.BOLD)
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:433</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno">  430 </span>      background = rounded(Color.WHITE, Color.rgb(<span class="number">228</span>,<span class="number">228</span>,<span class="number">231</span>), <span class="number">12</span>)
+<span class="lineno">  431 </span>  }
+<span class="lineno">  432 </span>  versionCard.addView(TextView(<span class="keyword">this</span>).apply {
+<span class="caretline"><span class="lineno">  433 </span>      text = <span class="warning">words(<span class="string">"Version"</span>, <span class="string">"Versión"</span>) + <span class="string">" ${</span>updater.installedVersionName<span class="string">} (${</span>updater.installedVersionCode<span class="string">})"</span></span></span>
+<span class="lineno">  434 </span>      textSize = <span class="number">15f</span>
+<span class="lineno">  435 </span>      setTextColor(TEXT)
+<span class="lineno">  436 </span>      setTypeface(typeface, Typeface.BOLD)
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:399</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno">  396 </span>      background = rounded(Color.WHITE, Color.rgb(<span class="number">228</span>,<span class="number">228</span>,<span class="number">231</span>), <span class="number">12</span>)
-<span class="lineno">  397 </span>  }
-<span class="lineno">  398 </span>  versionCard.addView(TextView(<span class="keyword">this</span>).apply {
-<span class="caretline"><span class="lineno">  399 </span>      text = words(<span class="string">"Version"</span>, <span class="string">"Versión"</span>) + <span class="warning"><span class="string">" ${</span>updater.installedVersionName<span class="string">} (${</span>updater.installedVersionCode<span class="string">})"</span></span></span>
-<span class="lineno">  400 </span>      textSize = <span class="number">15f</span>
-<span class="lineno">  401 </span>      setTextColor(TEXT)
-<span class="lineno">  402 </span>      setTypeface(typeface, Typeface.BOLD)
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:433</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno">  430 </span>      background = rounded(Color.WHITE, Color.rgb(<span class="number">228</span>,<span class="number">228</span>,<span class="number">231</span>), <span class="number">12</span>)
+<span class="lineno">  431 </span>  }
+<span class="lineno">  432 </span>  versionCard.addView(TextView(<span class="keyword">this</span>).apply {
+<span class="caretline"><span class="lineno">  433 </span>      text = words(<span class="string">"Version"</span>, <span class="string">"Versión"</span>) + <span class="warning"><span class="string">" ${</span>updater.installedVersionName<span class="string">} (${</span>updater.installedVersionCode<span class="string">})"</span></span></span>
+<span class="lineno">  434 </span>      textSize = <span class="number">15f</span>
+<span class="lineno">  435 </span>      setTextColor(TEXT)
+<span class="lineno">  436 </span>      setTypeface(typeface, Typeface.BOLD)
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:438</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno">  435 </span>  visibleModules().forEach { module ->
-<span class="lineno">  436 </span>      <span class="keyword">val</span> active = module.id == currentModule.id
-<span class="lineno">  437 </span>      menuScrollContent.addView(TextView(<span class="keyword">this</span>).apply {
-<span class="caretline"><span class="lineno">  438 </span>          text = <span class="warning"><span class="string">"${</span>moduleIcon(module.id)<span class="string">}    ${</span>tr(module.title)<span class="string">}"</span></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  439 </span>          textSize = <span class="number">15f</span>; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(<span class="number">16</span>),<span class="number">0</span>,dp(<span class="number">12</span>),<span class="number">0</span>)
-<span class="lineno">  440 </span>          setTextColor(<span class="keyword">if</span>(active) TEXT <span class="keyword">else</span> Color.rgb(<span class="number">82</span>,<span class="number">82</span>,<span class="number">91</span>)); setTypeface(typeface, <span class="keyword">if</span>(active) Typeface.BOLD <span class="keyword">else</span> Typeface.NORMAL)
-<span class="lineno">  441 </span>          background = rounded(<span class="keyword">if</span>(active) Color.WHITE <span class="keyword">else</span> Color.TRANSPARENT, <span class="keyword">if</span>(active) Color.rgb(<span class="number">228</span>,<span class="number">228</span>,<span class="number">231</span>) <span class="keyword">else</span> Color.TRANSPARENT, <span class="number">16</span>)
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:472</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno">  469 </span>  visibleModules().forEach { module ->
+<span class="lineno">  470 </span>      <span class="keyword">val</span> active = module.id == currentModule.id
+<span class="lineno">  471 </span>      menuScrollContent.addView(TextView(<span class="keyword">this</span>).apply {
+<span class="caretline"><span class="lineno">  472 </span>          text = <span class="warning"><span class="string">"${</span>moduleIcon(module.id)<span class="string">}    ${</span>tr(module.title)<span class="string">}"</span></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno">  473 </span>          textSize = <span class="number">15f</span>; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(<span class="number">16</span>),<span class="number">0</span>,dp(<span class="number">12</span>),<span class="number">0</span>)
+<span class="lineno">  474 </span>          setTextColor(<span class="keyword">if</span>(active) TEXT <span class="keyword">else</span> Color.rgb(<span class="number">82</span>,<span class="number">82</span>,<span class="number">91</span>)); setTypeface(typeface, <span class="keyword">if</span>(active) Typeface.BOLD <span class="keyword">else</span> Typeface.NORMAL)
+<span class="lineno">  475 </span>          background = rounded(<span class="keyword">if</span>(active) Color.WHITE <span class="keyword">else</span> Color.TRANSPARENT, <span class="keyword">if</span>(active) Color.rgb(<span class="number">228</span>,<span class="number">228</span>,<span class="number">231</span>) <span class="keyword">else</span> Color.TRANSPARENT, <span class="number">16</span>)
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:536</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno">  533 </span>
-<span class="lineno">  534 </span>  <span class="keyword">val</span> units=Spinner(<span class="keyword">this</span>).apply { adapter=ArrayAdapter(<span class="keyword">this</span><span class="annotation">@MainActivity</span>,android.R.layout.simple_spinner_dropdown_item,listOf(tr(<span class="string">"Metrik — cm / kg"</span>),tr(<span class="string">"Imperial — in / lb"</span>))) }
-<span class="lineno">  535 </span>  <span class="keyword">val</span> length=numberField(tr(<span class="string">"Uzunluk *"</span>));<span class="keyword">val</span> width=numberField(tr(<span class="string">"Genişlik *"</span>));<span class="keyword">val</span> height=numberField(tr(<span class="string">"Yükseklik *"</span>));<span class="keyword">val</span> weight=numberField(tr(<span class="string">"Ağırlık *"</span>))
-<span class="caretline"><span class="lineno">  536 </span>  <span class="keyword">val</span> desiValue=TextView(<span class="keyword">this</span>).apply{text=<span class="string">"</span><span class="warning"><span class="string">0.00 DESI</span></span><span class="string">"</span>;textSize=<span class="number">22f</span>;setTextColor(BRAND_600);setTypeface(typeface,Typeface.BOLD);setPadding(<span class="number">0</span>,dp(<span class="number">12</span>),<span class="number">0</span>,<span class="number">0</span>)}</span>
-<span class="lineno">  537 </span>  <span class="keyword">val</span> metricsWatcher=<span class="keyword">object</span>:TextWatcher{override <span class="keyword">fun</span> beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override <span class="keyword">fun</span> onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){<span class="keyword">val</span> l=length.text.toString().toDoubleOrNull()?:<span class="number">0.0</span>;<span class="keyword">val</span> w=width.text.toString().toDoubleOrNull()?:<span class="number">0.0</span>;<span class="keyword">val</span> h=height.text.toString().toDoubleOrNull()?:<span class="number">0.0</span>;<span class="keyword">val</span> divisor=<span class="keyword">if</span>(units.selectedItemPosition==<span class="number">0</span>)<span class="number">5000.0</span> <span class="keyword">else</span> <span class="number">139.0</span>;desiValue.text=String.format(java.util.Locale.US,<span class="string">"%.2f DESI"</span>,<span class="keyword">if</span>(l*w*h><span class="number">0</span>)l*w*h/divisor <span class="keyword">else</span> <span class="number">0.0</span>)};override <span class="keyword">fun</span> afterTextChanged(s:Editable?) {}}
-<span class="lineno">  538 </span>  listOf(length,width,height).forEach{it.addTextChangedListener(metricsWatcher)}
-<span class="lineno">  539 </span>  <span class="keyword">var</span> previousUnit = (intakeStateToRestore?.getInt(<span class="string">"unit"</span>)
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1050</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1047 </span>  <span class="keyword">val</span> remove = secondaryButton(tr(<span class="string">"Fotoğrafı kaldır"</span>)) {
+<span class="lineno"> 1048 </span>      intakePhotos.remove(target); preview.setImageDrawable(<span class="keyword">null</span>); preview.visibility = View.GONE
+<span class="lineno"> 1049 </span>      photoRemoveButtons[target]?.visibility = View.GONE
+<span class="caretline"><span class="lineno"> 1050 </span>      choose.text = <span class="warning"><span class="string">"📷  $title"</span></span>; choose.setTextColor(PRIMARY)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 1051 </span>      <span class="keyword">if</span> (isAutoFsModule() &amp;&amp; target == <span class="string">"labelPhoto"</span>) session?.token?.let { autoFsIntake.setLabelPhoto(<span class="keyword">null</span>, it) }
+<span class="lineno"> 1052 </span>  }.apply { textSize = <span class="number">11f</span>; visibility = View.GONE }
+<span class="lineno"> 1053 </span>  photoRemoveButtons[target] = remove
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:859</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno">  856 </span>  <span class="keyword">val</span> remove = secondaryButton(tr(<span class="string">"Fotoğrafı kaldır"</span>)) {
-<span class="lineno">  857 </span>      intakePhotos.remove(target); preview.setImageDrawable(<span class="keyword">null</span>); preview.visibility = View.GONE
-<span class="lineno">  858 </span>      photoRemoveButtons[target]?.visibility = View.GONE
-<span class="caretline"><span class="lineno">  859 </span>      choose.text = <span class="warning"><span class="string">"📷  $title"</span></span>; choose.setTextColor(PRIMARY)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno">  860 </span>  }.apply { textSize = <span class="number">11f</span>; visibility = View.GONE }
-<span class="lineno">  861 </span>  photoRemoveButtons[target] = remove
-<span class="lineno">  862 </span>  addView(remove, matchWrap(dp(<span class="number">36</span>)))
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1184</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno"> 1181 </span>  heading.addView(LinearLayout(<span class="keyword">this</span>).apply {
+<span class="lineno"> 1182 </span>      orientation=LinearLayout.VERTICAL
+<span class="lineno"> 1183 </span>      addView(sectionTitle(<span class="string">"Dashboard"</span>))
+<span class="caretline"><span class="lineno"> 1184 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text=<span class="string">"</span><span class="warning"><span class="string">Depo operasyonlarına genel bakış</span></span><span class="string">"</span>;textSize=<span class="number">13f</span>;setTextColor(MUTED) })</span>
+<span class="lineno"> 1185 </span>  },LinearLayout.LayoutParams(<span class="number">0</span>,dp(<span class="number">72</span>),<span class="number">1f</span>))
+<span class="lineno"> 1186 </span>  heading.addView(TextView(<span class="keyword">this</span>).apply { text=<span class="string">"●  CANLI"</span>;textSize=<span class="number">11f</span>;gravity=Gravity.CENTER;setTextColor(Color.rgb(<span class="number">4</span>,<span class="number">120</span>,<span class="number">87</span>));setTypeface(typeface,Typeface.BOLD);background=rounded(Color.rgb(<span class="number">236</span>,<span class="number">253</span>,<span class="number">245</span>),Color.rgb(<span class="number">167</span>,<span class="number">243</span>,<span class="number">208</span>),<span class="number">12</span>) },LinearLayout.LayoutParams(dp(<span class="number">86</span>),dp(<span class="number">38</span>)))
+<span class="lineno"> 1187 </span>  content.addView(heading)
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:975</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno">  972 </span>  heading.addView(LinearLayout(<span class="keyword">this</span>).apply {
-<span class="lineno">  973 </span>      orientation=LinearLayout.VERTICAL
-<span class="lineno">  974 </span>      addView(sectionTitle(<span class="string">"Dashboard"</span>))
-<span class="caretline"><span class="lineno">  975 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text=<span class="string">"</span><span class="warning"><span class="string">Depo operasyonlarına genel bakış</span></span><span class="string">"</span>;textSize=<span class="number">13f</span>;setTextColor(MUTED) })</span>
-<span class="lineno">  976 </span>  },LinearLayout.LayoutParams(<span class="number">0</span>,dp(<span class="number">72</span>),<span class="number">1f</span>))
-<span class="lineno">  977 </span>  heading.addView(TextView(<span class="keyword">this</span>).apply { text=<span class="string">"●  CANLI"</span>;textSize=<span class="number">11f</span>;gravity=Gravity.CENTER;setTextColor(Color.rgb(<span class="number">4</span>,<span class="number">120</span>,<span class="number">87</span>));setTypeface(typeface,Typeface.BOLD);background=rounded(Color.rgb(<span class="number">236</span>,<span class="number">253</span>,<span class="number">245</span>),Color.rgb(<span class="number">167</span>,<span class="number">243</span>,<span class="number">208</span>),<span class="number">12</span>) },LinearLayout.LayoutParams(dp(<span class="number">86</span>),dp(<span class="number">38</span>)))
-<span class="lineno">  978 </span>  content.addView(heading)
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1186</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno"> 1183 </span>      addView(sectionTitle(<span class="string">"Dashboard"</span>))
+<span class="lineno"> 1184 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text=<span class="string">"Depo operasyonlarına genel bakış"</span>;textSize=<span class="number">13f</span>;setTextColor(MUTED) })
+<span class="lineno"> 1185 </span>  },LinearLayout.LayoutParams(<span class="number">0</span>,dp(<span class="number">72</span>),<span class="number">1f</span>))
+<span class="caretline"><span class="lineno"> 1186 </span>  heading.addView(TextView(<span class="keyword">this</span>).apply { text=<span class="string">"</span><span class="warning"><span class="string">●  CANLI</span></span><span class="string">"</span>;textSize=<span class="number">11f</span>;gravity=Gravity.CENTER;setTextColor(Color.rgb(<span class="number">4</span>,<span class="number">120</span>,<span class="number">87</span>));setTypeface(typeface,Typeface.BOLD);background=rounded(Color.rgb(<span class="number">236</span>,<span class="number">253</span>,<span class="number">245</span>),Color.rgb(<span class="number">167</span>,<span class="number">243</span>,<span class="number">208</span>),<span class="number">12</span>) },LinearLayout.LayoutParams(dp(<span class="number">86</span>),dp(<span class="number">38</span>)))</span>
+<span class="lineno"> 1187 </span>  content.addView(heading)
+<span class="lineno"> 1188 </span>  <span class="keyword">val</span> tabs=LinearLayout(<span class="keyword">this</span>).apply{orientation=LinearLayout.HORIZONTAL;setPadding(<span class="number">0</span>,dp(<span class="number">8</span>),<span class="number">0</span>,dp(<span class="number">16</span>))}
+<span class="lineno"> 1189 </span>  listOf(<span class="string">"▣  Depo"</span>,<span class="string">"♙  Satış Ortaklığı"</span>,<span class="string">"◉  Operatör"</span>).forEachIndexed { index,textValue ->
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:977</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno">  974 </span>      addView(sectionTitle(<span class="string">"Dashboard"</span>))
-<span class="lineno">  975 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply { text=<span class="string">"Depo operasyonlarına genel bakış"</span>;textSize=<span class="number">13f</span>;setTextColor(MUTED) })
-<span class="lineno">  976 </span>  },LinearLayout.LayoutParams(<span class="number">0</span>,dp(<span class="number">72</span>),<span class="number">1f</span>))
-<span class="caretline"><span class="lineno">  977 </span>  heading.addView(TextView(<span class="keyword">this</span>).apply { text=<span class="string">"</span><span class="warning"><span class="string">●  CANLI</span></span><span class="string">"</span>;textSize=<span class="number">11f</span>;gravity=Gravity.CENTER;setTextColor(Color.rgb(<span class="number">4</span>,<span class="number">120</span>,<span class="number">87</span>));setTypeface(typeface,Typeface.BOLD);background=rounded(Color.rgb(<span class="number">236</span>,<span class="number">253</span>,<span class="number">245</span>),Color.rgb(<span class="number">167</span>,<span class="number">243</span>,<span class="number">208</span>),<span class="number">12</span>) },LinearLayout.LayoutParams(dp(<span class="number">86</span>),dp(<span class="number">38</span>)))</span>
-<span class="lineno">  978 </span>  content.addView(heading)
-<span class="lineno">  979 </span>  <span class="keyword">val</span> tabs=LinearLayout(<span class="keyword">this</span>).apply{orientation=LinearLayout.HORIZONTAL;setPadding(<span class="number">0</span>,dp(<span class="number">8</span>),<span class="number">0</span>,dp(<span class="number">16</span>))}
-<span class="lineno">  980 </span>  listOf(<span class="string">"▣  Depo"</span>,<span class="string">"♙  Satış Ortaklığı"</span>,<span class="string">"◉  Operatör"</span>).forEachIndexed { index,textValue ->
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1233</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno"> 1230 </span>  <span class="keyword">val</span> heading = LinearLayout(<span class="keyword">this</span>).apply {
+<span class="lineno"> 1231 </span>      orientation = LinearLayout.VERTICAL
+<span class="lineno"> 1232 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply {
+<span class="caretline"><span class="lineno"> 1233 </span>          text = <span class="string">"</span><span class="warning"><span class="string">Laredo Warehouse</span></span><span class="string">"</span>; textSize = <span class="number">22f</span>; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD)</span>
+<span class="lineno"> 1234 </span>      })
+<span class="lineno"> 1235 </span>  }
+<span class="lineno"> 1236 </span>  <span class="keyword">val</span> resultSummary = TextView(<span class="keyword">this</span>).apply { text = tr(<span class="string">"Sonuçlar yükleniyor…"</span>); textSize = <span class="number">13f</span>; setTextColor(MUTED) }
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1024</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno"> 1021 </span>  <span class="keyword">val</span> heading = LinearLayout(<span class="keyword">this</span>).apply {
-<span class="lineno"> 1022 </span>      orientation = LinearLayout.VERTICAL
-<span class="lineno"> 1023 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply {
-<span class="caretline"><span class="lineno"> 1024 </span>          text = <span class="string">"</span><span class="warning"><span class="string">Laredo Warehouse</span></span><span class="string">"</span>; textSize = <span class="number">22f</span>; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD)</span>
-<span class="lineno"> 1025 </span>      })
-<span class="lineno"> 1026 </span>  }
-<span class="lineno"> 1027 </span>  <span class="keyword">val</span> resultSummary = TextView(<span class="keyword">this</span>).apply { text = tr(<span class="string">"Sonuçlar yükleniyor…"</span>); textSize = <span class="number">13f</span>; setTextColor(MUTED) }
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1303</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno"> 1300 </span>
+<span class="lineno"> 1301 </span>  <span class="keyword">val</span> pager = LinearLayout(<span class="keyword">this</span>).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+<span class="lineno"> 1302 </span>  <span class="keyword">val</span> previous = secondaryButton(<span class="string">"‹"</span>) { }
+<span class="caretline"><span class="lineno"> 1303 </span>  <span class="keyword">val</span> pageLabel = TextView(<span class="keyword">this</span>).apply { text = <span class="string">"</span><span class="warning"><span class="string">Page 1/1</span></span><span class="string">"</span>; gravity = Gravity.CENTER; textSize = <span class="number">12f</span>; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD) }</span>
+<span class="lineno"> 1304 </span>  <span class="keyword">val</span> next = secondaryButton(<span class="string">"›"</span>) { }
+<span class="lineno"> 1305 </span>  pager.addView(previous, LinearLayout.LayoutParams(dp(<span class="number">52</span>), dp(<span class="number">42</span>)))
+<span class="lineno"> 1306 </span>  pager.addView(pageLabel, LinearLayout.LayoutParams(<span class="number">0</span>, dp(<span class="number">42</span>), <span class="number">1f</span>))
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1094</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno"> 1091 </span>
-<span class="lineno"> 1092 </span>  <span class="keyword">val</span> pager = LinearLayout(<span class="keyword">this</span>).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-<span class="lineno"> 1093 </span>  <span class="keyword">val</span> previous = secondaryButton(<span class="string">"‹"</span>) { }
-<span class="caretline"><span class="lineno"> 1094 </span>  <span class="keyword">val</span> pageLabel = TextView(<span class="keyword">this</span>).apply { text = <span class="string">"</span><span class="warning"><span class="string">Page 1/1</span></span><span class="string">"</span>; gravity = Gravity.CENTER; textSize = <span class="number">12f</span>; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD) }</span>
-<span class="lineno"> 1095 </span>  <span class="keyword">val</span> next = secondaryButton(<span class="string">"›"</span>) { }
-<span class="lineno"> 1096 </span>  pager.addView(previous, LinearLayout.LayoutParams(dp(<span class="number">52</span>), dp(<span class="number">42</span>)))
-<span class="lineno"> 1097 </span>  pager.addView(pageLabel, LinearLayout.LayoutParams(<span class="number">0</span>, dp(<span class="number">42</span>), <span class="number">1f</span>))
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1329</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno"> 1326 </span>  <span class="keyword">if</span> (recentLaredoSearches.isEmpty()) { recentCard.visibility = View.GONE; <span class="keyword">return</span> }
+<span class="lineno"> 1327 </span>  recentCard.visibility = View.VISIBLE
+<span class="lineno"> 1328 </span>  <span class="keyword">val</span> rowTitle = LinearLayout(<span class="keyword">this</span>).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+<span class="caretline"><span class="lineno"> 1329 </span>  rowTitle.addView(TextView(<span class="keyword">this</span>).apply { text = <span class="string">"</span><span class="warning"><span class="string">SON ARAMALAR</span></span><span class="string">"</span>; textSize = <span class="number">11f</span>; setTextColor(MUTED); setTypeface(typeface, Typeface.BOLD) }, LinearLayout.LayoutParams(<span class="number">0</span>, dp(<span class="number">34</span>), <span class="number">1f</span>))</span>
+<span class="lineno"> 1330 </span>  rowTitle.addView(TextView(<span class="keyword">this</span>).apply {
+<span class="lineno"> 1331 </span>      text = tr(<span class="string">"Tümünü sil"</span>); textSize = <span class="number">11f</span>; gravity = Gravity.CENTER; setTextColor(PRIMARY)
+<span class="lineno"> 1332 </span>      setOnClickListener { recentLaredoSearches.clear(); refreshRecentSearches() }
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1120</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno"> 1117 </span>  <span class="keyword">if</span> (recentLaredoSearches.isEmpty()) { recentCard.visibility = View.GONE; <span class="keyword">return</span> }
-<span class="lineno"> 1118 </span>  recentCard.visibility = View.VISIBLE
-<span class="lineno"> 1119 </span>  <span class="keyword">val</span> rowTitle = LinearLayout(<span class="keyword">this</span>).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-<span class="caretline"><span class="lineno"> 1120 </span>  rowTitle.addView(TextView(<span class="keyword">this</span>).apply { text = <span class="string">"</span><span class="warning"><span class="string">SON ARAMALAR</span></span><span class="string">"</span>; textSize = <span class="number">11f</span>; setTextColor(MUTED); setTypeface(typeface, Typeface.BOLD) }, LinearLayout.LayoutParams(<span class="number">0</span>, dp(<span class="number">34</span>), <span class="number">1f</span>))</span>
-<span class="lineno"> 1121 </span>  rowTitle.addView(TextView(<span class="keyword">this</span>).apply {
-<span class="lineno"> 1122 </span>      text = tr(<span class="string">"Tümünü sil"</span>); textSize = <span class="number">11f</span>; gravity = Gravity.CENTER; setTextColor(PRIMARY)
-<span class="lineno"> 1123 </span>      setOnClickListener { recentLaredoSearches.clear(); refreshRecentSearches() }
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1372</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1369 </span>  <span class="keyword">fun</span> showRows(rows: JSONArray) {
+<span class="lineno"> 1370 </span>      listContainer.removeAllViews()
+<span class="lineno"> 1371 </span>      <span class="keyword">val</span> selectAll = CheckBox(<span class="keyword">this</span>).apply {
+<span class="caretline"><span class="lineno"> 1372 </span>          text = <span class="warning">words(<span class="string">"Select All"</span>, <span class="string">"Seleccionar todo"</span>) + <span class="string">" (${</span>rows.length()<span class="string">})"</span></span>; textSize = <span class="number">14f</span>; setTypeface(typeface, Typeface.BOLD)</span>
+<span class="lineno"> 1373 </span>          isChecked = rows.length() > <span class="number">0</span> &amp;&amp; (<span class="number">0</span> until rows.length()).all { selectedLaredoIds.contains(rows.optJSONObject(it)?.optInt(<span class="string">"id"</span>)) }
+<span class="lineno"> 1374 </span>          setOnCheckedChangeListener { _, checked ->
+<span class="lineno"> 1375 </span>              <span class="keyword">for</span> (i <span class="keyword">in</span> <span class="number">0</span> until rows.length()) rows.optJSONObject(i)?.optInt(<span class="string">"id"</span>)?.let { <span class="keyword">if</span> (checked) selectedLaredoIds.add(it) <span class="keyword">else</span> selectedLaredoIds.remove(it) }
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1163</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1160 </span>  <span class="keyword">fun</span> showRows(rows: JSONArray) {
-<span class="lineno"> 1161 </span>      listContainer.removeAllViews()
-<span class="lineno"> 1162 </span>      <span class="keyword">val</span> selectAll = CheckBox(<span class="keyword">this</span>).apply {
-<span class="caretline"><span class="lineno"> 1163 </span>          text = <span class="warning">words(<span class="string">"Select All"</span>, <span class="string">"Seleccionar todo"</span>) + <span class="string">" (${</span>rows.length()<span class="string">})"</span></span>; textSize = <span class="number">14f</span>; setTypeface(typeface, Typeface.BOLD)</span>
-<span class="lineno"> 1164 </span>          isChecked = rows.length() > <span class="number">0</span> &amp;&amp; (<span class="number">0</span> until rows.length()).all { selectedLaredoIds.contains(rows.optJSONObject(it)?.optInt(<span class="string">"id"</span>)) }
-<span class="lineno"> 1165 </span>          setOnCheckedChangeListener { _, checked ->
-<span class="lineno"> 1166 </span>              <span class="keyword">for</span> (i <span class="keyword">in</span> <span class="number">0</span> until rows.length()) rows.optJSONObject(i)?.optInt(<span class="string">"id"</span>)?.let { <span class="keyword">if</span> (checked) selectedLaredoIds.add(it) <span class="keyword">else</span> selectedLaredoIds.remove(it) }
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1372</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1369 </span>  <span class="keyword">fun</span> showRows(rows: JSONArray) {
+<span class="lineno"> 1370 </span>      listContainer.removeAllViews()
+<span class="lineno"> 1371 </span>      <span class="keyword">val</span> selectAll = CheckBox(<span class="keyword">this</span>).apply {
+<span class="caretline"><span class="lineno"> 1372 </span>          text = words(<span class="string">"Select All"</span>, <span class="string">"Seleccionar todo"</span>) + <span class="warning"><span class="string">" (${</span>rows.length()<span class="string">})"</span></span>; textSize = <span class="number">14f</span>; setTypeface(typeface, Typeface.BOLD)</span>
+<span class="lineno"> 1373 </span>          isChecked = rows.length() > <span class="number">0</span> &amp;&amp; (<span class="number">0</span> until rows.length()).all { selectedLaredoIds.contains(rows.optJSONObject(it)?.optInt(<span class="string">"id"</span>)) }
+<span class="lineno"> 1374 </span>          setOnCheckedChangeListener { _, checked ->
+<span class="lineno"> 1375 </span>              <span class="keyword">for</span> (i <span class="keyword">in</span> <span class="number">0</span> until rows.length()) rows.optJSONObject(i)?.optInt(<span class="string">"id"</span>)?.let { <span class="keyword">if</span> (checked) selectedLaredoIds.add(it) <span class="keyword">else</span> selectedLaredoIds.remove(it) }
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1163</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1160 </span>  <span class="keyword">fun</span> showRows(rows: JSONArray) {
-<span class="lineno"> 1161 </span>      listContainer.removeAllViews()
-<span class="lineno"> 1162 </span>      <span class="keyword">val</span> selectAll = CheckBox(<span class="keyword">this</span>).apply {
-<span class="caretline"><span class="lineno"> 1163 </span>          text = words(<span class="string">"Select All"</span>, <span class="string">"Seleccionar todo"</span>) + <span class="warning"><span class="string">" (${</span>rows.length()<span class="string">})"</span></span>; textSize = <span class="number">14f</span>; setTypeface(typeface, Typeface.BOLD)</span>
-<span class="lineno"> 1164 </span>          isChecked = rows.length() > <span class="number">0</span> &amp;&amp; (<span class="number">0</span> until rows.length()).all { selectedLaredoIds.contains(rows.optJSONObject(it)?.optInt(<span class="string">"id"</span>)) }
-<span class="lineno"> 1165 </span>          setOnCheckedChangeListener { _, checked ->
-<span class="lineno"> 1166 </span>              <span class="keyword">for</span> (i <span class="keyword">in</span> <span class="number">0</span> until rows.length()) rows.optJSONObject(i)?.optInt(<span class="string">"id"</span>)?.let { <span class="keyword">if</span> (checked) selectedLaredoIds.add(it) <span class="keyword">else</span> selectedLaredoIds.remove(it) }
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1407</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1404 </span>  card.addView(TextView(<span class="keyword">this</span>).apply {
+<span class="lineno"> 1405 </span>      <span class="keyword">val</span> depot = item.optStringAny(<span class="string">"warehouseType"</span>, <span class="string">"WarehouseType"</span>).ifBlank { <span class="string">"?"</span> }
+<span class="lineno"> 1406 </span>      <span class="keyword">val</span> state = item.optStringAny(<span class="string">"status"</span>, <span class="string">"cargoStatus"</span>, <span class="string">"almacenStatus"</span>).ifBlank { <span class="string">"Created"</span> }
+<span class="caretline"><span class="lineno"> 1407 </span>      text = <span class="warning"><span class="string">"$depot     ●  $state"</span></span>; textSize = <span class="number">12f</span>; setTextColor(Color.rgb(<span class="number">180</span>, <span class="number">83</span>, <span class="number">9</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">9</span>), <span class="number">0</span>, <span class="number">0</span>)</span>
+<span class="lineno"> 1408 </span>  })
+<span class="lineno"> 1409 </span>  <span class="keyword">val</span> dims = listOf(item.optDouble(<span class="string">"sideA"</span>, item.optDouble(<span class="string">"length"</span>, <span class="number">0.0</span>)), item.optDouble(<span class="string">"sideB"</span>, item.optDouble(<span class="string">"width"</span>, <span class="number">0.0</span>)), item.optDouble(<span class="string">"sideC"</span>, item.optDouble(<span class="string">"height"</span>, <span class="number">0.0</span>)))
+<span class="lineno"> 1410 </span>  card.addView(TextView(<span class="keyword">this</span>).apply {
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1198</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1195 </span>  card.addView(TextView(<span class="keyword">this</span>).apply {
-<span class="lineno"> 1196 </span>      <span class="keyword">val</span> depot = item.optStringAny(<span class="string">"warehouseType"</span>, <span class="string">"WarehouseType"</span>).ifBlank { <span class="string">"?"</span> }
-<span class="lineno"> 1197 </span>      <span class="keyword">val</span> state = item.optStringAny(<span class="string">"status"</span>, <span class="string">"cargoStatus"</span>, <span class="string">"almacenStatus"</span>).ifBlank { <span class="string">"Created"</span> }
-<span class="caretline"><span class="lineno"> 1198 </span>      text = <span class="warning"><span class="string">"$depot     ●  $state"</span></span>; textSize = <span class="number">12f</span>; setTextColor(Color.rgb(<span class="number">180</span>, <span class="number">83</span>, <span class="number">9</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">9</span>), <span class="number">0</span>, <span class="number">0</span>)</span>
-<span class="lineno"> 1199 </span>  })
-<span class="lineno"> 1200 </span>  <span class="keyword">val</span> dims = listOf(item.optDouble(<span class="string">"sideA"</span>, item.optDouble(<span class="string">"length"</span>, <span class="number">0.0</span>)), item.optDouble(<span class="string">"sideB"</span>, item.optDouble(<span class="string">"width"</span>, <span class="number">0.0</span>)), item.optDouble(<span class="string">"sideC"</span>, item.optDouble(<span class="string">"height"</span>, <span class="number">0.0</span>)))
-<span class="lineno"> 1201 </span>  card.addView(TextView(<span class="keyword">this</span>).apply {
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1443</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1440 </span>  }
+<span class="lineno"> 1441 </span>  totalPages = maxOf(<span class="number">1</span>, kotlin.math.ceil(total / <span class="number">50.0</span>).toInt())
+<span class="lineno"> 1442 </span>  pageIndex = pageIndex.coerceIn(<span class="number">0</span>, totalPages - <span class="number">1</span>)
+<span class="caretline"><span class="lineno"> 1443 </span>  pageLabel.text = <span class="warning">words(<span class="string">"Page"</span>, <span class="string">"Página"</span>) + <span class="string">" ${</span>pageIndex + <span class="number">1</span><span class="string">}/$totalPages"</span></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 1444 </span>  previous.isEnabled = pageIndex > <span class="number">0</span>; next.isEnabled = pageIndex + <span class="number">1</span> &lt; totalPages
+<span class="lineno"> 1445 </span>  resultSummary.text = words(<span class="string">"Showing ${</span>rows.length()<span class="string">} of $total results"</span>, <span class="string">"Mostrando ${</span>rows.length()<span class="string">} de $total resultados"</span>)
+<span class="lineno"> 1446 </span>  status(<span class="string">"${</span>rows.length()<span class="string">} / $total "</span> + words(<span class="string">"records"</span>, <span class="string">"registros"</span>))
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1234</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1231 </span>  }
-<span class="lineno"> 1232 </span>  totalPages = maxOf(<span class="number">1</span>, kotlin.math.ceil(total / <span class="number">50.0</span>).toInt())
-<span class="lineno"> 1233 </span>  pageIndex = pageIndex.coerceIn(<span class="number">0</span>, totalPages - <span class="number">1</span>)
-<span class="caretline"><span class="lineno"> 1234 </span>  pageLabel.text = <span class="warning">words(<span class="string">"Page"</span>, <span class="string">"Página"</span>) + <span class="string">" ${</span>pageIndex + <span class="number">1</span><span class="string">}/$totalPages"</span></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 1235 </span>  previous.isEnabled = pageIndex > <span class="number">0</span>; next.isEnabled = pageIndex + <span class="number">1</span> &lt; totalPages
-<span class="lineno"> 1236 </span>  resultSummary.text = words(<span class="string">"Showing ${</span>rows.length()<span class="string">} of $total results"</span>, <span class="string">"Mostrando ${</span>rows.length()<span class="string">} de $total resultados"</span>)
-<span class="lineno"> 1237 </span>  status(<span class="string">"${</span>rows.length()<span class="string">} / $total "</span> + words(<span class="string">"records"</span>, <span class="string">"registros"</span>))
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1443</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1440 </span>  }
+<span class="lineno"> 1441 </span>  totalPages = maxOf(<span class="number">1</span>, kotlin.math.ceil(total / <span class="number">50.0</span>).toInt())
+<span class="lineno"> 1442 </span>  pageIndex = pageIndex.coerceIn(<span class="number">0</span>, totalPages - <span class="number">1</span>)
+<span class="caretline"><span class="lineno"> 1443 </span>  pageLabel.text = words(<span class="string">"Page"</span>, <span class="string">"Página"</span>) + <span class="warning"><span class="string">" ${</span>pageIndex + <span class="number">1</span><span class="string">}/$totalPages"</span></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 1444 </span>  previous.isEnabled = pageIndex > <span class="number">0</span>; next.isEnabled = pageIndex + <span class="number">1</span> &lt; totalPages
+<span class="lineno"> 1445 </span>  resultSummary.text = words(<span class="string">"Showing ${</span>rows.length()<span class="string">} of $total results"</span>, <span class="string">"Mostrando ${</span>rows.length()<span class="string">} de $total resultados"</span>)
+<span class="lineno"> 1446 </span>  status(<span class="string">"${</span>rows.length()<span class="string">} / $total "</span> + words(<span class="string">"records"</span>, <span class="string">"registros"</span>))
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1234</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1231 </span>  }
-<span class="lineno"> 1232 </span>  totalPages = maxOf(<span class="number">1</span>, kotlin.math.ceil(total / <span class="number">50.0</span>).toInt())
-<span class="lineno"> 1233 </span>  pageIndex = pageIndex.coerceIn(<span class="number">0</span>, totalPages - <span class="number">1</span>)
-<span class="caretline"><span class="lineno"> 1234 </span>  pageLabel.text = words(<span class="string">"Page"</span>, <span class="string">"Página"</span>) + <span class="warning"><span class="string">" ${</span>pageIndex + <span class="number">1</span><span class="string">}/$totalPages"</span></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 1235 </span>  previous.isEnabled = pageIndex > <span class="number">0</span>; next.isEnabled = pageIndex + <span class="number">1</span> &lt; totalPages
-<span class="lineno"> 1236 </span>  resultSummary.text = words(<span class="string">"Showing ${</span>rows.length()<span class="string">} of $total results"</span>, <span class="string">"Mostrando ${</span>rows.length()<span class="string">} de $total resultados"</span>)
-<span class="lineno"> 1237 </span>  status(<span class="string">"${</span>rows.length()<span class="string">} / $total "</span> + words(<span class="string">"records"</span>, <span class="string">"registros"</span>))
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1443</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1440 </span>  }
+<span class="lineno"> 1441 </span>  totalPages = maxOf(<span class="number">1</span>, kotlin.math.ceil(total / <span class="number">50.0</span>).toInt())
+<span class="lineno"> 1442 </span>  pageIndex = pageIndex.coerceIn(<span class="number">0</span>, totalPages - <span class="number">1</span>)
+<span class="caretline"><span class="lineno"> 1443 </span>  pageLabel.text = words(<span class="string">"Page"</span>, <span class="string">"Página"</span>) + <span class="string">" ${</span><span class="warning">pageIndex + <span class="number">1</span></span><span class="string">}/$totalPages"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 1444 </span>  previous.isEnabled = pageIndex > <span class="number">0</span>; next.isEnabled = pageIndex + <span class="number">1</span> &lt; totalPages
+<span class="lineno"> 1445 </span>  resultSummary.text = words(<span class="string">"Showing ${</span>rows.length()<span class="string">} of $total results"</span>, <span class="string">"Mostrando ${</span>rows.length()<span class="string">} de $total resultados"</span>)
+<span class="lineno"> 1446 </span>  status(<span class="string">"${</span>rows.length()<span class="string">} / $total "</span> + words(<span class="string">"records"</span>, <span class="string">"registros"</span>))
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1234</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1231 </span>  }
-<span class="lineno"> 1232 </span>  totalPages = maxOf(<span class="number">1</span>, kotlin.math.ceil(total / <span class="number">50.0</span>).toInt())
-<span class="lineno"> 1233 </span>  pageIndex = pageIndex.coerceIn(<span class="number">0</span>, totalPages - <span class="number">1</span>)
-<span class="caretline"><span class="lineno"> 1234 </span>  pageLabel.text = words(<span class="string">"Page"</span>, <span class="string">"Página"</span>) + <span class="string">" ${</span><span class="warning">pageIndex + <span class="number">1</span></span><span class="string">}/$totalPages"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 1235 </span>  previous.isEnabled = pageIndex > <span class="number">0</span>; next.isEnabled = pageIndex + <span class="number">1</span> &lt; totalPages
-<span class="lineno"> 1236 </span>  resultSummary.text = words(<span class="string">"Showing ${</span>rows.length()<span class="string">} of $total results"</span>, <span class="string">"Mostrando ${</span>rows.length()<span class="string">} de $total resultados"</span>)
-<span class="lineno"> 1237 </span>  status(<span class="string">"${</span>rows.length()<span class="string">} / $total "</span> + words(<span class="string">"records"</span>, <span class="string">"registros"</span>))
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1519</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1516 </span>  }, LinearLayout.LayoutParams(dp(<span class="number">72</span>), dp(<span class="number">46</span>)))
+<span class="lineno"> 1517 </span>  panel.addView(titleRow)
+<span class="lineno"> 1518 </span>  panel.addView(TextView(<span class="keyword">this</span>).apply {
+<span class="caretline"><span class="lineno"> 1519 </span>      text = <span class="warning"><span class="string">"Scan a box with the camera. The system will fetch\nthe label and open the print screen."</span></span></span>
+<span class="lineno"> 1520 </span>      textSize = <span class="number">14f</span>; setTextColor(Color.rgb(<span class="number">71</span>, <span class="number">85</span>, <span class="number">105</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">8</span>), <span class="number">0</span>, dp(<span class="number">12</span>))
+<span class="lineno"> 1521 </span>  })
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1310</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1307 </span>  }, LinearLayout.LayoutParams(dp(<span class="number">72</span>), dp(<span class="number">46</span>)))
-<span class="lineno"> 1308 </span>  panel.addView(titleRow)
-<span class="lineno"> 1309 </span>  panel.addView(TextView(<span class="keyword">this</span>).apply {
-<span class="caretline"><span class="lineno"> 1310 </span>      text = <span class="warning"><span class="string">"Scan a box with the camera. The system will fetch\nthe label and open the print screen."</span></span></span>
-<span class="lineno"> 1311 </span>      textSize = <span class="number">14f</span>; setTextColor(Color.rgb(<span class="number">71</span>, <span class="number">85</span>, <span class="number">105</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">8</span>), <span class="number">0</span>, dp(<span class="number">12</span>))
-<span class="lineno"> 1312 </span>  })
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1519</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno"> 1516 </span>  }, LinearLayout.LayoutParams(dp(<span class="number">72</span>), dp(<span class="number">46</span>)))
+<span class="lineno"> 1517 </span>  panel.addView(titleRow)
+<span class="lineno"> 1518 </span>  panel.addView(TextView(<span class="keyword">this</span>).apply {
+<span class="caretline"><span class="lineno"> 1519 </span>      text = <span class="string">"</span><span class="warning"><span class="string">Scan a box with the camera. The system will fetch</span></span><span class="string">\nthe label and open the print screen."</span></span>
+<span class="lineno"> 1520 </span>      textSize = <span class="number">14f</span>; setTextColor(Color.rgb(<span class="number">71</span>, <span class="number">85</span>, <span class="number">105</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">8</span>), <span class="number">0</span>, dp(<span class="number">12</span>))
+<span class="lineno"> 1521 </span>  })
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1310</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno"> 1307 </span>  }, LinearLayout.LayoutParams(dp(<span class="number">72</span>), dp(<span class="number">46</span>)))
-<span class="lineno"> 1308 </span>  panel.addView(titleRow)
-<span class="lineno"> 1309 </span>  panel.addView(TextView(<span class="keyword">this</span>).apply {
-<span class="caretline"><span class="lineno"> 1310 </span>      text = <span class="string">"</span><span class="warning"><span class="string">Scan a box with the camera. The system will fetch</span></span><span class="string">\nthe label and open the print screen."</span></span>
-<span class="lineno"> 1311 </span>      textSize = <span class="number">14f</span>; setTextColor(Color.rgb(<span class="number">71</span>, <span class="number">85</span>, <span class="number">105</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">8</span>), <span class="number">0</span>, dp(<span class="number">12</span>))
-<span class="lineno"> 1312 </span>  })
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1519</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno"> 1516 </span>  }, LinearLayout.LayoutParams(dp(<span class="number">72</span>), dp(<span class="number">46</span>)))
+<span class="lineno"> 1517 </span>  panel.addView(titleRow)
+<span class="lineno"> 1518 </span>  panel.addView(TextView(<span class="keyword">this</span>).apply {
+<span class="caretline"><span class="lineno"> 1519 </span>      text = <span class="string">"Scan a box with the camera. The system will fetch\n</span><span class="warning"><span class="string">the label and open the print screen.</span></span><span class="string">"</span></span>
+<span class="lineno"> 1520 </span>      textSize = <span class="number">14f</span>; setTextColor(Color.rgb(<span class="number">71</span>, <span class="number">85</span>, <span class="number">105</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">8</span>), <span class="number">0</span>, dp(<span class="number">12</span>))
+<span class="lineno"> 1521 </span>  })
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1310</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno"> 1307 </span>  }, LinearLayout.LayoutParams(dp(<span class="number">72</span>), dp(<span class="number">46</span>)))
-<span class="lineno"> 1308 </span>  panel.addView(titleRow)
-<span class="lineno"> 1309 </span>  panel.addView(TextView(<span class="keyword">this</span>).apply {
-<span class="caretline"><span class="lineno"> 1310 </span>      text = <span class="string">"Scan a box with the camera. The system will fetch\n</span><span class="warning"><span class="string">the label and open the print screen.</span></span><span class="string">"</span></span>
-<span class="lineno"> 1311 </span>      textSize = <span class="number">14f</span>; setTextColor(Color.rgb(<span class="number">71</span>, <span class="number">85</span>, <span class="number">105</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">8</span>), <span class="number">0</span>, dp(<span class="number">12</span>))
-<span class="lineno"> 1312 </span>  })
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1630</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
+<span class="lineno"> 1627 </span>  submit.setOnClickListener {
+<span class="lineno"> 1628 </span>      <span class="keyword">val</span> ids = parsed().first
+<span class="lineno"> 1629 </span>      <span class="keyword">if</span> (ids.isEmpty()) { toast(tr(<span class="string">"En az bir geçerli Box ID girin."</span>)); <span class="keyword">return</span><span class="annotation">@setOnClickListener</span> }
+<span class="caretline"><span class="lineno"> 1630 </span>      submit.isEnabled = <span class="keyword">false</span>; submit.text = <span class="string">"</span><span class="warning"><span class="string">Etiketler getiriliyor…</span></span><span class="string">"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 1631 </span>      api.postLabelArray(<span class="string">"/LaredoWarehouse/bulk-get-labels-by-boxids"</span>, JSONArray(ids)) { result ->
+<span class="lineno"> 1632 </span>          submit.isEnabled = <span class="keyword">true</span>; submit.text = tr(<span class="string">"Tüm Etiketleri Getir"</span>)
+<span class="lineno"> 1633 </span>          result.onSuccess { root ->
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1421</span>: <span class="message">String literal in <code>setText</code> can not be translated. Use Android resources instead.</span><br /><pre class="errorlines">
-<span class="lineno"> 1418 </span>  submit.setOnClickListener {
-<span class="lineno"> 1419 </span>      <span class="keyword">val</span> ids = parsed().first
-<span class="lineno"> 1420 </span>      <span class="keyword">if</span> (ids.isEmpty()) { toast(tr(<span class="string">"En az bir geçerli Box ID girin."</span>)); <span class="keyword">return</span><span class="annotation">@setOnClickListener</span> }
-<span class="caretline"><span class="lineno"> 1421 </span>      submit.isEnabled = <span class="keyword">false</span>; submit.text = <span class="string">"</span><span class="warning"><span class="string">Etiketler getiriliyor…</span></span><span class="string">"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 1422 </span>      api.postLabelArray(<span class="string">"/LaredoWarehouse/bulk-get-labels-by-boxids"</span>, JSONArray(ids)) { result ->
-<span class="lineno"> 1423 </span>          submit.isEnabled = <span class="keyword">true</span>; submit.text = tr(<span class="string">"Tüm Etiketleri Getir"</span>)
-<span class="lineno"> 1424 </span>          result.onSuccess { root ->
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1653</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1650 </span>      panel.addView(secondaryButton(tr(<span class="string">"Kapat"</span>)) { dialog.dismiss() }, matchWrap(dp(<span class="number">48</span>)).apply { topMargin = dp(<span class="number">7</span>) })
+<span class="lineno"> 1651 </span>      dialog.setContentView(ScrollView(<span class="keyword">this</span>).apply { addView(panel) }); dialog.show()
+<span class="lineno"> 1652 </span>      dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent); setLayout((resources.displayMetrics.widthPixels * .<span class="number">94f</span>).toInt(), WindowManager.LayoutParams.WRAP_CONTENT) }
+<span class="caretline"><span class="lineno"> 1653 </span>      parseInfo.text = <span class="warning"><span class="string">"${</span>parsed().first.size<span class="string">} "</span></span> + words(<span class="string">"valid Box IDs"</span>, <span class="string">"Box ID válidos"</span>)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 1654 </span>  }
+<span class="lineno"> 1655 </span>
+<span class="lineno"> 1656 </span>  private <span class="keyword">fun</span> showBulkLabelResults(jobs: List&lt;LabelJob>, errors: List&lt;String>) {
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1444</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1441 </span>      panel.addView(secondaryButton(tr(<span class="string">"Kapat"</span>)) { dialog.dismiss() }, matchWrap(dp(<span class="number">48</span>)).apply { topMargin = dp(<span class="number">7</span>) })
-<span class="lineno"> 1442 </span>      dialog.setContentView(ScrollView(<span class="keyword">this</span>).apply { addView(panel) }); dialog.show()
-<span class="lineno"> 1443 </span>      dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent); setLayout((resources.displayMetrics.widthPixels * .<span class="number">94f</span>).toInt(), WindowManager.LayoutParams.WRAP_CONTENT) }
-<span class="caretline"><span class="lineno"> 1444 </span>      parseInfo.text = <span class="warning"><span class="string">"${</span>parsed().first.size<span class="string">} "</span></span> + words(<span class="string">"valid Box IDs"</span>, <span class="string">"Box ID válidos"</span>)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 1445 </span>  }
-<span class="lineno"> 1446 </span>
-<span class="lineno"> 1447 </span>  private <span class="keyword">fun</span> showBulkLabelResults(jobs: List&lt;LabelJob>, errors: List&lt;String>) {
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1653</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1650 </span>      panel.addView(secondaryButton(tr(<span class="string">"Kapat"</span>)) { dialog.dismiss() }, matchWrap(dp(<span class="number">48</span>)).apply { topMargin = dp(<span class="number">7</span>) })
+<span class="lineno"> 1651 </span>      dialog.setContentView(ScrollView(<span class="keyword">this</span>).apply { addView(panel) }); dialog.show()
+<span class="lineno"> 1652 </span>      dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent); setLayout((resources.displayMetrics.widthPixels * .<span class="number">94f</span>).toInt(), WindowManager.LayoutParams.WRAP_CONTENT) }
+<span class="caretline"><span class="lineno"> 1653 </span>      parseInfo.text = <span class="warning"><span class="string">"${</span>parsed().first.size<span class="string">} "</span> + words(<span class="string">"valid Box IDs"</span>, <span class="string">"Box ID válidos"</span>)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 1654 </span>  }
+<span class="lineno"> 1655 </span>
+<span class="lineno"> 1656 </span>  private <span class="keyword">fun</span> showBulkLabelResults(jobs: List&lt;LabelJob>, errors: List&lt;String>) {
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1444</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1441 </span>      panel.addView(secondaryButton(tr(<span class="string">"Kapat"</span>)) { dialog.dismiss() }, matchWrap(dp(<span class="number">48</span>)).apply { topMargin = dp(<span class="number">7</span>) })
-<span class="lineno"> 1442 </span>      dialog.setContentView(ScrollView(<span class="keyword">this</span>).apply { addView(panel) }); dialog.show()
-<span class="lineno"> 1443 </span>      dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent); setLayout((resources.displayMetrics.widthPixels * .<span class="number">94f</span>).toInt(), WindowManager.LayoutParams.WRAP_CONTENT) }
-<span class="caretline"><span class="lineno"> 1444 </span>      parseInfo.text = <span class="warning"><span class="string">"${</span>parsed().first.size<span class="string">} "</span> + words(<span class="string">"valid Box IDs"</span>, <span class="string">"Box ID válidos"</span>)</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 1445 </span>  }
-<span class="lineno"> 1446 </span>
-<span class="lineno"> 1447 </span>  private <span class="keyword">fun</span> showBulkLabelResults(jobs: List&lt;LabelJob>, errors: List&lt;String>) {
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1659</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1656 </span>  private <span class="keyword">fun</span> showBulkLabelResults(jobs: List&lt;LabelJob>, errors: List&lt;String>) {
+<span class="lineno"> 1657 </span>      <span class="keyword">val</span> panel = LinearLayout(<span class="keyword">this</span>).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(<span class="number">20</span>), dp(<span class="number">10</span>), dp(<span class="number">20</span>), <span class="number">0</span>) }
+<span class="lineno"> 1658 </span>      panel.addView(TextView(<span class="keyword">this</span>).apply { text = words(<span class="string">"✓ ${</span>jobs.size<span class="string">} successful   ✕ ${</span>errors.size<span class="string">} failed"</span>, <span class="string">"✓ ${</span>jobs.size<span class="string">} correctas   ✕ ${</span>errors.size<span class="string">} fallidas"</span>); textSize = <span class="number">15f</span>; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); setPadding(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, dp(<span class="number">10</span>)) })
+<span class="caretline"><span class="lineno"> 1659 </span>      jobs.forEach { job -> panel.addView(TextView(<span class="keyword">this</span>).apply { text = <span class="warning"><span class="string">"✓ ${</span>job.boxId<span class="string">}"</span></span>; textSize = <span class="number">13f</span>; setTextColor(Color.rgb(<span class="number">4</span>, <span class="number">120</span>, <span class="number">87</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">5</span>), <span class="number">0</span>, dp(<span class="number">5</span>)) }) }</span>
+<span class="lineno"> 1660 </span>      errors.forEach { error -> panel.addView(TextView(<span class="keyword">this</span>).apply { text = <span class="string">"✕ $error"</span>; textSize = <span class="number">12f</span>; setTextColor(Color.rgb(<span class="number">185</span>, <span class="number">28</span>, <span class="number">28</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">5</span>), <span class="number">0</span>, dp(<span class="number">5</span>)) }) }
+<span class="lineno"> 1661 </span>      AlertDialog.Builder(<span class="keyword">this</span>).setTitle(tr(<span class="string">"Bulk Label Sonuçları"</span>)).setView(ScrollView(<span class="keyword">this</span>).apply { addView(panel) })
+<span class="lineno"> 1662 </span>          .setPositiveButton(tr(<span class="string">"Başarılıları Zebra ile Yazdır"</span>)) { _, _ -> <span class="keyword">if</span> (jobs.isNotEmpty()) showPrinterPickerForJobs(jobs) }
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1450</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1447 </span>  private <span class="keyword">fun</span> showBulkLabelResults(jobs: List&lt;LabelJob>, errors: List&lt;String>) {
-<span class="lineno"> 1448 </span>      <span class="keyword">val</span> panel = LinearLayout(<span class="keyword">this</span>).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(<span class="number">20</span>), dp(<span class="number">10</span>), dp(<span class="number">20</span>), <span class="number">0</span>) }
-<span class="lineno"> 1449 </span>      panel.addView(TextView(<span class="keyword">this</span>).apply { text = words(<span class="string">"✓ ${</span>jobs.size<span class="string">} successful   ✕ ${</span>errors.size<span class="string">} failed"</span>, <span class="string">"✓ ${</span>jobs.size<span class="string">} correctas   ✕ ${</span>errors.size<span class="string">} fallidas"</span>); textSize = <span class="number">15f</span>; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); setPadding(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, dp(<span class="number">10</span>)) })
-<span class="caretline"><span class="lineno"> 1450 </span>      jobs.forEach { job -> panel.addView(TextView(<span class="keyword">this</span>).apply { text = <span class="warning"><span class="string">"✓ ${</span>job.boxId<span class="string">}"</span></span>; textSize = <span class="number">13f</span>; setTextColor(Color.rgb(<span class="number">4</span>, <span class="number">120</span>, <span class="number">87</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">5</span>), <span class="number">0</span>, dp(<span class="number">5</span>)) }) }</span>
-<span class="lineno"> 1451 </span>      errors.forEach { error -> panel.addView(TextView(<span class="keyword">this</span>).apply { text = <span class="string">"✕ $error"</span>; textSize = <span class="number">12f</span>; setTextColor(Color.rgb(<span class="number">185</span>, <span class="number">28</span>, <span class="number">28</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">5</span>), <span class="number">0</span>, dp(<span class="number">5</span>)) }) }
-<span class="lineno"> 1452 </span>      AlertDialog.Builder(<span class="keyword">this</span>).setTitle(tr(<span class="string">"Bulk Label Sonuçları"</span>)).setView(ScrollView(<span class="keyword">this</span>).apply { addView(panel) })
-<span class="lineno"> 1453 </span>          .setPositiveButton(tr(<span class="string">"Başarılıları Zebra ile Yazdır"</span>)) { _, _ -> <span class="keyword">if</span> (jobs.isNotEmpty()) showPrinterPickerForJobs(jobs) }
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1660</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1657 </span>  <span class="keyword">val</span> panel = LinearLayout(<span class="keyword">this</span>).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(<span class="number">20</span>), dp(<span class="number">10</span>), dp(<span class="number">20</span>), <span class="number">0</span>) }
+<span class="lineno"> 1658 </span>  panel.addView(TextView(<span class="keyword">this</span>).apply { text = words(<span class="string">"✓ ${</span>jobs.size<span class="string">} successful   ✕ ${</span>errors.size<span class="string">} failed"</span>, <span class="string">"✓ ${</span>jobs.size<span class="string">} correctas   ✕ ${</span>errors.size<span class="string">} fallidas"</span>); textSize = <span class="number">15f</span>; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); setPadding(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, dp(<span class="number">10</span>)) })
+<span class="lineno"> 1659 </span>  jobs.forEach { job -> panel.addView(TextView(<span class="keyword">this</span>).apply { text = <span class="string">"✓ ${</span>job.boxId<span class="string">}"</span>; textSize = <span class="number">13f</span>; setTextColor(Color.rgb(<span class="number">4</span>, <span class="number">120</span>, <span class="number">87</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">5</span>), <span class="number">0</span>, dp(<span class="number">5</span>)) }) }
+<span class="caretline"><span class="lineno"> 1660 </span>  errors.forEach { error -> panel.addView(TextView(<span class="keyword">this</span>).apply { text = <span class="warning"><span class="string">"✕ $error"</span></span>; textSize = <span class="number">12f</span>; setTextColor(Color.rgb(<span class="number">185</span>, <span class="number">28</span>, <span class="number">28</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">5</span>), <span class="number">0</span>, dp(<span class="number">5</span>)) }) }</span>
+<span class="lineno"> 1661 </span>  AlertDialog.Builder(<span class="keyword">this</span>).setTitle(tr(<span class="string">"Bulk Label Sonuçları"</span>)).setView(ScrollView(<span class="keyword">this</span>).apply { addView(panel) })
+<span class="lineno"> 1662 </span>      .setPositiveButton(tr(<span class="string">"Başarılıları Zebra ile Yazdır"</span>)) { _, _ -> <span class="keyword">if</span> (jobs.isNotEmpty()) showPrinterPickerForJobs(jobs) }
+<span class="lineno"> 1663 </span>      .setNegativeButton(tr(<span class="string">"Kapat"</span>), <span class="keyword">null</span>).show()
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1451</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1448 </span>  <span class="keyword">val</span> panel = LinearLayout(<span class="keyword">this</span>).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(<span class="number">20</span>), dp(<span class="number">10</span>), dp(<span class="number">20</span>), <span class="number">0</span>) }
-<span class="lineno"> 1449 </span>  panel.addView(TextView(<span class="keyword">this</span>).apply { text = words(<span class="string">"✓ ${</span>jobs.size<span class="string">} successful   ✕ ${</span>errors.size<span class="string">} failed"</span>, <span class="string">"✓ ${</span>jobs.size<span class="string">} correctas   ✕ ${</span>errors.size<span class="string">} fallidas"</span>); textSize = <span class="number">15f</span>; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); setPadding(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, dp(<span class="number">10</span>)) })
-<span class="lineno"> 1450 </span>  jobs.forEach { job -> panel.addView(TextView(<span class="keyword">this</span>).apply { text = <span class="string">"✓ ${</span>job.boxId<span class="string">}"</span>; textSize = <span class="number">13f</span>; setTextColor(Color.rgb(<span class="number">4</span>, <span class="number">120</span>, <span class="number">87</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">5</span>), <span class="number">0</span>, dp(<span class="number">5</span>)) }) }
-<span class="caretline"><span class="lineno"> 1451 </span>  errors.forEach { error -> panel.addView(TextView(<span class="keyword">this</span>).apply { text = <span class="warning"><span class="string">"✕ $error"</span></span>; textSize = <span class="number">12f</span>; setTextColor(Color.rgb(<span class="number">185</span>, <span class="number">28</span>, <span class="number">28</span>)); setPadding(<span class="number">0</span>, dp(<span class="number">5</span>), <span class="number">0</span>, dp(<span class="number">5</span>)) }) }</span>
-<span class="lineno"> 1452 </span>  AlertDialog.Builder(<span class="keyword">this</span>).setTitle(tr(<span class="string">"Bulk Label Sonuçları"</span>)).setView(ScrollView(<span class="keyword">this</span>).apply { addView(panel) })
-<span class="lineno"> 1453 </span>      .setPositiveButton(tr(<span class="string">"Başarılıları Zebra ile Yazdır"</span>)) { _, _ -> <span class="keyword">if</span> (jobs.isNotEmpty()) showPrinterPickerForJobs(jobs) }
-<span class="lineno"> 1454 </span>      .setNegativeButton(tr(<span class="string">"Kapat"</span>), <span class="keyword">null</span>).show()
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1989</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 1986 </span>  <span class="keyword">val</span> value = item.opt(key)
+<span class="lineno"> 1987 </span>  <span class="keyword">if</span> (value != <span class="keyword">null</span> &amp;&amp; value !<span class="keyword">is</span> JSONObject &amp;&amp; value !<span class="keyword">is</span> JSONArray &amp;&amp; value != JSONObject.NULL &amp;&amp; value.toString().isNotBlank()) {
+<span class="lineno"> 1988 </span>      layout.addView(TextView(<span class="keyword">this</span>).apply {
+<span class="caretline"><span class="lineno"> 1989 </span>          text = <span class="warning"><span class="string">"${</span>prettyKey(key)<span class="string">}\n$value"</span></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 1990 </span>          textSize = <span class="number">14f</span>
+<span class="lineno"> 1991 </span>          setTextColor(TEXT)
+<span class="lineno"> 1992 </span>          setPadding(<span class="number">0</span>, dp(<span class="number">8</span>), <span class="number">0</span>, dp(<span class="number">8</span>))
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1758</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1755 </span>  <span class="keyword">val</span> value = item.opt(key)
-<span class="lineno"> 1756 </span>  <span class="keyword">if</span> (value != <span class="keyword">null</span> &amp;&amp; value !<span class="keyword">is</span> JSONObject &amp;&amp; value !<span class="keyword">is</span> JSONArray &amp;&amp; value != JSONObject.NULL &amp;&amp; value.toString().isNotBlank()) {
-<span class="lineno"> 1757 </span>      layout.addView(TextView(<span class="keyword">this</span>).apply {
-<span class="caretline"><span class="lineno"> 1758 </span>          text = <span class="warning"><span class="string">"${</span>prettyKey(key)<span class="string">}\n$value"</span></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 1759 </span>          textSize = <span class="number">14f</span>
-<span class="lineno"> 1760 </span>          setTextColor(TEXT)
-<span class="lineno"> 1761 </span>          setPadding(<span class="number">0</span>, dp(<span class="number">8</span>), <span class="number">0</span>, dp(<span class="number">8</span>))
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:2130</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 2127 </span>  private <span class="keyword">fun</span> analysisCard(title:String,rows:JSONArray,labelKey:String,valueKey:String)=LinearLayout(<span class="keyword">this</span>).apply{
+<span class="lineno"> 2128 </span>      orientation=LinearLayout.VERTICAL;setPadding(dp(<span class="number">16</span>),dp(<span class="number">14</span>),dp(<span class="number">16</span>),dp(<span class="number">14</span>));background=rounded(Color.WHITE,Color.rgb(<span class="number">228</span>,<span class="number">228</span>,<span class="number">231</span>),<span class="number">16</span>);layoutParams=matchWrap().apply{bottomMargin=dp(<span class="number">10</span>)}
+<span class="lineno"> 2129 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply{text=title;textSize=<span class="number">16f</span>;setTextColor(TEXT);setTypeface(typeface,Typeface.BOLD);setPadding(<span class="number">0</span>,<span class="number">0</span>,<span class="number">0</span>,dp(<span class="number">8</span>))})
+<span class="caretline"><span class="lineno"> 2130 </span>      <span class="keyword">for</span>(i <span class="keyword">in</span> <span class="number">0</span> until minOf(rows.length(),<span class="number">6</span>)){<span class="keyword">val</span> row=rows.optJSONObject(i)?:<span class="keyword">continue</span>;addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply{text=<span class="warning"><span class="string">"${</span>row.optString(labelKey,<span class="string">"—"</span>)<span class="string">}                                      ${</span>row.optInt(valueKey)<span class="string">}"</span></span>;textSize=<span class="number">13f</span>;setTextColor(MUTED);setPadding(<span class="number">0</span>,dp(<span class="number">6</span>),<span class="number">0</span>,dp(<span class="number">6</span>))})}</span>
+<span class="lineno"> 2131 </span>  }
+<span class="lineno"> 2132 </span>  private <span class="keyword">fun</span> actionCard(title: String, subtitle: String, action: () -> Unit) = LinearLayout(<span class="keyword">this</span>).apply {
+<span class="lineno"> 2133 </span>      orientation = LinearLayout.VERTICAL; setPadding(dp(<span class="number">16</span>), dp(<span class="number">13</span>), dp(<span class="number">16</span>), dp(<span class="number">13</span>)); background = rounded(Color.WHITE, Color.rgb(<span class="number">220</span>, <span class="number">228</span>, <span class="number">237</span>)); isClickable = <span class="keyword">true</span>; setOnClickListener { action() }
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/MainActivity.kt">../../src/main/java/com/fmna/zebraqln420/MainActivity.kt</a>:1896</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 1893 </span>  private <span class="keyword">fun</span> analysisCard(title:String,rows:JSONArray,labelKey:String,valueKey:String)=LinearLayout(<span class="keyword">this</span>).apply{
-<span class="lineno"> 1894 </span>      orientation=LinearLayout.VERTICAL;setPadding(dp(<span class="number">16</span>),dp(<span class="number">14</span>),dp(<span class="number">16</span>),dp(<span class="number">14</span>));background=rounded(Color.WHITE,Color.rgb(<span class="number">228</span>,<span class="number">228</span>,<span class="number">231</span>),<span class="number">16</span>);layoutParams=matchWrap().apply{bottomMargin=dp(<span class="number">10</span>)}
-<span class="lineno"> 1895 </span>      addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply{text=title;textSize=<span class="number">16f</span>;setTextColor(TEXT);setTypeface(typeface,Typeface.BOLD);setPadding(<span class="number">0</span>,<span class="number">0</span>,<span class="number">0</span>,dp(<span class="number">8</span>))})
-<span class="caretline"><span class="lineno"> 1896 </span>      <span class="keyword">for</span>(i <span class="keyword">in</span> <span class="number">0</span> until minOf(rows.length(),<span class="number">6</span>)){<span class="keyword">val</span> row=rows.optJSONObject(i)?:<span class="keyword">continue</span>;addView(TextView(<span class="keyword">this</span><span class="annotation">@MainActivity</span>).apply{text=<span class="warning"><span class="string">"${</span>row.optString(labelKey,<span class="string">"—"</span>)<span class="string">}                                      ${</span>row.optInt(valueKey)<span class="string">}"</span></span>;textSize=<span class="number">13f</span>;setTextColor(MUTED);setPadding(<span class="number">0</span>,dp(<span class="number">6</span>),<span class="number">0</span>,dp(<span class="number">6</span>))})}</span>
-<span class="lineno"> 1897 </span>  }
-<span class="lineno"> 1898 </span>  private <span class="keyword">fun</span> actionCard(title: String, subtitle: String, action: () -> Unit) = LinearLayout(<span class="keyword">this</span>).apply {
-<span class="lineno"> 1899 </span>      orientation = LinearLayout.VERTICAL; setPadding(dp(<span class="number">16</span>), dp(<span class="number">13</span>), dp(<span class="number">16</span>), dp(<span class="number">13</span>)); background = rounded(Color.WHITE, Color.rgb(<span class="number">220</span>, <span class="number">228</span>, <span class="number">237</span>)); isClickable = <span class="keyword">true</span>; setOnClickListener { action() }
-</pre>
-
-<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/WarehouseIntakeDialog.kt">../../src/main/java/com/fmna/zebraqln420/WarehouseIntakeDialog.kt</a>:256</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
-<span class="lineno"> 253 </span>  private <span class="keyword">fun</span> field(key: String, title: String, decimal: Boolean = <span class="keyword">false</span>, integer: Boolean = <span class="keyword">false</span>, multiline: Boolean = <span class="keyword">false</span>): LinearLayout {
-<span class="lineno"> 254 </span>      <span class="keyword">val</span> group = column()
-<span class="lineno"> 255 </span>      group.addView(TextView(activity).apply {
-<span class="caretline"><span class="lineno"> 256 </span>          text = <span class="warning"><span class="string">"$title\n${</span>words(<span class="string">"(Optional)"</span>, <span class="string">"(Opcional)"</span>)<span class="string">}"</span></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-<span class="lineno"> 257 </span>          textSize = <span class="number">12f</span>
-<span class="lineno"> 258 </span>          setTextColor(TEXT)
-<span class="lineno"> 259 </span>          setTypeface(typeface, Typeface.BOLD)
+<span class="location"><a href="../../src/main/java/com/fmna/zebraqln420/WarehouseIntakeDialog.kt">../../src/main/java/com/fmna/zebraqln420/WarehouseIntakeDialog.kt</a>:264</span>: <span class="message">Do not concatenate text displayed with <code>setText</code>. Use resource string with placeholders.</span><br /><pre class="errorlines">
+<span class="lineno"> 261 </span>  private <span class="keyword">fun</span> field(key: String, title: String, decimal: Boolean = <span class="keyword">false</span>, integer: Boolean = <span class="keyword">false</span>, multiline: Boolean = <span class="keyword">false</span>): LinearLayout {
+<span class="lineno"> 262 </span>      <span class="keyword">val</span> group = column()
+<span class="lineno"> 263 </span>      group.addView(TextView(activity).apply {
+<span class="caretline"><span class="lineno"> 264 </span>          text = <span class="warning"><span class="string">"$title\n${</span>words(<span class="string">"(Optional)"</span>, <span class="string">"(Opcional)"</span>)<span class="string">}"</span></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+<span class="lineno"> 265 </span>          textSize = <span class="number">12f</span>
+<span class="lineno"> 266 </span>          setTextColor(TEXT)
+<span class="lineno"> 267 </span>          setTypeface(typeface, Typeface.BOLD)
 </pre>
 
 </div>

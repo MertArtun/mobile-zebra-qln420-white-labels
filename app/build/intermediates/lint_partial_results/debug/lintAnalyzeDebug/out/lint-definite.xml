@@ -21,12 +21,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="207"
+            line="241"
             column="65"
-            startOffset="10490"
-            endLine="207"
+            startOffset="12410"
+            endLine="241"
             endColumn="69"
-            endOffset="10494"/>
+            endOffset="12414"/>
     </incident>
 
     <incident
@@ -35,12 +35,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="208"
+            line="242"
             column="65"
-            startOffset="10644"
-            endLine="208"
+            startOffset="12564"
+            endLine="242"
             endColumn="82"
-            endOffset="10661"/>
+            endOffset="12581"/>
     </incident>
 
     <incident
@@ -49,12 +49,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="321"
+            line="355"
             column="21"
-            startOffset="16948"
-            endLine="321"
+            startOffset="18868"
+            endLine="355"
             endColumn="54"
-            endOffset="16981"/>
+            endOffset="18901"/>
     </incident>
 
     <incident
@@ -63,12 +63,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="347"
+            line="381"
             column="21"
-            startOffset="18049"
-            endLine="347"
+            startOffset="20026"
+            endLine="381"
             endColumn="36"
-            endOffset="18064"/>
+            endOffset="20041"/>
     </incident>
 
     <incident
@@ -77,12 +77,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="387"
+            line="421"
             column="63"
-            startOffset="20065"
-            endLine="387"
+            startOffset="22050"
+            endLine="421"
             endColumn="67"
-            endOffset="20069"/>
+            endOffset="22054"/>
     </incident>
 
     <incident
@@ -91,12 +91,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="388"
+            line="422"
             column="63"
-            startOffset="20207"
-            endLine="388"
+            startOffset="22192"
+            endLine="422"
             endColumn="73"
-            endOffset="20217"/>
+            endOffset="22202"/>
     </incident>
 
     <incident
@@ -105,12 +105,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="399"
+            line="433"
             column="20"
-            startOffset="20948"
-            endLine="399"
+            startOffset="22933"
+            endLine="433"
             endColumn="118"
-            endOffset="21046"/>
+            endOffset="23031"/>
     </incident>
 
     <incident
@@ -119,12 +119,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="399"
+            line="433"
             column="50"
-            startOffset="20978"
-            endLine="399"
+            startOffset="22963"
+            endLine="433"
             endColumn="118"
-            endOffset="21046"/>
+            endOffset="23031"/>
     </incident>
 
     <incident
@@ -133,26 +133,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="438"
+            line="472"
             column="24"
-            startOffset="23626"
-            endLine="438"
+            startOffset="25611"
+            endLine="472"
             endColumn="73"
-            endOffset="23675"/>
-    </incident>
-
-    <incident
-        id="SetTextI18n"
-        severity="warning"
-        message="String literal in `setText` can not be translated. Use Android resources instead.">
-        <location
-            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="536"
-            column="50"
-            startOffset="31234"
-            endLine="536"
-            endColumn="59"
-            endOffset="31243"/>
+            endOffset="25660"/>
     </incident>
 
     <incident
@@ -161,12 +147,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="859"
+            line="1050"
             column="31"
-            startOffset="50913"
-            endLine="859"
+            startOffset="61808"
+            endLine="1050"
             endColumn="43"
-            endOffset="50925"/>
+            endOffset="61820"/>
     </incident>
 
     <incident
@@ -175,12 +161,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="975"
+            line="1184"
             column="63"
-            startOffset="56870"
-            endLine="975"
+            startOffset="68868"
+            endLine="1184"
             endColumn="95"
-            endOffset="56902"/>
+            endOffset="68900"/>
     </incident>
 
     <incident
@@ -189,12 +175,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="977"
+            line="1186"
             column="54"
-            startOffset="57043"
-            endLine="977"
+            startOffset="69041"
+            endLine="1186"
             endColumn="62"
-            endOffset="57051"/>
+            endOffset="69049"/>
     </incident>
 
     <incident
@@ -203,12 +189,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1024"
+            line="1233"
             column="25"
-            startOffset="60660"
-            endLine="1024"
+            startOffset="72658"
+            endLine="1233"
             endColumn="41"
-            endOffset="60676"/>
+            endOffset="72674"/>
     </incident>
 
     <incident
@@ -217,12 +203,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1094"
+            line="1303"
             column="56"
-            startOffset="65717"
-            endLine="1094"
+            startOffset="77715"
+            endLine="1303"
             endColumn="64"
-            endOffset="65725"/>
+            endOffset="77723"/>
     </incident>
 
     <incident
@@ -231,12 +217,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1120"
+            line="1329"
             column="61"
-            startOffset="67183"
-            endLine="1120"
+            startOffset="79181"
+            endLine="1329"
             endColumn="73"
-            endOffset="67195"/>
+            endOffset="79193"/>
     </incident>
 
     <incident
@@ -245,12 +231,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1163"
+            line="1372"
             column="24"
-            startOffset="70471"
-            endLine="1163"
+            startOffset="82469"
+            endLine="1372"
             endColumn="87"
-            endOffset="70534"/>
+            endOffset="82532"/>
     </incident>
 
     <incident
@@ -259,12 +245,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1163"
+            line="1372"
             column="66"
-            startOffset="70513"
-            endLine="1163"
+            startOffset="82511"
+            endLine="1372"
             endColumn="87"
-            endOffset="70534"/>
+            endOffset="82532"/>
     </incident>
 
     <incident
@@ -273,12 +259,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1198"
+            line="1407"
             column="28"
-            startOffset="73483"
-            endLine="1198"
+            startOffset="85481"
+            endLine="1407"
             endColumn="50"
-            endOffset="73505"/>
+            endOffset="85503"/>
     </incident>
 
     <incident
@@ -287,12 +273,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1234"
+            line="1443"
             column="38"
-            startOffset="75977"
-            endLine="1234"
+            startOffset="87975"
+            endLine="1443"
             endColumn="95"
-            endOffset="76034"/>
+            endOffset="88032"/>
     </incident>
 
     <incident
@@ -301,12 +287,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1234"
+            line="1443"
             column="64"
-            startOffset="76003"
-            endLine="1234"
+            startOffset="88001"
+            endLine="1443"
             endColumn="95"
-            endOffset="76034"/>
+            endOffset="88032"/>
     </incident>
 
     <incident
@@ -315,12 +301,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1234"
+            line="1443"
             column="68"
-            startOffset="76007"
-            endLine="1234"
+            startOffset="88005"
+            endLine="1443"
             endColumn="81"
-            endOffset="76020"/>
+            endOffset="88018"/>
     </incident>
 
     <incident
@@ -329,12 +315,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1310"
+            line="1519"
             column="20"
-            startOffset="80672"
-            endLine="1310"
+            startOffset="92670"
+            endLine="1519"
             endColumn="109"
-            endOffset="80761"/>
+            endOffset="92759"/>
     </incident>
 
     <incident
@@ -343,12 +329,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1310"
+            line="1519"
             column="21"
-            startOffset="80673"
-            endLine="1310"
+            startOffset="92671"
+            endLine="1519"
             endColumn="70"
-            endOffset="80722"/>
+            endOffset="92720"/>
     </incident>
 
     <incident
@@ -357,12 +343,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1310"
+            line="1519"
             column="72"
-            startOffset="80724"
-            endLine="1310"
+            startOffset="92722"
+            endLine="1519"
             endColumn="108"
-            endOffset="80760"/>
+            endOffset="92758"/>
     </incident>
 
     <incident
@@ -371,12 +357,12 @@
         message="String literal in `setText` can not be translated. Use Android resources instead.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1421"
+            line="1630"
             column="54"
-            startOffset="88096"
-            endLine="1421"
+            startOffset="100094"
+            endLine="1630"
             endColumn="76"
-            endOffset="88118"/>
+            endOffset="100116"/>
     </incident>
 
     <incident
@@ -385,12 +371,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1444"
+            line="1653"
             column="26"
-            startOffset="89954"
-            endLine="1444"
+            startOffset="101952"
+            endLine="1653"
             endColumn="94"
-            endOffset="90022"/>
+            endOffset="102020"/>
     </incident>
 
     <incident
@@ -399,12 +385,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1444"
+            line="1653"
             column="26"
-            startOffset="89954"
-            endLine="1444"
+            startOffset="101952"
+            endLine="1653"
             endColumn="51"
-            endOffset="89979"/>
+            endOffset="101977"/>
     </incident>
 
     <incident
@@ -413,12 +399,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1450"
+            line="1659"
             column="75"
-            startOffset="90586"
-            endLine="1450"
+            startOffset="102584"
+            endLine="1659"
             endColumn="91"
-            endOffset="90602"/>
+            endOffset="102600"/>
     </incident>
 
     <incident
@@ -427,12 +413,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1451"
+            line="1660"
             column="79"
-            startOffset="90771"
-            endLine="1451"
+            startOffset="102769"
+            endLine="1660"
             endColumn="89"
-            endOffset="90781"/>
+            endOffset="102779"/>
     </incident>
 
     <incident
@@ -441,12 +427,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1758"
+            line="1989"
             column="28"
-            startOffset="109854"
-            endLine="1758"
+            startOffset="123455"
+            endLine="1989"
             endColumn="55"
-            endOffset="109881"/>
+            endOffset="123482"/>
     </incident>
 
     <incident
@@ -455,12 +441,12 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/MainActivity.kt"
-            line="1896"
+            line="2130"
             column="137"
-            startOffset="120432"
-            endLine="1896"
+            startOffset="134226"
+            endLine="2130"
             endColumn="230"
-            endOffset="120525"/>
+            endOffset="134319"/>
     </incident>
 
     <incident
@@ -539,12 +525,112 @@
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
         <location
             file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/fmna/zebraqln420/WarehouseIntakeDialog.kt"
-            line="256"
+            line="264"
             column="20"
-            startOffset="11463"
-            endLine="256"
+            startOffset="11731"
+            endLine="264"
             endColumn="66"
-            endOffset="11509"/>
+            endOffset="11777"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.webkit:webkit than 1.11.0 is available: 1.18.0">
+        <fix-replace
+            description="Change to 1.18.0"
+            family="Update versions"
+            oldString="1.11.0"
+            replacement="1.18.0"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="65"
+            column="21"
+            startOffset="1946"
+            endLine="65"
+            endColumn="50"
+            endOffset="1975"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.19.1">
+        <fix-replace
+            description="Change to 1.19.1"
+            family="Update versions"
+            oldString="1.13.1"
+            replacement="1.19.1"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="66"
+            column="21"
+            startOffset="1998"
+            endLine="66"
+            endColumn="50"
+            endOffset="2027"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.appcompat:appcompat than 1.7.0 is available: 1.8.0">
+        <fix-replace
+            description="Change to 1.8.0"
+            family="Update versions"
+            oldString="1.7.0"
+            replacement="1.8.0"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="67"
+            column="21"
+            startOffset="2050"
+            endLine="67"
+            endColumn="55"
+            endOffset="2084"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.activity:activity-ktx than 1.9.2 is available: 1.13.0">
+        <fix-replace
+            description="Change to 1.13.0"
+            family="Update versions"
+            oldString="1.9.2"
+            replacement="1.13.0"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="68"
+            column="21"
+            startOffset="2107"
+            endLine="68"
+            endColumn="57"
+            endOffset="2143"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.4 is available: 2.11.0">
+        <fix-replace
+            description="Change to 2.11.0"
+            family="Update versions"
+            oldString="2.8.4"
+            replacement="2.11.0"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="69"
+            column="21"
+            startOffset="2166"
+            endLine="69"
+            endColumn="67"
+            endOffset="2212"/>
     </incident>
 
 </incidents>

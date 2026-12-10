@@ -16,8 +16,8 @@ shutil.copy2(apk, out/'mobileapp.apk')
 manifest = {
     'versionCode': code, 'versionName': name,
     'apkUrl': 'https://desktop.fmnaship.com/desktopapp/mobileapp.apk',
-    'notes': 'Both Add Package and Add Package (Oto FS) now show a loading spinner and block repeated Save taps until completion, including screen recreation. Shipping label and QR previews stay open for manual reprints until closed. Adds a separate Add Package (Oto FS) page. Label photos are read with Ollama and FS is filled only after customer verification. Saving uses the same Auto Label rules: shipping label with Box ID when eligible, otherwise Box ID QR. The original Add Package page remains available.',
-    'notesEs': 'Ambas páginas de registro muestran un indicador de carga y bloquean los toques repetidos en Guardar hasta completar la operación, incluso al recrear la pantalla. Las vistas de etiqueta y QR permanecen abiertas para volver a imprimir manualmente. Añade la página Agregar paquete (Oto FS). Ollama lee la foto y completa FS tras verificar el cliente. Al guardar se aplican las reglas de Auto Label: etiqueta con Box ID si corresponde, o QR del Box ID. La página original sigue disponible.',
+    'notes': 'Add Package remembers the selected depot until you change it, including after saving a package or reopening the app. The FS reading panel now contains only Read photo again, and the Customer FS code description has been removed. Automatic FS reading and label flow are preserved.',
+    'notesEs': 'Agregar paquete recuerda el depósito seleccionado hasta que lo cambies, incluso después de guardar o reabrir la app. El panel de lectura FS solo muestra Volver a leer la foto; se elimina la descripción del código FS. Se mantienen la lectura automática y el flujo de etiquetas.',
     'sha256': hashlib.sha256(apk.read_bytes()).hexdigest()
 }
 (out/'mobile-update.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')

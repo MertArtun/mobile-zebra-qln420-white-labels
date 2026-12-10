@@ -39,46 +39,97 @@ class AutoFsMobileInstrumentationTest : InstrumentationTestCase() {
         super.tearDown()
     }
 
-    fun testSeparatePageLeavesLegacyFormWithoutReadAiPanel() {
+    fun testAddPackageOpensAutoFsAndHidesLegacyMenuEntry() {
         onMain {
-            assertNull(field(activity, "autoFsOrderField"))
-            assertFalse(texts(activity.window.decorView).any { it.contains("READ AI") })
-            openAutoFs()
+            assertEquals(MobileModules.autoFsPackage, field(activity, "currentModule"))
+            assertEquals("Add Package", (field(activity, "titleView") as TextView).text.toString())
             assertNotNull(field(activity, "autoFsOrderField"))
             assertTrue(texts(activity.window.decorView).any { it.contains("READ AI") })
             assertTrue(texts(activity.window.decorView).any { it.contains("Read photo again") })
+            @Suppress("UNCHECKED_CAST")
+            val visible = MainActivity::class.java.getDeclaredMethod("visibleModules")
+                .apply { isAccessible = true }.invoke(activity) as List<MobileModule>
+            assertFalse(visible.contains(MobileModules.addPackage))
+            assertEquals(listOf(MobileModules.autoFsPackage, MobileModules.laredoInventory, MobileModules.printer), visible)
+            assertFalse(texts(activity.window.decorView).any { it.contains("Oto FS") })
         }
-        capture("auto-fs-new-page.png")
+        capture("add-package.png")
+        captureForm("add-package-full.png")
+        val expectedFields = listOf("FS884516", "12", "23", "34", "5", "Draft notes")
         onMain {
-            open(MobileModules.addPackage)
-            assertNull(field(activity, "autoFsOrderField"))
-            assertFalse(texts(activity.window.decorView).any { it.contains("Read photo again") })
+            val oldDraft = android.os.Bundle().apply {
+                putStringArrayList("fields", ArrayList(listOf("OLD-TRACKING") + expectedFields))
+            }
+            MainActivity::class.java.getDeclaredMethod("restoreIntakeForm", android.os.Bundle::class.java)
+                .apply { isAccessible = true }.invoke(activity, oldDraft)
+            assertEquals(expectedFields, formInputs().map { it.text.toString() })
+        }
+        recreateActivity()
+        onMain {
+            assertEquals(MobileModules.autoFsPackage, field(activity, "currentModule"))
+            assertNotNull(field(activity, "autoFsOrderField"))
+            assertEquals("Add Package", (field(activity, "titleView") as TextView).text.toString())
+            assertEquals(expectedFields, formInputs().map { it.text.toString() })
         }
     }
 
-    fun testNormalSaveButtonStaysLockedAndSpinningAcrossRecreation() {
-        lateinit var vm: LaredoIntakeViewModel
-        lateinit var pending: SingleSubmission.Receipt<LaredoIntakeViewModel.Request, JSONObject>
-        onMain {
-            vm = ViewModelProvider(activity)[LaredoIntakeViewModel::class.java]
-            pending = SingleSubmission.Receipt(LaredoIntakeViewModel.Request(JSONObject(), 1.0, "LOCAL", token))
-            normalState(vm).value = pending
-            assertSaveButton(loading = true, enabled = false)
-            repeat(100) { saveButton().performClick() }
-            assertSame(pending, vm.state.value)
-            openAutoFs()
-            assertEquals(MobileModules.addPackage, field(activity, "currentModule"))
-            scrollToSave()
+    fun testDepotChoiceSurvivesResetReceiptAndFreshLaunch() {
+        onMain { assertSelectedDepot(null) }
+        listOf("A", "L", "R").forEach { code ->
+            onMain {
+                depotView(code).performClick()
+                assertSelectedDepot(code)
+                (field(activity, "intakeResetButton") as View).performClick()
+                assertSelectedDepot(code)
+                if (code == "L") {
+                    seedReceipt(model())
+                    receiptDialog().dismiss()
+                    assertSelectedDepot(code)
+                }
+            }
+            relaunchActivity()
+            onMain {
+                assertSelectedDepot(code)
+                assertEquals(View.VISIBLE, saveButton().visibility)
+            }
+            if (code == "L") captureForm("add-package-depot-l.png")
         }
-        capture("normal-save-loading.png")
-        recreateActivity()
         onMain {
-            assertSame(vm, ViewModelProvider(activity)[LaredoIntakeViewModel::class.java])
-            assertSame(pending, vm.state.value)
-            assertSaveButton(loading = true, enabled = false)
-            normalState(vm).value = null
-            assertSaveButton(loading = false, enabled = true)
+            depotView("W").performClick()
+            assertTrue((field(activity, "warehouseIntakeDialog") as Dialog).isShowing)
+            (field(activity, "warehouseIntakeDialog") as Dialog).dismiss()
         }
+        relaunchActivity()
+        onMain {
+            assertSelectedDepot("W")
+            assertEquals(View.GONE, saveButton().visibility)
+            assertNull(field(activity, "warehouseIntakeDialog"))
+            depotView("A").performClick()
+            assertSelectedDepot("A")
+            assertEquals(View.VISIBLE, saveButton().visibility)
+        }
+        relaunchActivity()
+        onMain { assertSelectedDepot("A") }
+    }
+
+    private fun depotView(code: String): View = (field(activity, "content") as View).findViewWithTag(code)
+    private fun assertSelectedDepot(expected: String?) {
+        listOf("A", "L", "R", "W").forEach { code -> assertEquals(code == expected, depotView(code).isSelected) }
+    }
+    private fun relaunchActivity() {
+        onMain { activity.finish() }
+        instrumentation.waitForIdleSync()
+        activity = instrumentation.startActivitySync(Intent().setClassName(instrumentation.targetContext.packageName, MainActivity::class.java.name)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
+        instrumentation.waitForIdleSync()
+    }
+
+    private fun formInputs(): List<EditText> {
+        fun inputs(view: View): List<EditText> =
+            if (view is EditText) listOf(view)
+            else if (view is ViewGroup) (0 until view.childCount).flatMap { inputs(view.getChildAt(it)) }
+            else emptyList()
+        return inputs(field(activity, "content") as View)
     }
 
     fun testAutoFsSaveButtonSpinsThroughLabelCheckAndUnlocksAfterReceipt() {
@@ -120,8 +171,6 @@ class AutoFsMobileInstrumentationTest : InstrumentationTestCase() {
         assertEquals(loading, (field(saveButton(), "animation") as android.animation.ValueAnimator).isStarted)
         assertEquals(enabled, (field(activity, "intakeResetButton") as View).isEnabled)
     }
-    @Suppress("UNCHECKED_CAST")
-    private fun normalState(vm: LaredoIntakeViewModel) = field(vm, "mutableState") as MutableLiveData<SingleSubmission.Receipt<LaredoIntakeViewModel.Request, JSONObject>?>
     private fun scrollToSave() {
         var parent = saveButton().parent
         while (parent != null) {
@@ -244,6 +293,22 @@ class AutoFsMobileInstrumentationTest : InstrumentationTestCase() {
         instrumentation.runOnMainSync { try { action() } catch (error: Throwable) { failure = error } }
         failure?.let { throw it }
     }
+    private fun captureForm(name: String) {
+        instrumentation.waitForIdleSync()
+        onMain {
+            val form = field(activity, "content") as View
+            val bitmap = Bitmap.createBitmap(form.width, form.height, Bitmap.Config.ARGB_8888)
+            try {
+                val canvas = android.graphics.Canvas(bitmap)
+                canvas.drawColor(android.graphics.Color.rgb(248, 250, 252))
+                form.draw(canvas)
+                val directory = instrumentation.targetContext.getExternalFilesDir("test-evidence")!!
+                directory.mkdirs()
+                File(directory, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            } finally { bitmap.recycle() }
+        }
+    }
+
     private fun capture(name: String) {
         instrumentation.waitForIdleSync()
         if (name.endsWith("save-loading.png")) {

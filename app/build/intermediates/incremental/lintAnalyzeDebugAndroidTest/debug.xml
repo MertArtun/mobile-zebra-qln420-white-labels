@@ -23,7 +23,7 @@
   </testFixturesSourceProviders>
   <artifact
       type="INSTRUMENTATION_TEST"
-      applicationId="com.fmna.zebraqln420.test"
+      applicationId="com.fmna.zebraqln420.autofstest.test"
       generatedResourceFolders="build\generated\res\resValues\androidTest\debug"
       desugaredMethodsFiles="C:\Users\ibrahim\.gradle\caches\transforms-4\e912bdb3362b4443f97e9a299d35dd8f\transformed\D8BackportedDesugaredMethods.txt">
   </artifact>

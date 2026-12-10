@@ -1,8 +1,8 @@
 1<?xml version="1.0" encoding="utf-8"?>
 2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-3    package="com.fmna.zebraqln420"
-4    android:versionCode="33"
-5    android:versionName="4.21" >
+3    package="com.fmna.zebraqln420.autofstest"
+4    android:versionCode="39"
+5    android:versionName="4.27" >
 6
 7    <uses-sdk
 8        android:minSdkVersion="26"
@@ -54,12 +54,12 @@
 31
 32    <permission
 32-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:22:5-24:47
-33        android:name="com.fmna.zebraqln420.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+33        android:name="com.fmna.zebraqln420.autofstest.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 33-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:23:9-81
 34        android:protectionLevel="signature" />
 34-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
 35
-36    <uses-permission android:name="com.fmna.zebraqln420.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+36    <uses-permission android:name="com.fmna.zebraqln420.autofstest.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
 36-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
 36-->[androidx.core:core:1.13.1] C:\Users\ibrahim\.gradle\caches\transforms-4\d41bdb47d79d799ce730de84721a3817\transformed\core-1.13.1\AndroidManifest.xml:26:22-94
 37
@@ -114,7 +114,7 @@
 64        <provider
 65            android:name="com.fmna.zebraqln420.UpdateFileProvider"
 65-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:21:13-47
-66            android:authorities="com.fmna.zebraqln420.updates"
+66            android:authorities="com.fmna.zebraqln420.autofstest.updates"
 66-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:22:13-59
 67            android:exported="false"
 67-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:23:13-37
@@ -130,7 +130,7 @@
 73        <provider
 74            android:name="com.fmna.zebraqln420.PhotoFileProvider"
 74-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:30:13-46
-75            android:authorities="com.fmna.zebraqln420.photos"
+75            android:authorities="com.fmna.zebraqln420.autofstest.photos"
 75-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:31:13-58
 76            android:exported="false"
 76-->C:\Users\ibrahim\Desktop\FMNA\mobile-zebra-qln420\app\src\main\AndroidManifest.xml:32:13-37
@@ -168,7 +168,7 @@
 94-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
 95            android:name="androidx.startup.InitializationProvider"
 95-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
-96            android:authorities="com.fmna.zebraqln420.androidx-startup"
+96            android:authorities="com.fmna.zebraqln420.autofstest.androidx-startup"
 96-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
 97            android:exported="false" >
 97-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ibrahim\.gradle\caches\transforms-4\aa34ca7ef5029263eb1e029dd6cd5543\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37

@@ -43,6 +43,8 @@ internal class PrinterSettingsPanel(
     private val applyButton = Button(context)
     private val testButton = Button(context)
     private val calibrateButton = Button(context)
+    private val tearOffButton = Button(context)
+    private val printModeMessage = TextView(context)
 
     init {
         orientation = VERTICAL
@@ -71,6 +73,24 @@ internal class PrinterSettingsPanel(
         addField(text("Darkness (0–30)", "Intensidad (0–30)"), darkness)
         darkness.hint = text("Blank: keep printer setting", "Vacío: mantener ajuste de impresora")
         addField(text("Media type", "Tipo de papel"), mediaChoice)
+        addView(TextView(context).apply {
+            text = text("Print mode", "Modo de impresión")
+            textSize = 15f
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(18), 0, dp(4))
+        })
+        addView(TextView(context).apply {
+            text = text("Switch from CUTTER to manual tear-off, then check alignment with FEED.",
+                "Cambia de CORTADOR a corte manual y comprueba la alineación con FEED.")
+            textSize = 13f
+        })
+        tearOffButton.text = text("Activate TEAR OFF", "Activar CORTE MANUAL")
+        tearOffButton.isAllCaps = false
+        tearOffButton.setOnClickListener { enableTearOff() }
+        addView(tearOffButton, LayoutParams(-1, dp(52)))
+        printModeMessage.textSize = 13f
+        printModeMessage.setPadding(0, dp(4), 0, dp(4))
+        addView(printModeMessage)
         addField(text("Vertical shift (+ down / − up)", "Desplazamiento vertical (+ abajo / − arriba)"), top)
         addField(text("Horizontal shift (+ left / − right)", "Desplazamiento horizontal (+ izquierda / − derecha)"), shift)
         addField(text("Tear-off position", "Posición de corte manual"), tear)
@@ -139,6 +159,7 @@ internal class PrinterSettingsPanel(
         shift.setText(format(unit.fromDots(settings.labelShiftDots)))
         tear.setText(settings.tearOffDots?.let { format(unit.fromDots(it)) }.orEmpty())
         message.text = ""
+        printModeMessage.text = ""
         binding = false
         updateButtons()
     }
@@ -224,11 +245,44 @@ internal class PrinterSettingsPanel(
         }
     }
 
+    private fun enableTearOff() {
+        if (sending) return
+        val selected = device ?: return
+        sending = true
+        updateButtons()
+        showPrintModeMessage(text("Applying and verifying TEAR OFF…", "Aplicando y verificando CORTE MANUAL…"))
+        printer.enableTearOff(selected) { result ->
+            sending = false
+            updateButtons()
+            if (device?.address == selected.address) {
+                result.onSuccess {
+                    showPrintModeMessage(text(
+                        "TEAR OFF verified on Zebra. Turn Zebra off and on, then press FEED to check alignment.",
+                        "CORTE MANUAL verificado en Zebra. Apaga y enciende Zebra y pulsa FEED para comprobar la alineación."))
+                }.onFailure { error ->
+                    val explanation = if (error is PrinterPrintModeMismatch) {
+                        text("Zebra still reports: ${error.actualMode}. TEAR OFF was not confirmed. Check the printer before trying again.",
+                            "Zebra todavía informa: ${error.actualMode}. No se confirmó CORTE MANUAL. Revisa la impresora antes de reintentar.")
+                    } else text(
+                        "Could not verify TEAR OFF on Zebra. Check the printer and reconnect before trying again; its mode may have changed.",
+                        "No se pudo verificar CORTE MANUAL en Zebra. Revisa la impresora y vuelve a conectar antes de reintentar; el modo puede haber cambiado.")
+                    showPrintModeMessage(explanation, true)
+                }
+            }
+        }
+    }
+
+    private fun showPrintModeMessage(value: String, error: Boolean = false) {
+        printModeMessage.text = value
+        printModeMessage.setTextColor(if (error) Color.rgb(185, 28, 28) else Color.rgb(21, 128, 61))
+    }
+
     private fun updateButtons() {
         val enabled = device != null && !sending
         applyButton.isEnabled = enabled
         testButton.isEnabled = enabled
         calibrateButton.isEnabled = enabled
+        tearOffButton.isEnabled = enabled
         mediaChoice.isEnabled = !sending
     }
     private fun showMessage(value: String, error: Boolean = false) { message.text = value; message.setTextColor(if (error) Color.rgb(185,28,28) else Color.rgb(21,128,61)) }

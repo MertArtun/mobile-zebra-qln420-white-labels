@@ -1,6 +1,20 @@
-# FMNA Warehouse Mobile — 4.23 Native
+# FMNA Warehouse Mobile — 4.27 Native
 
 Uygulama MainActivity ile açılır. Giriş, paket kabulü, Laredo listesi, etiket önizlemesi ve yazıcı seçimi Kotlin Android görünümleridir. WebView ekranı kullanılmaz ve warehouse web dosyaları APK'ya dahil edilmez. Eski WebView kaynakları geçmiş çalışma olarak klasörde tutulur; manifestte kayıtlı değildir.
+
+## 4.27 depo seçimini hatırlama ve FS kutusunu sadeleştirme
+
+A/L/R/W seçimi cihazda saklanır; form sıfırlandığında, kayıt sonucu kapandığında ve uygulama yeniden açıldığında aynı depo seçili gelir. Kullanıcı başka depoya dokununca kayıtlı seçim güncellenir. İlk kullanımda otomatik depo atanmaz. W hatırlandığında ana formdaki A/L/R Kaydet düğmesi gizli kalır; W'ye dokunarak ayrı Warehouse formu açılır.
+
+Paket detaylarındaki “Customer FS code.” açıklaması kaldırılmıştır. Mavi FS kutusunda yalnız “Read photo again / Volver a leer la foto” düğmesi vardır; başlık, açıklama ve okuma durum metinleri gösterilmez. Otomatik FS okuma, müşteri doğrulaması, alan doldurma ve yeniden okuma düğmesinin işlem kilidi korunur. Sürüm 4.27 / versionCode 39'dur.
+
+## 4.26 sadeleştirilmiş Add Package
+
+Paket ekleme formundan üst açıklama, fotoğraf/depo açıklaması, opsiyonel hasar fotoğrafı alanı, Inbound Tracking alanı, ölçü açıklaması ve Volumetric Weight/DESI göstergesi kaldırılmıştır. Boş açıklama satırları oluşturulmaz. Paket detaylarında yalnız FS alanı vardır. Etiket/paket fotoğrafı, otomatik FS okuma, birim dönüşümü, ölçü ve ağırlık doğrulaması, kayıt ve etiket akışı korunur. Gönderim sözleşmesindeki `image4` ve `inboundTracking` boş gönderilir; ayrı W depo formu değişmez. Eski form taslakları, kaldırılan takip alanı atlanarak yeni alan sırasına taşınır; yeniden oluşturulan ekranda FS/ölçü/not değerleri kaymaz. Dağıtım sürümü 4.26 / versionCode 38'dir.
+
+## 4.25 tek Add Package ekranı
+
+Normal paket ekleme sayfası menüden gizlenmiştir. Oto FS ekranı menüde, üst çubukta ve form başlığında “Add Package / Agregar paquete” adıyla görünür; girişten sonra ve uygulama yeniden açıldığında bu ekran açılır. Etiket fotoğrafından FS okuma, müşteri doğrulaması, A/L/R/W depo seçimi ve kayıt sonrası etiket/Box ID QR akışı korunur. Menüde yalnızca Add Package, Inventory ve Zebra Printer bulunur. 4.24 yazıcı ayarları bu sürümde de vardır. Dağıtım sürümü 4.25 / versionCode 37'dir.
 
 ## Yazdırma
 
@@ -202,3 +216,13 @@ Normal Add Package ve Add Package (Oto FS) aynı LoadingButton bileşenini kulla
 Sürüm 4.23 / versionCode 35 iki sayfayı da içerir. Android instrumentation testleri iki gerçek ekranda 100 hızlı basışı, yükleme göstergesini, reset kilidini ve ekran yeniden oluşturmayı sahte sonuçlarla doğrular; canlı paket oluşturmaz. Ayrı test uygulaması için `gradlew.bat -PautoFsTest=true connectedDebugAndroidTest` kullanılır. APK ve güncelleme dosyalarının hazırlanması sunucuya yayınlama anlamına gelmez.
 
 Aynı sürümde kargo etiketi önizlemesi başarılı yazıcı gönderiminden sonra otomatik kapanmaz. QR önizlemesi de açık kalır; her gönderim bittikten sonra Yazdır yeniden kullanılabilir. Pencereyi kullanıcı Kapat/geri ile kapatır. Yeniden yazdırma aynı hazırlanmış etiket/QR'ı kullanır, yeni paket veya taşıyıcı etiketi oluşturmaz. Bluetooth gönderimi fiziksel kâğıt çıkışını doğrulamaz; kâğıt bittiyse kullanıcı kâğıdı tamamlayıp tekrar Yazdır'a basabilir. Gönderim sırasında ek basışlar engellenir, kendiliğinden tekrar baskı yapılmaz.
+
+## 4.24 - Telefonda CORTE MANUAL / TEAR OFF
+
+Zebra Printer ayarlarında, kâğıt tipinin altında “Activar CORTE MANUAL / Activate TEAR OFF” düğmesi bulunur. Ekrandan CORTADOR modu değiştirilemeyen QLn420'ye bilgisayar gerekmeden seçili Bluetooth adresi üzerinden `^XA^MMT^XZ` gönderir. Bu ayrı işlem formdaki etiket ölçülerini, koyuluğu veya sensör ayarını uygulamaz; normal baskılara eklenmez.
+
+İşlem sıralı yazıcı kuyruğunda yeni bağlantı açar, `! U1 getvar "ezpl.print_mode"` yanıtını okur ve yalnızca `tear off` doğrulanırsa `^XA^JUS^XZ` ile kaydetme komutunu gönderir. CORTADOR veya başka bir mod, desteklenmeyen/bozuk yanıt, zaman aşımı, bağlantı kesilmesi veya kaydetme gönderim hatası başarı olarak gösterilmez. Otomatik tekrar, kalibrasyon veya test etiketi gönderilmez. İşlem sürerken ayar/kalibrasyon düğmeleri kilitlenir; seçili yazıcı değişirse eski cihazın sonucu yeni cihazda gösterilmez.
+
+Doğrulama yazıcının bildirdiği etkin modu kapsar; fiziksel FEED hizalamasını veya yeniden başlatma sonrası kalıcılığı ölçmez. Başarı mesajı Zebra'yı kapatıp açarak FEED kontrolünü ister. Sensör veya mekanik sorunun bu değişiklikle çözüldüğü iddia edilmez. 4.23 paket ekleme ve yeniden yazdırma özellikleri korunur.
+
+Kaynaklar: [Zebra ^MM / Print Mode](https://www.zebra.com/content/dam/support-dam/en/documentation/unrestricted/guide/software/zpl-zbi2-pg-en.pdf#page=305), [QLn SGD ayar karşılıkları](https://www.zebra.com/content/dam/support-dam/en/documentation/unrestricted/guide/software/cpcl-link-os-pg-en.pdf#page=248).

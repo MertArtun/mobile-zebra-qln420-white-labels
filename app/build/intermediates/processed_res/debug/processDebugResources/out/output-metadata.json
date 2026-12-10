@@ -4,15 +4,15 @@
     "type": "PROCESSED_RES",
     "kind": "Directory"
   },
-  "applicationId": "com.fmna.zebraqln420",
+  "applicationId": "com.fmna.zebraqln420.autofstest",
   "variantName": "debug",
   "elements": [
     {
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 33,
-      "versionName": "4.21",
+      "versionCode": 39,
+      "versionName": "4.27",
       "outputFile": "resources-debug.ap_"
     }
   ],

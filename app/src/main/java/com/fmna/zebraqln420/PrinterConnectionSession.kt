@@ -29,17 +29,28 @@ internal class PrinterConnectionSession {
 
     /** Called as one executor job. Reconnect to discard stale replies and post-reboot sockets. */
     fun configureTo(address: String, settings: PrinterSettings, create: () -> Connection) {
+        configureAndVerifyTo(address, settings.configurationZpl(), PrinterLabelLength.QUERY,
+            { PrinterLabelLength.verify(it, settings.heightDots) }, create)
+    }
+
+    fun enableTearOffTo(address: String, create: () -> Connection) {
+        configureAndVerifyTo(address, PrinterPrintMode.TEAR_OFF, PrinterPrintMode.QUERY,
+            PrinterPrintMode::verifyTearOff, create)
+    }
+
+    private fun configureAndVerifyTo(address: String, commands: String, query: String,
+        verify: (String) -> Unit, create: () -> Connection) {
         val target = connectionFor(address, true, create)
         try {
-            write(target, settings.configurationZpl().toByteArray(Charsets.UTF_8))
-            write(target, PrinterLabelLength.QUERY.toByteArray(Charsets.US_ASCII))
+            write(target, commands.toByteArray(Charsets.UTF_8))
+            write(target, query.toByteArray(Charsets.US_ASCII))
             val response = target.connection.readSgdValue()
             synchronized(lock) {
                 check(!stopped && active === target && target.connection.isConnected) {
                     "Yazıcı bağlantısı kapatıldı."
                 }
             }
-            PrinterLabelLength.verify(response, settings.heightDots)
+            verify(response)
             // Save only a verified explicit Apply, never on each print or on a failed query.
             write(target, PrinterLabelLength.SAVE.toByteArray(Charsets.US_ASCII))
         } catch (error: Exception) {

@@ -4,7 +4,7 @@
     "type": "COMPATIBLE_SCREEN_MANIFEST",
     "kind": "Directory"
   },
-  "applicationId": "com.fmna.zebraqln420",
+  "applicationId": "com.fmna.zebraqln420.autofstest",
   "variantName": "debug",
   "elements": []
 }
