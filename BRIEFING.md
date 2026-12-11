@@ -181,6 +181,7 @@ Gerçek uygulamanın ayar ekranı görüntüsü, o telefonun bu yazıcı için s
 
 - `fix/printer-calibration-status`: düzeltmeler + bu brifing. Varsayılan dal.
 - `feat/mobile-single-add-package`: taban (4.27). Karşılaştırma için.
+- Deneme APK'sı: GitHub Releases, `v4.27-test-diagnostics` (`FMNA-Zebra-TEST-4.27-test.apk`).
 - `docs/white-label-rolls/investigation/`: inceleme raporu (`00-rapor.md`) ve 7 ek. Yazıcıların tam Bluetooth/Wi-Fi adresleri ve kayıtlı ağ adları maskelendi. Saha fotoğrafları (kargo etiketlerinde alıcı bilgisi var) ve Zebra PDF'leri depoya konmadı; yerelde duruyor.
 
 Deneme APK'sını derlemek (macOS, JDK 17 ve Android SDK 34):
