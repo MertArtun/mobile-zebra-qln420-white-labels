@@ -121,13 +121,38 @@ class BluetoothPrinterManager(context: Context) {
         }
     }
 
-    internal fun calibrateGapLabels(printer: PrinterDevice, callback: (Result<Unit>) -> Unit) {
-        val settings = settingsFor(printer.address).copy(media = MediaTracking.GAP)
+    /** Calibrates with the media type the user selected; the profile changes only after a saved measurement. */
+    internal fun calibrate(printer: PrinterDevice, media: MediaTracking, callback: (Result<PrinterCalibrationResult>) -> Unit) {
+        val settings = settingsFor(printer.address).copy(media = media)
         val attempt = profiles.begin(printer.address, settings)
-        // Use the ordered transport directly, without label decoration or automatic replay.
-        sendTo(printer, settings.calibrationZpl()) { result ->
+        val complete: (Result<PrinterCalibrationResult>) -> Unit = { result ->
             profiles.finish(attempt, result.isSuccess)
-            callback(result) // Confirms delivery only; physical calibration finishes on Zebra.
+            callback(result)
+        }
+        try {
+            executor.execute {
+                val result = runCatching {
+                    session.calibrateTo(printer.address, settings, { createConnection(printer) })
+                        .also { preferences.edit().putString("last_address", printer.address).apply() }
+                }
+                main.post { complete(result) }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            main.post { complete(Result.failure(IllegalStateException("Yazıcı bağlantısı kapatıldı.", error))) }
+        }
+    }
+
+    internal fun readSettings(printer: PrinterDevice, names: List<String> = PrinterReadback.NAMES,
+        callback: (Result<PrinterReadout>) -> Unit) {
+        try {
+            executor.execute {
+                val result = runCatching {
+                    session.readSettingsFrom(printer.address, names) { createConnection(printer) }
+                }
+                main.post { callback(result) }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            main.post { callback(Result.failure(IllegalStateException("Yazıcı bağlantısı kapatıldı.", error))) }
         }
     }
 
@@ -183,8 +208,8 @@ class BluetoothPrinterManager(context: Context) {
             } finally { timeout.cancel(false) }
         }
 
-        override fun readSgdValue(): String {
-            val timeout = watchdog.schedule({ close() }, 8, TimeUnit.SECONDS)
+        override fun readSgdValue(timeoutSeconds: Long): String {
+            val timeout = watchdog.schedule({ close() }, timeoutSeconds, TimeUnit.SECONDS)
             try {
                 return PrinterLabelLength.readValue(target.inputStream)
             } finally { timeout.cancel(false) }

@@ -37,7 +37,10 @@ android {
     }
     buildTypes {
         debug {
-            if (providers.gradleProperty("autoFsTest").isPresent) applicationIdSuffix = ".autofstest"
+            if (providers.gradleProperty("autoFsTest").isPresent) {
+                applicationIdSuffix = ".autofstest"
+                versionNameSuffix = "-test"
+            }
         }
         release {
             signingConfig = signingConfigs.getByName("distribution")
@@ -58,6 +61,15 @@ android {
         jvmTarget = "17"
     }
     sourceSets.getByName("main").assets.setSrcDirs(emptyList<String>())
+}
+
+// The side-by-side test app must never be offered the production update, which it cannot install.
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        if (providers.gradleProperty("autoFsTest").isPresent) {
+            variant.outputs.forEach { output -> output.versionCode.set(output.versionCode.get()?.plus(9000)) }
+        }
+    }
 }
 
 dependencies {

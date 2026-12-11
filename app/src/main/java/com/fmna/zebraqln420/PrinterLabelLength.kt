@@ -13,10 +13,14 @@ internal object PrinterLabelLength {
     const val SAVE = "^XA\r\n^JUS\r\n^XZ\r\n"
 
     fun verify(response: String, expectedDots: Int) {
-        val match = Regex("\"([0-9]+)\"|([0-9]+)").matchEntire(response.trim())
-        val actual = match?.let { it.groupValues[1].ifEmpty { it.groupValues[2] }.toIntOrNull() }
-            ?: throw IOException("Zebra did not return a valid label length")
+        val actual = parse(response)
         if (actual != expectedDots) throw PrinterLabelLengthMismatch(expectedDots, actual)
+    }
+
+    fun parse(response: String): Int {
+        val match = Regex("\"([0-9]+)\"|([0-9]+)").matchEntire(response.trim())
+        return match?.let { it.groupValues[1].ifEmpty { it.groupValues[2] }.toIntOrNull() }
+            ?: throw IOException("Zebra did not return a valid label length")
     }
 
     /** The socket watchdog provides the time limit; this bounds memory and accepts CR/LF framing. */

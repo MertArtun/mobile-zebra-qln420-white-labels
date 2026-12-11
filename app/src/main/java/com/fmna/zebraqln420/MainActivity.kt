@@ -950,8 +950,10 @@ class MainActivity : AppCompatActivity() {
         }, matchWrap())
 
         var devices = runCatching { printer.pairedDevices() }.getOrElse { emptyList() }
+        val qrProfile = profileLine(qrSettings)
         val deviceSpinner = printerSpinner(devices, { devices }) { selected ->
             val next = printer.settingsFor(selected?.address)
+            qrProfile.text = next.describe(uiLanguage == "es")
             if (next != qrSettings) {
                 qrSettings = next
                 qrBitmap = QrCodeGenerator.createPackageQr(printBoxId, next)
@@ -961,6 +963,7 @@ class MainActivity : AppCompatActivity() {
         }
         card.addView(label(tr("Yazıcı")), matchWrap())
         card.addView(deviceSpinner, matchWrap(dp(50)))
+        card.addView(qrProfile, matchWrap())
 
         val zebraButton = primaryButton(tr("Zebra ile Yazdır"))
         var qrPrinting = false
@@ -1786,8 +1789,10 @@ class MainActivity : AppCompatActivity() {
                 text = if (preparing) tr("Etiket hazırlanıyor") else if (printing) tr("Gönderiliyor…") else tr("Zebra ile Yazdır")
             }
         }
+        val labelProfile = profileLine(initialSettings)
         val spinner = printerSpinner(devices, { devices }) { device ->
             val next = printer.settingsFor(device?.address)
+            labelProfile.text = next.describe(uiLanguage == "es")
             val currentGeneration = ++generation
             preview.rotation = if (next.orientation == PrintOrientation.INVERTED) 180f else 0f
             if (activeBitmap.width == next.widthDots && activeBitmap.height == next.heightDots) {
@@ -1817,7 +1822,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val copies = field(tr("Kopya"), InputType.TYPE_CLASS_NUMBER).apply { setText("1") }
-        panel.addView(label(tr("Zebra yazıcı"))); panel.addView(spinner, matchWrap(dp(50))); panel.addView(label(tr("Kopya"))); panel.addView(copies, matchWrap(dp(50)))
+        panel.addView(label(tr("Zebra yazıcı"))); panel.addView(spinner, matchWrap(dp(50))); panel.addView(labelProfile, matchWrap()); panel.addView(label(tr("Kopya"))); panel.addView(copies, matchWrap(dp(50)))
         dialog = AlertDialog.Builder(this).setTitle(tr("Etiket Yazdır")).setView(ScrollView(this).apply { addView(panel) })
             .setPositiveButton(tr("Zebra ile Yazdır"), null).setNegativeButton(tr("Kapat"), null).create()
         dialog.setCanceledOnTouchOutside(false)
@@ -2107,6 +2112,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private fun label(textValue: String) = TextView(this).apply { text = textValue; textSize = 13f; setTextColor(MUTED); setPadding(0, dp(8), 0, dp(5)) }
+    private fun profileLine(settings: PrinterSettings) = TextView(this).apply { text = settings.describe(uiLanguage == "es"); textSize = 12f; setTextColor(MUTED); setPadding(0, dp(4), 0, dp(6)) }
     private fun sectionTitle(textValue: String) = TextView(this).apply { text = textValue; textSize = 20f; setTextColor(TEXT); setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(8), 0, dp(10)) }
     private fun primaryButton(textValue: String) = Button(this).apply { text = textValue; textSize = 14f; isAllCaps = false; stateListAnimator = null; elevation = 0f; setTextColor(Color.WHITE); background = rounded(PRIMARY, PRIMARY, 12) }
     private fun secondaryButton(textValue: String, action: () -> Unit) = Button(this).apply { text = textValue; textSize = 13f; isAllCaps = false; stateListAnimator = null; elevation = 0f; setTextColor(PRIMARY); background = rounded(Color.WHITE, Color.rgb(226, 232, 240), 12); setOnClickListener { action() } }

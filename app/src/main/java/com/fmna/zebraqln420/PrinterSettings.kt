@@ -87,14 +87,29 @@ internal data class PrinterSettings(
     /** Apply the explicit length after media selection; the caller verifies it before saving. */
     fun configurationZpl(): String = "${mediaCommands()}^XA\r\n${formatCommands()}^XZ\r\n${labelLengthCommand()}"
 
-    /** Explicit user action only. Let QLn measure the stock before saving its calibration. */
-    fun calibrationZpl(): String {
+    /** Explicit user action only. Select the sensor and measure; the caller saves after reading the result. */
+    fun calibrationCommands(): String {
         require(media == MediaTracking.GAP || media == MediaTracking.MARK) {
             "Calibration requires gap or black-mark labels"
         }
-        // Zebra QLn calibration sequence: select the sensor, calibrate, then save.
         // Do not send ^LL afterwards: that would replace the measured label length.
-        return "${mediaCommands()}~JC\r\n^XA\r\n^JUS\r\n^XZ\r\n"
+        return "${mediaCommands()}~JC\r\n"
+    }
+
+    /** One line for print dialogs, so the operator sees which profile a job will use. */
+    fun describe(spanish: Boolean): String {
+        fun mm(dots: Int) = (dots * 25.4 / DPI).roundToInt()
+        val mediaName = when (media) {
+            MediaTracking.PRINTER_DEFAULT -> if (spanish) "Ajuste de impresora" else "Printer setting"
+            MediaTracking.GAP -> if (spanish) "Separación entre etiquetas" else "Gap"
+            MediaTracking.MARK -> if (spanish) "Marca negra" else "Black mark"
+            MediaTracking.CONTINUOUS -> if (spanish) "Continuo" else "Continuous"
+        }
+        val orientationName = when (orientation) {
+            PrintOrientation.NORMAL -> "Normal"
+            PrintOrientation.INVERTED -> if (spanish) "Girado 180°" else "Rotated 180°"
+        }
+        return "${mm(widthDots)} × ${mm(heightDots)} mm · $mediaName · $orientationName"
     }
 
     fun printCommands(zpl: String): String = mediaCommands() + labelLengthCommand() + decorate(zpl)

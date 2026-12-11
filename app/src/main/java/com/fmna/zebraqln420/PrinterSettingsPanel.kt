@@ -1,12 +1,19 @@
 package com.fmna.zebraqln420
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.graphics.Color
 import android.graphics.Typeface
 import android.text.InputType
 import android.view.View
 import android.widget.*
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 /** Edits a paired printer's profile and sends it over the same serialized Bluetooth connection. */
@@ -45,6 +52,22 @@ internal class PrinterSettingsPanel(
     private val calibrateButton = Button(context)
     private val tearOffButton = Button(context)
     private val printModeMessage = TextView(context)
+    private val diagnosticsPreferences = context.getSharedPreferences("fmna_printer_diagnostics", Context.MODE_PRIVATE)
+    private val log = DiagnosticLog({ diagnosticsPreferences.getString("log", "").orEmpty() },
+        { diagnosticsPreferences.edit().putString("log", it).apply() })
+    private val readButton = Button(context)
+    private val feedTestButton = Button(context)
+    private val printTestButton = Button(context)
+    private val prompt = TextView(context)
+    private val answerYes = Button(context)
+    private val answerNo = Button(context)
+    private var pendingAnswer: ((String) -> Unit)? = null
+    private val noteInput = EditText(context)
+    private val noteButton = Button(context)
+    private val logView = TextView(context)
+    private val copyButton = Button(context)
+    private val shareButton = Button(context)
+    private val clearButton = Button(context)
 
     init {
         orientation = VERTICAL
@@ -58,6 +81,7 @@ internal class PrinterSettingsPanel(
         target.textSize = 12f
         target.setPadding(0, dp(6), 0, dp(10))
         addView(target)
+        addDiagnostics()
         addField(text("Units (dimensions and offsets)", "Unidades (medidas y desplazamientos)"), units)
         addField(text("Label width", "Ancho de etiqueta"), widthInput)
         addField(text("Label height", "Alto de etiqueta"), heightInput)
@@ -118,8 +142,8 @@ internal class PrinterSettingsPanel(
         addView(calibrateButton, LayoutParams(-1, dp(50)))
         addView(TextView(context).apply {
             text = text(
-                "For labels with gaps. Selects gap sensing and feeds a few blank labels. Use after changing label size or to correct feeding.",
-                "Para etiquetas con separación. Activa el sensor de separación y avanza unas etiquetas en blanco. Úsalo al cambiar el tamaño o corregir el avance.")
+                "Uses the selected media type (gap or black mark). Feeds a few blank labels, shows the measured length and saves it only if it fits the label size. Use once after changing the roll type.",
+                "Usa el tipo de papel seleccionado (separación o marca negra). Avanza unas etiquetas en blanco, muestra el largo medido y lo guarda solo si coincide con la medida. Úsalo una vez al cambiar el tipo de rollo.")
             textSize = 12f
             setPadding(0, dp(4), 0, dp(8))
         })
@@ -160,6 +184,7 @@ internal class PrinterSettingsPanel(
         tear.setText(settings.tearOffDots?.let { format(unit.fromDots(it)) }.orEmpty())
         message.text = ""
         printModeMessage.text = ""
+        hidePrompt()
         binding = false
         updateButtons()
     }
@@ -187,6 +212,9 @@ internal class PrinterSettingsPanel(
         updateButtons()
         showMessage(text("Applying settings and checking label length…", "Aplicando ajustes y comprobando el largo…"))
         printer.configure(selected, settings) { result ->
+            record(selected, text("Apply to Zebra", "Aplicar a Zebra") + " · " + settings.describe(spanish), listOf(result.fold(
+                { "ok, length ${settings.heightDots} dots verified and saved" },
+                { error -> if (error is PrinterLabelLengthMismatch) "Zebra reports ${error.actualDots} dots; NOT saved" else "failed: ${error.message ?: error.javaClass.simpleName}" })))
             result.onFailure { error ->
                 sending = false; updateButtons()
                 if (device?.address == selected.address) {
@@ -224,26 +252,253 @@ internal class PrinterSettingsPanel(
     private fun calibrateLabels() {
         if (sending) return
         val selected = device ?: return
+        val media = MediaTracking.entries[mediaChoice.selectedItemPosition]
+        if (media != MediaTracking.GAP && media != MediaTracking.MARK) {
+            showMessage(text("Select \"Gap / web sensing\" or \"Black mark sensing\" as media type first.",
+                "Primero elige \"Separación entre etiquetas\" o \"Marca negra\" en Tipo de papel."), true)
+            return
+        }
         sending = true
         updateButtons()
-        showMessage(text("Sending calibration…", "Enviando calibración…"))
-        printer.calibrateGapLabels(selected) { result ->
+        showMessage(text("Calibrating… Zebra feeds a few labels. This can take up to a minute.",
+            "Calibrando… Zebra avanza unas etiquetas. Puede tardar hasta un minuto."))
+        printer.calibrate(selected, media) { result ->
             sending = false
             updateButtons()
-            if (device?.address == selected.address) {
-                if (result.isSuccess) {
-                    mediaChoice.setSelection(MediaTracking.entries.indexOf(MediaTracking.GAP))
-                    showMessage(text(
-                        "Calibration command sent. Wait until feeding stops, then turn Zebra off and on. Press FEED: one label should advance. Check the label dimensions before printing a test.",
-                        "Comando de calibración enviado. Espera a que termine el avance y apaga y enciende Zebra. Pulsa FEED: debe avanzar una etiqueta. Revisa las medidas antes de imprimir una prueba."))
-                } else {
-                    showMessage(text(
-                        "Calibration could not be confirmed. Check Zebra and the connection before trying again.",
-                        "No se pudo confirmar la calibración. Revisa Zebra y la conexión antes de volver a intentarlo."), true)
+            if (device?.address != selected.address) return@calibrate
+            record(selected, text("Calibrate", "Calibrar") + " · " + media.name, result.fold(
+                { listOf("before: ${it.beforeDots} dots, measured: ${it.measuredDots} dots, saved") },
+                { error -> listOf(if (error is PrinterCalibrationRejected)
+                    "before: ${error.beforeDots} dots, measured: ${error.measuredDots} dots, NOT saved (expected about ${error.expectedDots})"
+                    else "failed: ${error.message ?: error.javaClass.simpleName}") }))
+            result.onSuccess { measured ->
+                val now = length(measured.measuredDots)
+                val before = length(measured.beforeDots)
+                showMessage(if (measured.changed) text(
+                    "Zebra measured $now (before: $before) and saved it. Turn Zebra off and on, tap Disconnect and Connect, then press FEED: one label should advance.",
+                    "Zebra midió $now (antes: $before) y lo guardó. Apaga y enciende Zebra, pulsa Desconectar y Conectar, y luego FEED: debe avanzar una etiqueta.")
+                else text(
+                    "Zebra still reports $now, the same as before; the measurement may not have run. Turn Zebra off and on, tap Disconnect and Connect, then check with FEED.",
+                    "Zebra sigue informando $now, igual que antes; puede que no haya medido. Apaga y enciende Zebra, pulsa Desconectar y Conectar, y comprueba con FEED."),
+                    !measured.changed)
+            }.onFailure { error ->
+                showMessage(if (error is PrinterCalibrationRejected) text(
+                    "Zebra measured ${length(error.measuredDots)}; expected about ${length(error.expectedDots)}. Not saved. Turn Zebra off and on to discard it, then read the settings.",
+                    "Zebra midió ${length(error.measuredDots)}; se esperaba cerca de ${length(error.expectedDots)}. No se guardó. Apaga y enciende Zebra para descartarlo y luego lee los ajustes.")
+                else text(
+                    "Calibration could not be confirmed. Check Zebra and the connection before trying again.",
+                    "No se pudo confirmar la calibración. Revisa Zebra y la conexión antes de volver a intentarlo."), true)
+            }
+        }
+    }
+
+    private fun addDiagnostics() {
+        addView(TextView(context).apply {
+            text = text("Diagnostics", "Diagnóstico")
+            textSize = 15f
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(4), 0, dp(2))
+        })
+        addView(TextView(context).apply {
+            text = text("Each step is added to the record below. At the end tap \"Copy all\" and send it in a message.",
+                "Cada paso se agrega al registro de abajo. Al final pulsa \"Copiar todo\" y envíalo en un mensaje.")
+            textSize = 12f
+            setPadding(0, 0, 0, dp(6))
+        })
+        fun button(view: Button, en: String, es: String, action: () -> Unit) {
+            view.text = text(en, es)
+            view.isAllCaps = false
+            view.setOnClickListener { action() }
+            addView(view, LayoutParams(-1, dp(48)))
+        }
+        button(readButton, "1. Read Zebra settings", "1. Leer ajustes de Zebra") { readPrinterSettings() }
+        button(feedTestButton, "2. FEED test", "2. Prueba de FEED") { feedTest() }
+        button(printTestButton, "3. Print 10 test labels", "3. Imprimir 10 etiquetas de prueba") { confirmPrintTest() }
+        prompt.textSize = 14f
+        prompt.setTypeface(prompt.typeface, Typeface.BOLD)
+        prompt.setPadding(0, dp(8), 0, dp(4))
+        addView(prompt)
+        val answers = LinearLayout(context).apply { orientation = HORIZONTAL }
+        for (view in listOf(answerYes, answerNo)) {
+            view.isAllCaps = false
+            view.setOnClickListener { answer(view.text.toString()) }
+            answers.addView(view, LayoutParams(0, dp(52), 1f))
+        }
+        addView(answers)
+        hidePrompt()
+        noteInput.hint = text("Note: ruler measurements, roll code, what you saw…", "Nota: medidas con regla, código del rollo, lo que viste…")
+        noteInput.textSize = 14f
+        addView(noteInput, LayoutParams(-1, LayoutParams.WRAP_CONTENT))
+        button(noteButton, "Add note", "Agregar nota") {
+            val note = noteInput.text.toString().trim()
+            if (note.isNotEmpty()) { record(device, text("Note", "Nota"), listOf(note)); noteInput.setText("") }
+        }
+        logView.textSize = 11f
+        logView.typeface = Typeface.MONOSPACE
+        logView.setTextIsSelectable(true)
+        logView.setPadding(dp(8), dp(8), dp(8), dp(8))
+        logView.setBackgroundColor(Color.rgb(244, 244, 245))
+        addView(logView, LayoutParams(-1, LayoutParams.WRAP_CONTENT))
+        val actions = LinearLayout(context).apply { orientation = HORIZONTAL }
+        for ((view, label) in listOf(copyButton to text("Copy all", "Copiar todo"),
+            shareButton to text("Share", "Compartir"), clearButton to text("Clear", "Borrar"))) {
+            view.text = label
+            view.isAllCaps = false
+            actions.addView(view, LayoutParams(0, dp(48), 1f))
+        }
+        copyButton.setOnClickListener {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Zebra", log.text()))
+            Toast.makeText(context, text("Copied. Paste it into the message.", "Copiado. Pégalo en el mensaje."), Toast.LENGTH_SHORT).show()
+        }
+        shareButton.setOnClickListener {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, log.text())
+            context.startActivity(Intent.createChooser(send, text("Share", "Compartir")))
+        }
+        clearButton.setOnClickListener {
+            AlertDialog.Builder(context)
+                .setMessage(text("Delete the whole record?", "¿Borrar todo el registro?"))
+                .setPositiveButton(text("Delete", "Borrar")) { _, _ -> log.clear(); refreshLog() }
+                .setNegativeButton(text("Cancel", "Cancelar"), null)
+                .show()
+        }
+        addView(actions)
+        refreshLog()
+    }
+
+    private fun record(printerDevice: PrinterDevice?, title: String, lines: List<String>) {
+        if (log.text().isEmpty()) {
+            log.append("FMNA Zebra " + SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()), listOf(
+                "Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}",
+                "This app: ${context.packageName} ${installedVersion(context.packageName) ?: "?"}",
+                "FMNA+ Warehouse: ${installedVersion(MAIN_PACKAGE) ?: "not found"}"))
+        }
+        val time = SimpleDateFormat("HH:mm", Locale.US).format(Date())
+        val printerName = printerDevice?.let { " · ${it.name} (${it.address})" }.orEmpty()
+        log.append("$time$printerName · $title", lines)
+        refreshLog()
+    }
+
+    private fun refreshLog() {
+        val current = log.text()
+        logView.text = current.ifEmpty { text("(empty record)", "(registro vacío)") }
+        listOf(copyButton, shareButton, clearButton).forEach { it.isEnabled = current.isNotEmpty() }
+    }
+
+    private fun ask(question: String, yes: String, no: String, onAnswer: (String) -> Unit) {
+        prompt.text = question
+        prompt.visibility = View.VISIBLE
+        answerYes.text = yes
+        answerNo.text = no
+        (answerYes.parent as View).visibility = View.VISIBLE
+        pendingAnswer = onAnswer
+    }
+
+    private fun answer(choice: String) {
+        val callback = pendingAnswer ?: return
+        hidePrompt()
+        callback(choice)
+    }
+
+    private fun hidePrompt() {
+        pendingAnswer = null
+        prompt.text = ""
+        prompt.visibility = View.GONE
+        (answerYes.parent as? View)?.visibility = View.GONE
+    }
+
+    private fun busy(value: Boolean) {
+        sending = value
+        updateButtons()
+    }
+
+    private fun readPrinterSettings() {
+        if (sending) return
+        val selected = device ?: return
+        busy(true)
+        printer.readSettings(selected) { result ->
+            busy(false)
+            if (device?.address != selected.address) return@readSettings
+            val profile = text("Phone profile: ", "Perfil del teléfono: ") + printer.settingsFor(selected.address).describe(spanish)
+            record(selected, text("Zebra settings", "Ajustes de Zebra"), listOf(profile) + result.fold(
+                { reply -> reply.values.map { (name, value) -> "$name: $value" } + listOfNotNull(reply.missing?.let { "no reply: $it" }) },
+                { listOf(text("Could not connect to Zebra.", "No se pudo conectar con Zebra.")) }))
+        }
+    }
+
+    /** Reads the gap counter, lets the operator act on the printer, then reads it again. */
+    private fun measureAround(selected: PrinterDevice, title: String, action: (done: () -> Unit) -> Unit,
+        question: String, yes: String, no: String) {
+        busy(true)
+        printer.readSettings(selected, PrinterDiagnostics.COUNTERS) { before ->
+            busy(false)
+            if (device?.address != selected.address) return@readSettings
+            val counters = before.getOrElse {
+                record(selected, title, listOf(text("Could not connect to Zebra.", "No se pudo conectar con Zebra.")))
+                return@readSettings
+            }
+            action {
+                ask(question, yes, no) { choice ->
+                    busy(true)
+                    printer.readSettings(selected, PrinterDiagnostics.COUNTERS) { after ->
+                        busy(false)
+                        record(selected, title, listOf(text("Answer: ", "Respuesta: ") + choice) + after.fold(
+                            { PrinterDiagnostics.counterChanges(counters, it) },
+                            { listOf(text("Could not read the counters again.", "No se pudieron leer los contadores otra vez.")) }))
+                    }
                 }
             }
         }
     }
+
+    private fun feedTest() {
+        if (sending) return
+        val selected = device ?: return
+        measureAround(selected, text("FEED test", "Prueba de FEED"), { done -> done() },
+            text("Open the cover, pull the paper out about 3 cm by hand, close the cover and press FEED twice. Does the perforation line stop exactly at the tear teeth?",
+                "Abre la tapa, jala el papel unos 3 cm con la mano, cierra la tapa y presiona FEED 2 veces. ¿La línea perforada queda justo en los dientes de corte?"),
+            text("Yes, at the teeth", "Sí, en los dientes"), text("No, it is off", "No, queda corrida"))
+    }
+
+    private fun confirmPrintTest() {
+        if (sending || device == null) return
+        AlertDialog.Builder(context)
+            .setMessage(text("Print 10 test labels now? Do not touch FEED or the cover while they print.",
+                "¿Imprimir 10 etiquetas de prueba ahora? No toques FEED ni la tapa mientras imprime."))
+            .setPositiveButton(text("Print", "Imprimir")) { _, _ -> printTest() }
+            .setNegativeButton(text("Cancel", "Cancelar"), null)
+            .show()
+    }
+
+    private fun printTest() {
+        val selected = device ?: return
+        val settings = printer.settingsFor(selected.address)
+        measureAround(selected, text("10 test labels", "10 etiquetas de prueba") + " · " + settings.describe(spanish), { done ->
+            busy(true)
+            printLabels(selected, settings, TEST_LABELS) { result ->
+                busy(false)
+                result.onFailure { record(selected, text("10 test labels", "10 etiquetas de prueba"),
+                    listOf(text("Printing stopped: ", "La impresión se detuvo: ") + (it.message ?: it.javaClass.simpleName))) }
+                done()
+            }
+        }, text("Wait until all labels are out. Were there blank labels between the printed ones?",
+                "Espera a que salgan todas. ¿Salieron etiquetas en blanco entre las impresas?"),
+            text("Yes, blank labels", "Sí, hubo en blanco"), text("No blank labels", "No, ninguna en blanco"))
+    }
+
+    private fun printLabels(selected: PrinterDevice, settings: PrinterSettings, remaining: Int, done: (Result<Unit>) -> Unit) {
+        if (remaining == 0) return done(Result.success(Unit))
+        printer.printTo(selected, ZplLabelBuilder.testLabel(selected.name, settings), settings) { result ->
+            if (result.isFailure) done(result) else printLabels(selected, settings, remaining - 1, done)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun installedVersion(packageName: String): String? = runCatching {
+        context.packageManager.getPackageInfo(packageName, 0).versionName
+    }.getOrNull()
+
+    private fun length(dots: Int) = "${format(unit.fromDots(dots))} ${unit.name.lowercase(Locale.ROOT)}"
 
     private fun enableTearOff() {
         if (sending) return
@@ -283,6 +538,9 @@ internal class PrinterSettingsPanel(
         testButton.isEnabled = enabled
         calibrateButton.isEnabled = enabled
         tearOffButton.isEnabled = enabled
+        listOf(readButton, feedTestButton, printTestButton).forEach { it.isEnabled = enabled }
+        answerYes.isEnabled = !sending
+        answerNo.isEnabled = !sending
         mediaChoice.isEnabled = !sending
     }
     private fun showMessage(value: String, error: Boolean = false) { message.text = value; message.setTextColor(if (error) Color.rgb(185,28,28) else Color.rgb(21,128,61)) }
@@ -296,5 +554,10 @@ internal class PrinterSettingsPanel(
     private fun addField(title: String, field: View) {
         addView(TextView(context).apply { text = title; textSize = 13f; setPadding(0, dp(12), 0, dp(3)) })
         addView(field, LayoutParams(-1, dp(50)))
+    }
+
+    private companion object {
+        const val MAIN_PACKAGE = "com.fmna.zebraqln420"
+        const val TEST_LABELS = 10
     }
 }

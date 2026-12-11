@@ -132,7 +132,7 @@ class PrinterSettingsTest {
             assertTrue(print.indexOf(command) < print.indexOf("^XA"))
             assertTrue(settings.configurationZpl().endsWith(command))
             if (media == MediaTracking.GAP || media == MediaTracking.MARK) {
-                assertFalse(settings.calibrationZpl().contains("zpl.label_length"))
+                assertFalse(settings.calibrationCommands().contains("zpl.label_length"))
             }
         }
         assertEquals("! U1 setvar \"zpl.label_length\" \"812\"\r\n",
@@ -140,16 +140,16 @@ class PrinterSettingsTest {
     }
 
     @Test
-    fun calibrationSelectsTheSensorBeforeMeasuringAndSavingWithoutOverwritingTheMeasuredLength() {
+    fun calibrationSelectsTheSelectedSensorBeforeMeasuringAndLeavesSavingToTheVerifiedSession() {
         for ((media, sensor) in listOf(MediaTracking.GAP to "gap", MediaTracking.MARK to "bar")) {
             val settings = PrinterSettings(widthDots = 609, heightDots = 1015, darkness = 20,
                 orientation = PrintOrientation.INVERTED, media = media, tearOffDots = 18,
                 labelTopDots = 12, labelShiftDots = -8)
-            val commands = settings.calibrationZpl()
+            val commands = settings.calibrationCommands()
             assertEquals("! U1 setvar \"media.type\" \"label\"\r\n" +
                 "! U1 setvar \"media.sense_mode\" \"$sensor\"\r\n" +
-                "~JC\r\n^XA\r\n^JUS\r\n^XZ\r\n", commands)
-            for (command in listOf("^LL", "^PW", "^FO", "^FD", "^GF", "^PQ", "~JA", "~SD", "~TA")) {
+                "~JC\r\n", commands)
+            for (command in listOf("^LL", "^PW", "^FO", "^FD", "^GF", "^PQ", "~JA", "~SD", "~TA", "^JUS")) {
                 assertFalse("Calibration must not print or overwrite settings: $command", commands.contains(command))
             }
         }
@@ -159,9 +159,19 @@ class PrinterSettingsTest {
     fun calibrationRequiresAnExplicitLabelSensor() {
         for (media in listOf(MediaTracking.PRINTER_DEFAULT, MediaTracking.CONTINUOUS)) {
             assertThrows(IllegalArgumentException::class.java) {
-                PrinterSettings(media = media).calibrationZpl()
+                PrinterSettings(media = media).calibrationCommands()
             }
         }
+    }
+
+    @Test
+    fun printDialogSummaryNamesSizeMediaAndOrientation() {
+        assertEquals("102 × 152 mm · Separación entre etiquetas · Normal",
+            PrinterSettings(media = MediaTracking.GAP).describe(spanish = true))
+        assertEquals("102 × 152 mm · Black mark · Rotated 180°",
+            PrinterSettings(media = MediaTracking.MARK, orientation = PrintOrientation.INVERTED).describe(spanish = false))
+        assertEquals("100 × 150 mm · Printer setting · Normal",
+            PrinterSettings(widthDots = 803, heightDots = 1199).describe(spanish = false))
     }
 
     @Test

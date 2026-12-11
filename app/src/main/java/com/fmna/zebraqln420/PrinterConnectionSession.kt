@@ -6,7 +6,7 @@ internal class PrinterConnectionSession {
         val isConnected: Boolean
         fun connect()
         fun write(bytes: ByteArray)
-        fun readSgdValue(): String
+        fun readSgdValue(timeoutSeconds: Long = 8): String
         fun close()
     }
 
@@ -36,6 +36,64 @@ internal class PrinterConnectionSession {
     fun enableTearOffTo(address: String, create: () -> Connection) {
         configureAndVerifyTo(address, PrinterPrintMode.TEAR_OFF, PrinterPrintMode.QUERY,
             PrinterPrintMode::verifyTearOff, create)
+    }
+
+    /**
+     * Fresh socket: read the stored length, select the sensor and measure with ~JC, then poll until the
+     * length changes. Save only a plausible measurement; a 1-inch result is left unsaved in RAM.
+     */
+    fun calibrateTo(address: String, settings: PrinterSettings, create: () -> Connection,
+        pause: (Long) -> Unit = { Thread.sleep(it) }): PrinterCalibrationResult {
+        val commands = settings.calibrationCommands()
+        val target = connectionFor(address, true, create)
+        try {
+            val before = queryLength(target, 8)
+            write(target, commands.toByteArray(Charsets.UTF_8))
+            var measured = before
+            for (poll in 1..PrinterCalibration.POLLS) {
+                pause(PrinterCalibration.POLL_MILLIS)
+                measured = queryLength(target, PrinterCalibration.READ_SECONDS)
+                if (measured != before) break
+            }
+            if (!PrinterCalibration.isPlausible(measured, settings.heightDots)) {
+                throw PrinterCalibrationRejected(before, measured, settings.heightDots)
+            }
+            write(target, PrinterLabelLength.SAVE.toByteArray(Charsets.US_ASCII))
+            return PrinterCalibrationResult(before, measured)
+        } catch (error: Exception) {
+            close(target)
+            throw error
+        }
+    }
+
+    /** Read-only diagnosis on a fresh socket. Stops at the first missing reply; never writes settings. */
+    fun readSettingsFrom(address: String, names: List<String>, create: () -> Connection): PrinterReadout {
+        val target = connectionFor(address, true, create)
+        val values = mutableListOf<Pair<String, String>>()
+        for (name in names) {
+            val value = try {
+                write(target, PrinterReadback.query(name).toByteArray(Charsets.US_ASCII))
+                target.connection.readSgdValue().also { ensureActive(target) }
+            } catch (error: Exception) {
+                close(target)
+                return PrinterReadout(values, name)
+            }
+            values += name to PrinterReadback.display(value)
+        }
+        return PrinterReadout(values, null)
+    }
+
+    private fun queryLength(target: Target, timeoutSeconds: Long): Int {
+        write(target, PrinterLabelLength.QUERY.toByteArray(Charsets.US_ASCII))
+        val response = target.connection.readSgdValue(timeoutSeconds)
+        ensureActive(target)
+        return PrinterLabelLength.parse(response)
+    }
+
+    private fun ensureActive(target: Target) {
+        synchronized(lock) {
+            check(!stopped && active === target && target.connection.isConnected) { "Yazıcı bağlantısı kapatıldı." }
+        }
     }
 
     private fun configureAndVerifyTo(address: String, commands: String, query: String,

@@ -11,6 +11,11 @@
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.CAMERA" />
 
+    <!-- The side-by-side test build reports which production app version is installed. -->
+    <queries>
+        <package android:name="com.fmna.zebraqln420" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@drawable/ic_launcher"

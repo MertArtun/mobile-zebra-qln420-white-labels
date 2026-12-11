@@ -307,6 +307,106 @@ class PrinterConnectionSessionTest {
         assertNull(session.connectedAddress)
     }
 
+    @Test fun calibrationReadsTheStoredLengthMeasuresAndSavesAPlausibleNewLengthOnAFreshSocket() {
+        val session = PrinterConnectionSession()
+        val old = FakeConnection()
+        session.connect("AA:01") { old }
+        val fresh = FakeConnection().apply { responses.addAll(listOf("\"1218\"", "\"1218\"", "\"1246\"")) }
+        val settings = PrinterSettings(media = MediaTracking.GAP)
+        val pauses = mutableListOf<Long>()
+
+        val result = session.calibrateTo("AA:01", settings, { fresh }) { pauses.add(it) }
+
+        assertEquals(PrinterCalibrationResult(1218, 1246), result)
+        assertTrue(result.changed)
+        assertEquals(1, old.closes)
+        assertEquals(listOf(PrinterLabelLength.QUERY, settings.calibrationCommands(), PrinterLabelLength.QUERY,
+            PrinterLabelLength.QUERY, PrinterLabelLength.SAVE), fresh.writes)
+        assertEquals(listOf(8L, PrinterCalibration.READ_SECONDS, PrinterCalibration.READ_SECONDS), fresh.readTimeouts)
+        assertEquals(2, pauses.size)
+        assertEquals("AA:01", session.connectedAddress)
+    }
+
+    @Test fun aOneInchMeasurementIsNeverSavedAndTheSocketIsClosed() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection().apply { responses.addAll(listOf("\"1218\"", "\"212\"")) }
+        val settings = PrinterSettings(media = MediaTracking.GAP)
+
+        val error = runCatching { session.calibrateTo("AA:01", settings, { connection }) {} }.exceptionOrNull()
+
+        assertTrue(error is PrinterCalibrationRejected)
+        error as PrinterCalibrationRejected
+        assertEquals(1218, error.beforeDots)
+        assertEquals(212, error.measuredDots)
+        assertFalse(connection.writes.contains(PrinterLabelLength.SAVE))
+        assertEquals(1, connection.closes)
+        assertNull(session.connectedAddress)
+    }
+
+    @Test fun anUnchangedLengthIsReportedAsUnchangedAfterAllPolls() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection().apply { response = "\"1230\"" }
+        var pauses = 0
+        val result = session.calibrateTo("AA:01", PrinterSettings(media = MediaTracking.MARK), { connection }) { pauses++ }
+
+        assertFalse(result.changed)
+        assertEquals(PrinterCalibration.POLLS, pauses)
+        assertEquals(1 + PrinterCalibration.POLLS, connection.reads)
+        assertEquals(PrinterLabelLength.SAVE, connection.writes.last())
+        assertTrue(connection.writes.contains(PrinterSettings(media = MediaTracking.MARK).calibrationCommands()))
+    }
+
+    @Test fun calibrationWithoutAReplyIsNotSavedOrRetried() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection().apply { readError = IOException("Read timed out") }
+        var creations = 0
+        val result = runCatching {
+            session.calibrateTo("AA:01", PrinterSettings(media = MediaTracking.GAP), { creations++; connection }) {}
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(1, creations)
+        assertEquals(listOf(PrinterLabelLength.QUERY), connection.writes)
+        assertNull(session.connectedAddress)
+    }
+
+    @Test fun calibrationRefusesMediaWithoutASensorBeforeConnecting() {
+        val session = PrinterConnectionSession()
+        for (media in listOf(MediaTracking.PRINTER_DEFAULT, MediaTracking.CONTINUOUS)) {
+            val result = runCatching { session.calibrateTo("AA:01", PrinterSettings(media = media), { fail("Connected"); FakeConnection() }) {} }
+            assertTrue(result.exceptionOrNull() is IllegalArgumentException)
+        }
+    }
+
+    @Test fun readingSettingsOnlyQueriesAndStopsAtTheFirstMissingReply() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection().apply {
+            responses.addAll(listOf("\"V68.20.15Z\"", "\"gap/notch\""))
+            onRead = { if (reads == 3) readError = IOException("Read timed out") }
+        }
+        val names = listOf("appl.name", "ezpl.media_type", "zpl.label_length", "media.printmode")
+
+        val readout = session.readSettingsFrom("AA:01", names) { connection }
+
+        assertEquals(listOf("appl.name" to "V68.20.15Z", "ezpl.media_type" to "gap/notch"), readout.values)
+        assertEquals("zpl.label_length", readout.missing)
+        assertEquals(names.take(3).map(PrinterReadback::query), connection.writes)
+        assertFalse(connection.writes.any { it.contains("setvar") || it.contains("^JUS") || it.contains("~JC") })
+        assertEquals(1, connection.closes)
+        assertNull(session.connectedAddress)
+    }
+
+    @Test fun aCompleteReadoutKeepsTheConnectionForTheNextJob() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection().apply { response = "\"?\"" }
+        val readout = session.readSettingsFrom("AA:01", PrinterReadback.NAMES) { connection }
+
+        assertNull(readout.missing)
+        assertEquals(PrinterReadback.NAMES.size, readout.values.size)
+        assertTrue(readout.values.all { it.second == "?" })
+        assertEquals("AA:01", session.connectedAddress)
+    }
+
     private class FakeConnection : PrinterConnectionSession.Connection {
         @Volatile override var isConnected = false
         var connects = 0
@@ -318,9 +418,11 @@ class PrinterConnectionSessionTest {
         var onWrite: ((String) -> Unit)? = null
         var onRead: (() -> Unit)? = null
         var response = "\"1218\""
+        val responses = ArrayDeque<String>()
         var readError: Exception? = null
         var reads = 0
         var writesAtRead = 0
+        val readTimeouts = mutableListOf<Long>()
 
         override fun connect() {
             connects++
@@ -341,12 +443,13 @@ class PrinterConnectionSessionTest {
             isConnected = false
         }
 
-        override fun readSgdValue(): String {
+        override fun readSgdValue(timeoutSeconds: Long): String {
             reads++
             writesAtRead = writes.size
+            readTimeouts.add(timeoutSeconds)
             onRead?.invoke()
             readError?.let { throw it }
-            return response
+            return responses.removeFirstOrNull() ?: response
         }
     }
 }
