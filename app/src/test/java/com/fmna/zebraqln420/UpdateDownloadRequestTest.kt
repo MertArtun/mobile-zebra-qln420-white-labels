@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.URI
+import java.net.URL
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -167,6 +168,32 @@ class UpdateDownloadRequestTest {
             assertTrue(query.startsWith("check="))
             assertFalse(query.contains('&'))
             UUID.fromString(query.removePrefix("check="))
+        }
+    }
+
+    @Test
+    fun rollUpdatesReadThePublicFeedAndDownloadTheVersionedAsset() {
+        val feed = URI(UpdateDownloadRequest.manifestUrl(UpdateSource.ROLL))
+        assertEquals("github.com", feed.host)
+        assertTrue(feed.path.endsWith("/releases/latest/download/roll-update.json"))
+        val apk = URI(UpdateDownloadRequest.download(9140, currentHash, source = UpdateSource.ROLL) { it })
+        assertTrue(apk.path.endsWith("/releases/download/roll-9140/FMNA-Zebra-ROLL.apk"))
+        assertEquals("v=9140&sha256=$currentHash", apk.query)
+    }
+
+    @Test
+    fun onlyTheRollChannelCanFollowApprovedHttpsReleaseRedirects() {
+        val start = URL(UpdateSource.ROLL.manifestUrl)
+        assertEquals("github.com", UpdateSource.ROLL.redirectTarget(start,
+            "/MertArtun/mobile-zebra-qln420-white-labels/releases/download/roll-9140/roll-update.json").host)
+        assertEquals("release-assets.githubusercontent.com", UpdateSource.ROLL.redirectTarget(start,
+            "https://release-assets.githubusercontent.com/asset").host)
+        for (target in listOf("http://github.com/file", "https://elsewhere.example/file",
+            "https://user@github.com/file", "https://github.com:444/file")) {
+            assertThrows(IllegalArgumentException::class.java) { UpdateSource.ROLL.redirectTarget(start, target) }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            UpdateSource.PRODUCTION.redirectTarget(start, "https://github.com/file")
         }
     }
 

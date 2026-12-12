@@ -26,13 +26,16 @@ import java.io.IOException
 import java.io.InterruptedIOException
 import java.io.OutputStream
 import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
 /** User-requested updates stay inside the app until Android asks for installation consent. */
-class AppUpdateInstaller(private val activity: Activity, private val spanish: () -> Boolean) {
+internal class AppUpdateInstaller(
+    private val activity: Activity,
+    private val source: UpdateSource,
+    private val spanish: () -> Boolean
+) {
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var closed = false
@@ -70,7 +73,7 @@ class AppUpdateInstaller(private val activity: Activity, private val spanish: ()
     fun install(versionCode: Long, versionName: String, apkUrl: String, sha256: String) {
         if (inactive() || activeJob != null || waitingForPermission || permissionDialog != null) return
         val checksum = runCatching {
-            require(versionCode > 0 && apkUrl == AppUpdater.APK_URL) { "Unexpected update source" }
+            require(versionCode > 0 && apkUrl == source.apkUrl(versionCode)) { "Unexpected update source" }
             UpdateArtifactValidation.normalizeSha256(sha256)
         }.getOrElse { showFailure(UpdateStep.PACKAGE, it); return }
         pendingApk = null
@@ -182,7 +185,7 @@ class AppUpdateInstaller(private val activity: Activity, private val spanish: ()
         // A previous Activity's canceled worker must never remove a new worker's partial file.
         val partial = File.createTempFile("update-${job.versionCode}-pending-", ".apk", directory)
         try {
-            UpdateDownloadRequest.download(job.versionCode, job.sha256, job::checkCancelled) { url ->
+            UpdateDownloadRequest.download(job.versionCode, job.sha256, job::checkCancelled, source) { url ->
                 downloadApk(job, url, partial)
             }
             job.checkCancelled()
@@ -202,18 +205,9 @@ class AppUpdateInstaller(private val activity: Activity, private val spanish: ()
         try {
             job.checkCancelled()
             job.step = UpdateStep.DOWNLOAD
-            connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15000
-                readTimeout = 30000
-                instanceFollowRedirects = false
-                useCaches = false
-                setRequestProperty("Cache-Control", "no-cache")
-                setRequestProperty("Accept-Encoding", "identity")
-            }
-            job.connection = connection
-            job.checkCancelled()
-            check(connection.responseCode == HttpURLConnection.HTTP_OK) {
-                "Update download failed: HTTP ${connection.responseCode}"
+            connection = source.connect(url, 30_000) {
+                job.connection = it
+                job.checkCancelled()
             }
             val length = connection.contentLengthLong.takeIf { it >= 0 }
             var lastProgressAt = 0L

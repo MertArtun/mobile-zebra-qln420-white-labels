@@ -7,13 +7,16 @@ import android.os.Looper
 import android.widget.Toast
 import androidx.annotation.MainThread
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.Executors
 
 /** Distribution updates download inside the app and use Android's signed APK installer. */
-class AppUpdater(private val activity: Activity, private val spanish: () -> Boolean) {
-    private val installer = AppUpdateInstaller(activity, spanish)
+internal class AppUpdater(
+    private val activity: Activity,
+    private val source: UpdateSource = UpdateSource.PRODUCTION,
+    private val canPrompt: () -> Boolean = { true },
+    private val spanish: () -> Boolean
+) {
+    private val installer = AppUpdateInstaller(activity, source, spanish)
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     @Suppress("DEPRECATION")
@@ -33,6 +36,7 @@ class AppUpdater(private val activity: Activity, private val spanish: () -> Bool
     private var manualRequested = false
     private var notifyAvailableRequested = false
     private var updatePrompt: AlertDialog? = null
+    private var lastRollPromptVersion: Long? = null
     @Volatile
     private var closed = false
     private fun text(en: String, es: String) = if (spanish()) es else en
@@ -66,20 +70,13 @@ class AppUpdater(private val activity: Activity, private val spanish: () -> Bool
         val useSpanish = spanish()
         executor.execute {
             val result = runCatching {
-                val connection = (URL(UpdateDownloadRequest.manifestUrl()).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 10000
-                    readTimeout = 10000
-                    instanceFollowRedirects = false
-                    useCaches = false
-                    setRequestProperty("Cache-Control", "no-cache")
-                }
+                val connection = source.connect(UpdateDownloadRequest.manifestUrl(source), 10_000)
                 try {
-                    check(connection.responseCode == 200) { "HTTP ${connection.responseCode}" }
                     val bytes = connection.inputStream.use { it.readBytesLimited(65536) }
                     val json = JSONObject(String(bytes, Charsets.UTF_8))
                     val version = json.getLong("versionCode")
                     val url = json.getString("apkUrl")
-                    require(url == APK_URL) { "Unexpected APK URL" }
+                    require(url == source.apkUrl(version)) { "Unexpected APK URL" }
                     require(version > 0)
                     val name = json.getString("versionName").trim().take(80)
                     require(name.isNotEmpty()) { "Missing version name" }
@@ -101,7 +98,10 @@ class AppUpdater(private val activity: Activity, private val spanish: () -> Bool
                     val nextStatus = AppUpdateStatus.fromVersions(installedVersionCode, update.version, update.name)
                     publish(nextStatus)
                     if (inactive()) return@onSuccess
-                    if (nextStatus.state == AppUpdateState.AVAILABLE && showAvailable && !installer.isBusy && updatePrompt?.isShowing != true) {
+                    val shouldPrompt = source != UpdateSource.ROLL || showResult || lastRollPromptVersion != update.version
+                    if (nextStatus.state == AppUpdateState.AVAILABLE && showAvailable && shouldPrompt &&
+                        canPrompt() && !installer.isBusy && updatePrompt?.isShowing != true) {
+                        if (source == UpdateSource.ROLL) lastRollPromptVersion = update.version
                         val prompt = AlertDialog.Builder(activity)
                             .setTitle(text("Update available", "Actualización disponible") + " · ${update.name}")
                             .setMessage(update.notes + "\n\n" + text(

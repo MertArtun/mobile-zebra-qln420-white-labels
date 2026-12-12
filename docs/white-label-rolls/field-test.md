@@ -1,6 +1,8 @@
-# QLn420 white roll field test · 4.27-roll.1
+# QLn420 white roll field test
 
-Use the FMNA+ Zebra ROLL APK attached to the v4.27-roll.1 pre-release. The old APK tracked under app/build predates this test. The new app has its own printer profiles, opens directly on the printer screen and has no Internet permission. It does send commands to the physical printer. Test one QLn420 at a time.
+[Download the current FMNA+ Zebra ROLL APK](https://github.com/MertArtun/mobile-zebra-qln420-white-labels/releases/latest/download/FMNA-Zebra-ROLL.apk). The app opens on the printer screen with its own profiles. Printing works offline. The app uses the network to download ROLL updates. Test one QLn420 at a time.
+
+If you installed the original debug-signed 4.27-roll.1 build, copy any diagnostic results you need, uninstall that ROLL app and install the current APK once. Future updates use the same ROLL signing key and keep local settings. Android prompts for installation approval.
 
 1. Photograph the printer profile in Warehouse, then disconnect Warehouse and any other phone from that printer. Record the stock dimensions and gap in mm. Select the same printer in ROLL and connect.
 2. Choose **Read Zebra settings**. Keep the lid closed. Choose **FEED test** and wait for the prompt. Press FEED twice, waiting for each advance. Answer the alignment question. Copy the initial log before making changes.
@@ -10,6 +12,8 @@ Use the FMNA+ Zebra ROLL APK attached to the v4.27-roll.1 pre-release. The old A
 
 A clean trial has all numbers 1–10, both horizontal lines on each label, no blanks, less than 5 mm drift, and a marker increase of 10 when available. The counter counts detected markers, not successful prints. The synthetic raster contains no shipping data. Validate actual shipping labels separately before rollout. Warehouse and other phones can still send their own profiles.
 
-## Build
+## Publish a field build
 
-From a clean source copy without tracked build outputs, point the Android SDK path at SDK 34 and use JDK 17. Run `sh gradlew -PfieldTest=true testDebugUnitTest assembleDebug lintDebug`. Verify the APK package is `com.fmna.zebraqln420.rolltest`, version code 9139, with Bluetooth and without Internet permission. This field APK uses a debug signature and has no production update path.
+Push to `fix/white-roll-field-test` in MertArtun/mobile-zebra-qln420-white-labels. The **Zebra ROLL distribution** workflow runs unit tests and lint, then publishes the signed APK and its checksum manifest together. Keep the latest release reserved for this channel. The app checks on open and every minute while in the foreground. You can also tap **Check for updates**.
+
+For a local debug build, use JDK 17 and Android SDK 34. Run `sh gradlew -PfieldTest=true testDebugUnitTest assembleDebug lintDebug` from a clean source copy without tracked Gradle build outputs. Local debug APKs are unsuitable for in-place updates from this channel. Keep the dedicated ROLL signing key backed up and separate from Warehouse signing.

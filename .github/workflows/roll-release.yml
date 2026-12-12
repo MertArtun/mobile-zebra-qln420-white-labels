@@ -1,0 +1,97 @@
+name: Zebra ROLL distribution
+
+on:
+  push:
+    branches: [fix/white-roll-field-test]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zebra-roll-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'MertArtun/mobile-zebra-qln420-white-labels'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare source and Android SDK
+        run: |
+          mkdir "$RUNNER_TEMP/roll-src"
+          git archive HEAD gradle gradlew settings.gradle.kts gradle.properties build.gradle.kts \
+            app/build.gradle.kts app/proguard-rules.pro app/src | tar -x -C "$RUNNER_TEMP/roll-src"
+          sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+      - name: Build, test and verify the signed field APK
+        working-directory: ${{ runner.temp }}/roll-src
+        env:
+          ROLL_KEYSTORE_B64: ${{ secrets.ROLL_KEYSTORE_B64 }}
+          ROLL_KEYSTORE_PASSWORD: ${{ secrets.ROLL_KEYSTORE_PASSWORD }}
+          ROLL_CERTIFICATE_SHA256: ${{ vars.ROLL_CERTIFICATE_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          version=$((9139 + GITHUB_RUN_NUMBER))
+          export ROLL_KEYSTORE_PATH="$RUNNER_TEMP/roll-signing.p12"
+          trap 'rm -f "$ROLL_KEYSTORE_PATH"' EXIT
+          printf '%s' "$ROLL_KEYSTORE_B64" | base64 --decode > "$ROLL_KEYSTORE_PATH"
+          unset ROLL_KEYSTORE_B64
+          sh gradlew --no-daemon -PfieldTest=true -PfieldVersionCode="$version" \
+            testDebugUnitTest lintDebug assembleDebug
+
+          build_tools="$ANDROID_HOME/build-tools/34.0.0"
+          output=app/build/outputs/apk/debug/app-debug.apk
+          signer=$("$build_tools/apksigner" verify --print-certs "$output" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test -n "$ROLL_CERTIFICATE_SHA256"
+          test "$signer" = "$ROLL_CERTIFICATE_SHA256"
+          "$build_tools/aapt" dump badging "$output" > "$RUNNER_TEMP/roll-badging.txt"
+          grep -F "package: name='com.fmna.zebraqln420.rolltest' versionCode='$version'" "$RUNNER_TEMP/roll-badging.txt"
+          if grep -E 'application-debuggable|uses-permission.*android.permission.CAMERA' "$RUNNER_TEMP/roll-badging.txt"; then
+            exit 1
+          fi
+          grep -F 'android.permission.REQUEST_INSTALL_PACKAGES' "$RUNNER_TEMP/roll-badging.txt"
+          mkdir "$RUNNER_TEMP/roll-release"
+          cp "$output" "$RUNNER_TEMP/roll-release/FMNA-Zebra-ROLL.apk"
+          cd "$RUNNER_TEMP/roll-release"
+          checksum=$(sha256sum FMNA-Zebra-ROLL.apk | cut -d' ' -f1)
+          name=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/roll-badging.txt")
+          test -n "$name"
+          jq -n --argjson versionCode "$version" --arg versionName "$name" --arg sha256 "$checksum" \
+            --arg apkUrl "https://github.com/$GITHUB_REPOSITORY/releases/download/roll-$version/FMNA-Zebra-ROLL.apk" \
+            '$ARGS.named + {notes:"New Zebra ROLL field build.",notesEs:"Nueva versión de Zebra ROLL."}' > roll-update.json
+      - name: Publish the APK and its update manifest together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="roll-$((9139 + GITHUB_RUN_NUMBER))"
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/fix/white-roll-field-test" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "A newer push will publish its own build."
+            exit 0
+          fi
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
+          if [[ "$latest" =~ ^roll-([0-9]+)$ ]] && (( BASH_REMATCH[1] > 9139 + GITHUB_RUN_NUMBER )); then
+            echo "A newer build is already published."
+            exit 0
+          fi
+          if gh release view "$tag" --json isDraft --jq .isDraft > "$RUNNER_TEMP/roll-draft"; then
+            if [[ "$(cat "$RUNNER_TEMP/roll-draft")" == false ]]; then
+              echo "$tag is already published."
+              exit 0
+            fi
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "FMNA+ Zebra ROLL · ${tag#roll-}" \
+              --draft --notes "Install this field test on Android. The ROLL app checks for new builds automatically."
+          fi
+          gh release upload "$tag" "$RUNNER_TEMP/roll-release/FMNA-Zebra-ROLL.apk" \
+            "$RUNNER_TEMP/roll-release/roll-update.json" --clobber
+          gh release edit "$tag" --draft=false --latest

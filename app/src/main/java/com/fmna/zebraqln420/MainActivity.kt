@@ -46,6 +46,14 @@ class MainActivity : AppCompatActivity() {
     private val fieldTest get() = packageName.endsWith(".rolltest")
     private var uiLanguage = "en"
     private lateinit var updater: AppUpdater
+    private var fieldScreenResumed = false
+    private val fieldUpdateCheck = object : Runnable {
+        override fun run() {
+            if (!fieldScreenResumed) return
+            updater.check()
+            root.postDelayed(this, 60_000L)
+        }
+    }
     private fun tr(source: String) = UiText.translate(source, uiLanguage)
     private fun words(en: String, es: String) = if (uiLanguage == "es") es else en
 
@@ -180,7 +188,11 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         uiLanguage = getSharedPreferences("fmna_preferences", MODE_PRIVATE).getString("language", "en").orEmpty()
-        updater = AppUpdater(this) { uiLanguage == "es" }
+        updater = AppUpdater(
+            this,
+            source = if (fieldTest) UpdateSource.ROLL else UpdateSource.PRODUCTION,
+            canPrompt = { !fieldTest || (fieldScreenResumed && hasWindowFocus() && fieldPanel?.inProgress != true) }
+        ) { uiLanguage == "es" }
         if (!fieldTest) updater.check()
         window.setWindowAnimations(0)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -411,7 +423,19 @@ class MainActivity : AppCompatActivity() {
         if (fieldTest) {
             currentModule = MobileModules.printer
             titleView.text = getString(applicationInfo.labelRes)
-            status(words("Offline printer test · No package data", "Prueba sin conexión · Sin datos de paquetes"))
+            val updateButton = secondaryButton(words("Check for updates", "Buscar actualizaciones")) {
+                if (!fieldTestBusy()) updater.check(manual = true)
+            }
+            shell.addView(updateButton, 2, matchWrap(dp(48)))
+            status("${updater.installedVersionName} · " + words("Printer test", "Prueba de impresión"))
+            updater.observeStatus { update ->
+                updateButton.text = when (update.state) {
+                    AppUpdateState.CHECKING -> words("Checking for updates…", "Buscando actualizaciones…")
+                    AppUpdateState.AVAILABLE -> words("Update available", "Actualización disponible") +
+                        " · ${update.latestVersionName.orEmpty()}"
+                    else -> words("Check for updates", "Buscar actualizaciones")
+                }
+            }
             ensurePrinterPermission()
         } else openModule(initialModule)
     }
@@ -2170,7 +2194,20 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!fieldTest && ::updater.isInitialized) updater.resumePendingInstall()
+        updater.resumePendingInstall()
+        if (fieldTest) {
+            fieldScreenResumed = true
+            root.removeCallbacks(fieldUpdateCheck)
+            fieldUpdateCheck.run()
+        }
+    }
+
+    override fun onPause() {
+        if (fieldTest) {
+            fieldScreenResumed = false
+            root.removeCallbacks(fieldUpdateCheck)
+        }
+        super.onPause()
     }
 
     override fun onDestroy() {

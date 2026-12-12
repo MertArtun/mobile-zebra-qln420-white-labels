@@ -6,6 +6,13 @@ plugins {
 }
 
 val fieldTest = providers.gradleProperty("fieldTest").orNull == "true"
+val fieldVersion = providers.gradleProperty("fieldVersionCode").orNull?.toInt()
+val fieldKeystore = providers.environmentVariable("ROLL_KEYSTORE_PATH").orNull
+val fieldPassword = providers.environmentVariable("ROLL_KEYSTORE_PASSWORD").orNull
+require(fieldVersion == null || (fieldTest && fieldVersion in 9140..2100000000 &&
+    !fieldKeystore.isNullOrBlank() && !fieldPassword.isNullOrBlank())) {
+    "A field distribution requires a version above 9139 and the dedicated signing key"
+}
 
 android {
     if (fieldTest) sourceSets.getByName("debug").manifest.srcFile("src/fieldTest/AndroidManifest.xml")
@@ -26,6 +33,15 @@ android {
     }
 
     signingConfigs {
+        if (fieldVersion != null) {
+            create("rollDistribution") {
+                storeFile = file(requireNotNull(fieldKeystore))
+                storeType = "PKCS12"
+                storePassword = fieldPassword
+                keyAlias = "zebra-roll"
+                keyPassword = fieldPassword
+            }
+        }
         create("distribution") {
             val signingFile = rootProject.file("signing-private/release.properties")
             if (signingFile.isFile) {
@@ -42,7 +58,11 @@ android {
         debug {
             if (fieldTest) {
                 applicationIdSuffix = ".rolltest"
-                versionNameSuffix = "-roll.1"
+                versionNameSuffix = "-roll.${fieldVersion?.minus(9138) ?: 1}"
+                if (fieldVersion != null) {
+                    signingConfig = signingConfigs.getByName("rollDistribution")
+                    isDebuggable = false
+                }
                 resValue("string", "field_title", "FMNA+ Zebra ROLL")
             } else if (providers.gradleProperty("autoFsTest").isPresent) {
                 applicationIdSuffix = ".autofstest"
@@ -74,7 +94,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         if (fieldTest || providers.gradleProperty("autoFsTest").isPresent) {
-            variant.outputs.forEach { output -> output.versionCode.set(requireNotNull(output.versionCode.get()) + if (fieldTest) 9100 else 9000) }
+            variant.outputs.forEach { output -> output.versionCode.set(if (fieldTest) fieldVersion ?: 9139 else requireNotNull(output.versionCode.get()) + 9000) }
         }
     }
 }
