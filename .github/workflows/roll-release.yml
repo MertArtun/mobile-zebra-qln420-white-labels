@@ -16,6 +16,8 @@ jobs:
     if: github.repository == 'MertArtun/mobile-zebra-qln420-white-labels'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,7 +31,13 @@ jobs:
           mkdir "$RUNNER_TEMP/roll-src"
           git archive HEAD gradle gradlew settings.gradle.kts gradle.properties build.gradle.kts \
             app/build.gradle.kts app/proguard-rules.pro app/src | tar -x -C "$RUNNER_TEMP/roll-src"
-          sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+          if [[ ! -f "$ANDROID_HOME/platforms/android-34/android.jar" || ! -x "$ANDROID_HOME/build-tools/34.0.0/aapt" ]]; then
+            sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+            test -n "$sdkmanager"
+            "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-34' 'build-tools;34.0.0'
+          fi
+          test -f "$ANDROID_HOME/platforms/android-34/android.jar"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/apksigner"
       - name: Build, test and verify the signed field APK
         working-directory: ${{ runner.temp }}/roll-src
         env:
