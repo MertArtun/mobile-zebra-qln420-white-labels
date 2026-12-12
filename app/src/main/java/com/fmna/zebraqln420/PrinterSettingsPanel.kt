@@ -15,6 +15,8 @@ import android.widget.*
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
+import kotlin.concurrent.thread
 
 /** Edits a paired printer's profile and sends it over the same serialized Bluetooth connection. */
 @SuppressLint("ViewConstructor") // Created programmatically with the active Bluetooth manager.
@@ -70,6 +72,9 @@ internal class PrinterSettingsPanel(
     private val copyButton = Button(context)
     private val shareButton = Button(context)
     private val clearButton = Button(context)
+    private val sendReportButton = Button(context)
+    private val delivery = TextView(context)
+    private val rollTest = context.packageName.endsWith(".rolltest")
 
     init {
         orientation = VERTICAL
@@ -338,7 +343,11 @@ internal class PrinterSettingsPanel(
             setPadding(0, dp(4), 0, dp(2))
         })
         addView(TextView(context).apply {
-            text = text("Each step is added to the record below. At the end tap \"Copy all\" and send it in a message.",
+            text = if (rollTest) text(
+                "Send the full record, including device details, tests and notes, to the private ROLL inbox. Leave out customer data.",
+                "Envía el registro completo con datos del dispositivo, pruebas y notas al buzón privado ROLL. Omite los datos de clientes.",
+                "Rapor, cihaz bilgilerini, testleri ve notları özel ROLL kutusuna gönderir. Müşteri bilgisi eklemeyin."
+            ) else text("Each step is added to the record below. At the end tap \"Copy all\" and send it in a message.",
                 "Cada paso se agrega al registro de abajo. Al final pulsa \"Copiar todo\" y envíalo en un mensaje.",
                 "Her adım aşağıdaki kayda eklenir. Sonunda “Tümünü kopyala”ya dokunup kaydı mesajla gönderin.")
             textSize = 12f
@@ -353,6 +362,14 @@ internal class PrinterSettingsPanel(
         button(readButton, "1. Read Zebra settings", "1. Leer ajustes de Zebra", "1. Zebra ayarlarını oku") { readPrinterSettings() }
         button(feedTestButton, "2. FEED test", "2. Prueba de FEED", "2. FEED testi") { feedTest() }
         button(printTestButton, "3. Print 10 test labels", "3. Imprimir 10 etiquetas de prueba", "3. 10 test etiketi yazdır") { confirmPrintTest() }
+        if (rollTest) {
+            button(sendReportButton, "Send report", "Enviar informe", "Raporu gönder") {
+                if (diagnosticsPreferences.getBoolean("paired", false)) sendReport(null) else requestPairingCode()
+            }
+            delivery.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            delivery.setPadding(0, dp(4), 0, dp(4))
+            addView(delivery)
+        }
         prompt.textSize = 14f
         prompt.setTypeface(prompt.typeface, Typeface.BOLD)
         prompt.setPadding(0, dp(8), 0, dp(4))
@@ -405,6 +422,61 @@ internal class PrinterSettingsPanel(
         refreshLog()
     }
 
+    private fun requestPairingCode() {
+        val input = EditText(context).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            filters = arrayOf(android.text.InputFilter.LengthFilter(10))
+            hint = text("10 digits", "10 dígitos", "10 haneli kod")
+        }
+        val dialog = AlertDialog.Builder(context)
+            .setTitle(text("Pair phone", "Vincular teléfono", "Telefonu eşleştir"))
+            .setMessage(text("Enter the code from the ROLL inbox. It expires in 10 minutes.",
+                "Introduce el código del buzón ROLL. Caduca en 10 minutos.",
+                "ROLL rapor kutusundaki kodu girin. Kod 10 dakika geçerlidir."))
+            .setView(input)
+            .setNegativeButton(text("Cancel", "Cancelar", "İptal"), null)
+            .setPositiveButton(text("Send", "Enviar", "Gönder"), null)
+            .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val code = input.text.toString()
+            if (code.matches(Regex("[0-9]{10}"))) {
+                dialog.dismiss()
+                sendReport(code)
+            } else input.error = input.hint
+        }
+    }
+
+    private fun sendReport(code: String?) {
+        val record = log.text()
+        if (!rollTest || inProgress || record.isBlank()) return
+        // Older entries keep their original app version after an in-place update.
+        val header = "FMNA+ Zebra ROLL · " + installedVersion(context.packageName).orEmpty() + "\n"
+        val report = if (header.length + record.length <= DiagnosticLog.MAX_CHARS) header + record else record
+        val token = diagnosticsPreferences.getString("sender", null) ?: UUID.randomUUID().toString().replace("-", "").also {
+            diagnosticsPreferences.edit().putString("sender", it).apply()
+        }
+        busy(true)
+        delivery.text = text("Sending…", "Enviando…", "Gönderiliyor…")
+        thread(name = "roll-report") {
+            val result = runCatching { RollReports.send(report, token, code) }
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                busy(false)
+                delivery.text = result.fold({ receipt ->
+                    diagnosticsPreferences.edit().putBoolean("paired", true).apply()
+                    text("Report sent", "Informe enviado", "Rapor gönderildi") + " · " + receipt
+                }, { error ->
+                    if (error is RollReports.PairingRequired) {
+                        diagnosticsPreferences.edit().putBoolean("paired", false).apply()
+                        text("Request a new code and try again.", "Pide un código nuevo y vuelve a intentarlo.",
+                            "Yeni bir eşleştirme kodu alıp tekrar deneyin.")
+                    } else text("Delivery not confirmed. Check your connection and retry.",
+                        "Envío sin confirmar. Comprueba tu conexión y vuelve a intentarlo.",
+                        "Gönderim doğrulanamadı. Bağlantıyı kontrol edip tekrar deneyin.")
+                })
+            }
+        }
+    }
+
     private fun record(printerDevice: PrinterDevice?, title: String, lines: List<String>) {
         if (log.text().isEmpty()) {
             log.append("FMNA Zebra " + SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()), listOf(
@@ -419,9 +491,11 @@ internal class PrinterSettingsPanel(
     }
 
     private fun refreshLog() {
+        delivery.text = ""
         val current = log.text()
         logView.text = current.ifEmpty { text("(empty record)", "(registro vacío)", "(Kayıt boş)") }
-        listOf(copyButton, shareButton, clearButton).forEach { it.isEnabled = current.isNotEmpty() }
+        listOf(copyButton, shareButton).forEach { it.isEnabled = current.isNotEmpty() }
+        updateButtons()
     }
 
     private fun ask(question: String, yes: String, no: String, onAnswer: (String) -> Unit) {
@@ -589,7 +663,10 @@ internal class PrinterSettingsPanel(
     }
 
     private fun updateButtons() {
-        val enabled = device != null && !sending && pendingAnswer == null
+        val enabled = device != null && !inProgress
+        sendReportButton.isEnabled = rollTest && !inProgress && log.text().isNotBlank()
+        clearButton.isEnabled = !inProgress && log.text().isNotEmpty()
+        noteButton.isEnabled = !rollTest || !inProgress
         applyButton.isEnabled = enabled
         testButton.isEnabled = enabled
         calibrateButton.isEnabled = enabled

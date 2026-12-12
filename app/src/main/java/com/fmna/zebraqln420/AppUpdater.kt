@@ -156,13 +156,13 @@ internal class AppUpdater(
     }
 }
 
-private fun java.io.InputStream.readBytesLimited(limit: Int): ByteArray {
+internal fun java.io.InputStream.readBytesLimited(limit: Int): ByteArray {
     val output = java.io.ByteArrayOutputStream()
     val buffer = ByteArray(4096)
     while (true) {
         val count = read(buffer)
         if (count < 0) break
-        require(output.size() + count <= limit) { "Update manifest too large" }
+        require(output.size() + count <= limit) { "Response too large" }
         output.write(buffer, 0, count)
     }
     return output.toByteArray()

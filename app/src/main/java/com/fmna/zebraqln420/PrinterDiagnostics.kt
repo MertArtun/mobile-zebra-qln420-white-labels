@@ -1,6 +1,6 @@
 package com.fmna.zebraqln420
 
-/** Field test record kept on the phone until the operator copies it into a message. */
+/** Field test record kept on the phone until cleared by the operator. */
 internal class DiagnosticLog(
     private val load: () -> String,
     private val save: (String) -> Unit
