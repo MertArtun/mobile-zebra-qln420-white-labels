@@ -43,6 +43,7 @@ import org.json.JSONObject
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
+    private val fieldTest get() = packageName.endsWith(".rolltest")
     private var uiLanguage = "en"
     private lateinit var updater: AppUpdater
     private fun tr(source: String) = UiText.translate(source, uiLanguage)
@@ -180,7 +181,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         uiLanguage = getSharedPreferences("fmna_preferences", MODE_PRIVATE).getString("language", "en").orEmpty()
         updater = AppUpdater(this) { uiLanguage == "es" }
-        updater.check()
+        if (!fieldTest) updater.check()
         window.setWindowAnimations(0)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         window.attributes = window.attributes.apply { alpha = 1f }
@@ -188,6 +189,11 @@ class MainActivity : AppCompatActivity() {
         printer = BluetoothPrinterManager(this)
         root = FrameLayout(this)
         setContentView(root)
+        if (fieldTest) {
+            uiLanguage = if (java.util.Locale.getDefault().language == "es") "es" else "en"
+            showWorkspace(MobileModules.printer)
+            return
+        }
         session = sessions.load()
         if (session == null) showLogin() else {
             api.token = session!!.token
@@ -383,7 +389,7 @@ class MainActivity : AppCompatActivity() {
             setTextColor(TEXT)
             setTypeface(typeface, Typeface.BOLD)
         }
-        appBar.addView(menu, LinearLayout.LayoutParams(dp(48), dp(48)))
+        if (!fieldTest) appBar.addView(menu, LinearLayout.LayoutParams(dp(48), dp(48)))
         appBar.addView(titleView, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(8) })
         appBar.addView(secondaryButton(tr("Yazıcı")) { if (!intakeBusy()) ensurePrinterPermission() }, LinearLayout.LayoutParams(dp(82), dp(48)))
 
@@ -402,7 +408,12 @@ class MainActivity : AppCompatActivity() {
         shell.addView(statusView, matchWrap())
         shell.addView(contentScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(shell)
-        openModule(initialModule)
+        if (fieldTest) {
+            currentModule = MobileModules.printer
+            titleView.text = getString(applicationInfo.labelRes)
+            status(words("Offline printer test · No package data", "Prueba sin conexión · Sin datos de paquetes"))
+            ensurePrinterPermission()
+        } else openModule(initialModule)
     }
 
     private fun showNavigationDrawer() {
@@ -2011,19 +2022,30 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private var fieldPanel: PrinterSettingsPanel? = null
+
+    private fun fieldTestBusy(): Boolean {
+        if (fieldPanel?.inProgress != true) return false
+        toast(words("Finish the current test first.", "Termina primero la prueba actual."))
+        return true
+    }
+
     private fun ensurePrinterPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-            permissionLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN))
+        if (fieldTestBusy()) return
+        val permissions = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            permissions.any { ActivityCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }) {
+            permissionLauncher.launch(permissions)
         } else showPrinterScreen()
     }
 
     private fun showPrinterScreen() {
         currentModule = MobileModules.printer
-        titleView.text = tr("Zebra Yazıcı")
+        if (!fieldTest) titleView.text = tr("Zebra Yazıcı")
         content.removeAllViews()
         content.addView(sectionTitle("Bluetooth Zebra QLN420"))
         content.addView(secondaryButton(tr("Bluetooth Ayarları / Eşleştir")) {
-            startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+            if (!fieldTestBusy()) startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
         }, matchWrap(dp(48)))
         content.addView(secondaryButton(tr("Yazıcı Listesini Yenile")) { ensurePrinterPermission() }, matchWrap(dp(48)))
         if (!printer.isAvailable()) { content.addView(emptyState(tr("Bu Android cihazda Bluetooth bulunmuyor."))); return }
@@ -2047,19 +2069,23 @@ class MainActivity : AppCompatActivity() {
         val connectionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         connectionRow.addView(primaryButton(tr("Bağlan")).apply {
             setOnClickListener {
+                if (fieldTestBusy()) return@setOnClickListener
                 val device = selectedPrinter(spinner, devices)
                 if (device == null) toast(tr("Önce Android Bluetooth ayarlarından QLN420 ile eşleştirin."))
                 else { isEnabled = false; printer.connect(device) { result -> isEnabled = true; refreshConnectionStatus(); result.onSuccess { status(tr("Yazıcı bağlantısı kuruldu")) }.onFailure { showError(it) } } }
             }
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         connectionRow.addView(spaceHorizontal(8))
-        connectionRow.addView(secondaryButton(tr("Bağlantıyı Kes")) { printer.disconnect(); connection.text = tr("Bağlı değil") }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        connectionRow.addView(secondaryButton(tr("Bağlantıyı Kes")) {
+            if (!fieldTestBusy()) { printer.disconnect(); connection.text = tr("Bağlı değil") }
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
         content.addView(connectionRow)
         settingsPanel = PrinterSettingsPanel(this, uiLanguage == "es", printer)
+        if (fieldTest) fieldPanel = settingsPanel
         settingsPanel.bind(devices.getOrNull(spinner.selectedItemPosition - 1))
         content.addView(settingsPanel, matchWrap())
         content.addView(space(8))
-        content.addView(secondaryButton(tr("Test Etiketi")) {
+        if (!fieldTest) content.addView(secondaryButton(tr("Test Etiketi")) {
             val device = selectedPrinter(spinner, devices)
             if (device == null) toast(tr("Önce Zebra yazıcıyı eşleştirin."))
             else {
@@ -2144,7 +2170,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::updater.isInitialized) updater.resumePendingInstall()
+        if (!fieldTest && ::updater.isInitialized) updater.resumePendingInstall()
     }
 
     override fun onDestroy() {

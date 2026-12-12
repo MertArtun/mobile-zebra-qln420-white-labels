@@ -18,7 +18,9 @@ internal class PrinterSettingsStore(context: Context) {
                 media = MediaTracking.valueOf(preferences.getString(prefix + "media", "PRINTER_DEFAULT")!!),
                 tearOffDots = if (preferences.contains(prefix + "tear")) preferences.getInt(prefix + "tear", 0) else null,
                 labelTopDots = preferences.getInt(prefix + "top", 0),
-                labelShiftDots = preferences.getInt(prefix + "shift", 0)
+                labelShiftDots = preferences.getInt(prefix + "shift", 0),
+                calibratedLengthDots = if (preferences.contains(prefix + "calibrated_length"))
+                    preferences.getInt(prefix + "calibrated_length", 0) else null
             )
         }.getOrElse { PrinterSettings() }
     }
@@ -34,6 +36,8 @@ internal class PrinterSettingsStore(context: Context) {
             putInt(prefix + "shift", settings.labelShiftDots)
             settings.darkness?.let { putInt(prefix + "darkness", it) } ?: remove(prefix + "darkness")
             settings.tearOffDots?.let { putInt(prefix + "tear", it) } ?: remove(prefix + "tear")
+            settings.calibratedLengthDots?.let { putInt(prefix + "calibrated_length", it) }
+                ?: remove(prefix + "calibrated_length")
         }.apply()
     }
 }

@@ -1,10 +1,12 @@
 package com.fmna.zebraqln420
 
 import java.io.IOException
-import kotlin.math.abs
 
 internal class PrinterCalibrationRejected(val beforeDots: Int, val measuredDots: Int, val expectedDots: Int) :
     IOException("Zebra measured $measuredDots dots; expected about $expectedDots dots")
+
+internal class PrinterCalibrationUnconfirmed(val measuredDots: Int) :
+    IOException("Zebra continued to report $measuredDots dots after calibration")
 
 internal data class PrinterCalibrationResult(val beforeDots: Int, val measuredDots: Int) {
     val changed: Boolean get() = measuredDots != beforeDots
@@ -16,9 +18,9 @@ internal object PrinterCalibration {
     const val POLL_MILLIS = 2_500L
     const val READ_SECONDS = 30L
 
-    /** Label plus gap stays within 8 % of the profile height; a 1-inch false page never does. */
+    /** Accept a small gap above the artwork height. Shorter lengths could clip the artwork. */
     fun isPlausible(measuredDots: Int, expectedDots: Int): Boolean =
-        abs(measuredDots - expectedDots) * 100 <= expectedDots * 8
+        measuredDots >= expectedDots && (measuredDots - expectedDots.toLong()) * 100 <= expectedDots * 8L
 }
 
 internal data class PrinterReadout(val values: List<Pair<String, String>>, val missing: String?)

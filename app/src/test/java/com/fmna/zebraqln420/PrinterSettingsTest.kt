@@ -165,6 +165,16 @@ class PrinterSettingsTest {
     }
 
     @Test
+    fun applyingTheSameStockPreservesItsMeasurementAndChangingStockUsesTheNewNominalLength() {
+        val calibrated = PrinterSettings(media = MediaTracking.GAP, calibratedLengthDots = 1246)
+        val sameStock = PrinterSettings(media = MediaTracking.GAP, darkness = 13)
+
+        assertEquals(1246, sameStock.preserveCalibrationFrom(calibrated).labelLengthDots)
+        assertEquals(1218, sameStock.copy(media = MediaTracking.MARK).preserveCalibrationFrom(calibrated).labelLengthDots)
+        assertEquals(1219, sameStock.copy(heightDots = 1219).preserveCalibrationFrom(calibrated).labelLengthDots)
+    }
+
+    @Test
     fun printDialogSummaryNamesSizeMediaAndOrientation() {
         assertEquals("102 × 152 mm · Separación entre etiquetas · Normal",
             PrinterSettings(media = MediaTracking.GAP).describe(spanish = true))

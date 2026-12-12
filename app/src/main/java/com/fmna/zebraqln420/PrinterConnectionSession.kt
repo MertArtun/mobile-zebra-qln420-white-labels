@@ -30,7 +30,7 @@ internal class PrinterConnectionSession {
     /** Called as one executor job. Reconnect to discard stale replies and post-reboot sockets. */
     fun configureTo(address: String, settings: PrinterSettings, create: () -> Connection) {
         configureAndVerifyTo(address, settings.configurationZpl(), PrinterLabelLength.QUERY,
-            { PrinterLabelLength.verify(it, settings.heightDots) }, create)
+            { PrinterLabelLength.verify(it, settings.labelLengthDots) }, create)
     }
 
     fun enableTearOffTo(address: String, create: () -> Connection) {
@@ -40,7 +40,7 @@ internal class PrinterConnectionSession {
 
     /**
      * Fresh socket: read the stored length, select the sensor and measure with ~JC, then poll until the
-     * length changes. Save only a plausible measurement; a 1-inch result is left unsaved in RAM.
+     * length changes. Save only a changed length that fits the artwork and the expected stock.
      */
     fun calibrateTo(address: String, settings: PrinterSettings, create: () -> Connection,
         pause: (Long) -> Unit = { Thread.sleep(it) }): PrinterCalibrationResult {
@@ -55,6 +55,7 @@ internal class PrinterConnectionSession {
                 measured = queryLength(target, PrinterCalibration.READ_SECONDS)
                 if (measured != before) break
             }
+            if (measured == before) throw PrinterCalibrationUnconfirmed(measured)
             if (!PrinterCalibration.isPlausible(measured, settings.heightDots)) {
                 throw PrinterCalibrationRejected(before, measured, settings.heightDots)
             }

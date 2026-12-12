@@ -67,9 +67,9 @@ class BluetoothPrinterManager(context: Context) {
     }
 
     fun print(zpl: String, callback: (Result<Unit>) -> Unit) {
-        val settings = settingsFor(connectedAddress)
         executor.execute {
             val result = runCatching {
+                val settings = profiles.forPrint(connectedAddress)
                 session.print(settings.printCommands(zpl).toByteArray(Charsets.UTF_8))
             }
             main.post { callback(result) }
@@ -79,31 +79,40 @@ class BluetoothPrinterManager(context: Context) {
     /** Connect + write is serialized as one job; never replay a failed write. */
     @SuppressLint("MissingPermission")
     internal fun printTo(printer: PrinterDevice, zpl: String,
-        settings: PrinterSettings = settingsFor(printer.address), callback: (Result<Unit>) -> Unit) {
-        runCatching { settings.printCommands(zpl) }
-            .onSuccess { sendTo(printer, it, callback) }
-            .onFailure { callback(Result.failure(it)) }
+        settings: PrinterSettings? = null, callback: (Result<Unit>) -> Unit) {
+        try {
+            executor.execute {
+                val result = runCatching {
+                    val printSettings = profiles.forPrint(printer.address, settings)
+                    val bytes = printSettings.printCommands(zpl).toByteArray(Charsets.UTF_8)
+                    session.printTo(printer.address, bytes) { createConnection(printer) }
+                    preferences.edit().putString("last_address", printer.address).apply()
+                }
+                main.post { callback(result) }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            main.post { callback(Result.failure(IllegalStateException("Yazıcı bağlantısı kapatıldı.", error))) }
+        }
     }
 
     internal fun settingsFor(address: String? = selectedAddress): PrinterSettings = profiles.get(address)
 
     internal fun configure(printer: PrinterDevice, settings: PrinterSettings, callback: (Result<Unit>) -> Unit) {
         // New jobs must see the requested profile even during a slow Bluetooth reconnect.
-        val attempt = profiles.begin(printer.address, settings)
-        val complete: (Result<Unit>) -> Unit = { result ->
-            profiles.finish(attempt, result.isSuccess)
-            callback(result)
-        }
+        val attempt = profiles.begin(printer.address, settings.preserveCalibrationFrom(settingsFor(printer.address)))
         try {
             executor.execute {
                 val result = runCatching {
-                    session.configureTo(printer.address, settings) { createConnection(printer) }
+                    val applied = settings.preserveCalibrationFrom(profiles.getApplied(printer.address))
+                    session.configureTo(printer.address, applied) { createConnection(printer) }
+                    profiles.finish(attempt, true, applied)
                     preferences.edit().putString("last_address", printer.address).apply()
-                }
-                main.post { complete(result) }
+                }.onFailure { profiles.finish(attempt, false) }
+                main.post { callback(result) }
             }
         } catch (error: java.util.concurrent.RejectedExecutionException) {
-            main.post { complete(Result.failure(IllegalStateException("Yazıcı bağlantısı kapatıldı.", error))) }
+            profiles.finish(attempt, false)
+            main.post { callback(Result.failure(IllegalStateException("Yazıcı bağlantısı kapatıldı.", error))) }
         }
     }
 
@@ -122,23 +131,20 @@ class BluetoothPrinterManager(context: Context) {
     }
 
     /** Calibrates with the media type the user selected; the profile changes only after a saved measurement. */
-    internal fun calibrate(printer: PrinterDevice, media: MediaTracking, callback: (Result<PrinterCalibrationResult>) -> Unit) {
-        val settings = settingsFor(printer.address).copy(media = media)
-        val attempt = profiles.begin(printer.address, settings)
-        val complete: (Result<PrinterCalibrationResult>) -> Unit = { result ->
-            profiles.finish(attempt, result.isSuccess)
-            callback(result)
-        }
+    internal fun calibrate(printer: PrinterDevice, settings: PrinterSettings, callback: (Result<PrinterCalibrationResult>) -> Unit) {
         try {
             executor.execute {
                 val result = runCatching {
                     session.calibrateTo(printer.address, settings, { createConnection(printer) })
-                        .also { preferences.edit().putString("last_address", printer.address).apply() }
+                        .also {
+                            profiles.saveCalibration(printer.address, settings, it.measuredDots)
+                            preferences.edit().putString("last_address", printer.address).apply()
+                        }
                 }
-                main.post { complete(result) }
+                main.post { callback(result) }
             }
         } catch (error: java.util.concurrent.RejectedExecutionException) {
-            main.post { complete(Result.failure(IllegalStateException("Yazıcı bağlantısı kapatıldı.", error))) }
+            main.post { callback(Result.failure(IllegalStateException("Yazıcı bağlantısı kapatıldı.", error))) }
         }
     }
 
@@ -148,20 +154,6 @@ class BluetoothPrinterManager(context: Context) {
             executor.execute {
                 val result = runCatching {
                     session.readSettingsFrom(printer.address, names) { createConnection(printer) }
-                }
-                main.post { callback(result) }
-            }
-        } catch (error: java.util.concurrent.RejectedExecutionException) {
-            main.post { callback(Result.failure(IllegalStateException("Yazıcı bağlantısı kapatıldı.", error))) }
-        }
-    }
-
-    private fun sendTo(printer: PrinterDevice, zpl: String, callback: (Result<Unit>) -> Unit) {
-        try {
-            executor.execute {
-                val result = runCatching {
-                    session.printTo(printer.address, zpl.toByteArray(Charsets.UTF_8)) { createConnection(printer) }
-                    preferences.edit().putString("last_address", printer.address).apply()
                 }
                 main.post { callback(result) }
             }

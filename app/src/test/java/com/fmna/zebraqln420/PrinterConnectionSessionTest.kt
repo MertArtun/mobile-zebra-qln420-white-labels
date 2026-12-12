@@ -167,8 +167,8 @@ class PrinterConnectionSessionTest {
         val session = PrinterConnectionSession()
         val old = FakeConnection()
         session.connect("AA:01") { old }
-        val selected = FakeConnection().apply { response = "\"1218\"" }
-        val settings = PrinterSettings(media = MediaTracking.GAP)
+        val selected = FakeConnection().apply { response = "\"1246\"" }
+        val settings = PrinterSettings(media = MediaTracking.GAP, calibratedLengthDots = 1246)
 
         session.configureTo("AA:02", settings) { selected }
 
@@ -327,33 +327,37 @@ class PrinterConnectionSessionTest {
         assertEquals("AA:01", session.connectedAddress)
     }
 
-    @Test fun aOneInchMeasurementIsNeverSavedAndTheSocketIsClosed() {
-        val session = PrinterConnectionSession()
-        val connection = FakeConnection().apply { responses.addAll(listOf("\"1218\"", "\"212\"")) }
-        val settings = PrinterSettings(media = MediaTracking.GAP)
+    @Test fun aMeasurementShorterThanTheArtworkIsNeverSavedAndTheSocketIsClosed() {
+        for (tooShort in listOf(212, 1217)) {
+            val session = PrinterConnectionSession()
+            val connection = FakeConnection().apply { responses.addAll(listOf("\"1218\"", "\"$tooShort\"")) }
+            val settings = PrinterSettings(media = MediaTracking.GAP)
 
-        val error = runCatching { session.calibrateTo("AA:01", settings, { connection }) {} }.exceptionOrNull()
+            val error = runCatching { session.calibrateTo("AA:01", settings, { connection }) {} }.exceptionOrNull()
 
-        assertTrue(error is PrinterCalibrationRejected)
-        error as PrinterCalibrationRejected
-        assertEquals(1218, error.beforeDots)
-        assertEquals(212, error.measuredDots)
-        assertFalse(connection.writes.contains(PrinterLabelLength.SAVE))
-        assertEquals(1, connection.closes)
-        assertNull(session.connectedAddress)
+            assertTrue(error is PrinterCalibrationRejected)
+            error as PrinterCalibrationRejected
+            assertEquals(1218, error.beforeDots)
+            assertEquals(tooShort, error.measuredDots)
+            assertFalse(connection.writes.contains(PrinterLabelLength.SAVE))
+            assertEquals(1, connection.closes)
+            assertNull(session.connectedAddress)
+        }
     }
 
-    @Test fun anUnchangedLengthIsReportedAsUnchangedAfterAllPolls() {
+    @Test fun anUnchangedLengthIsNotConfirmedOrSavedAfterAllPolls() {
         val session = PrinterConnectionSession()
         val connection = FakeConnection().apply { response = "\"1230\"" }
+        val settings = PrinterSettings(media = MediaTracking.MARK)
         var pauses = 0
-        val result = session.calibrateTo("AA:01", PrinterSettings(media = MediaTracking.MARK), { connection }) { pauses++ }
+        val result = runCatching { session.calibrateTo("AA:01", settings, { connection }) { pauses++ } }
 
-        assertFalse(result.changed)
+        assertEquals(1230, (result.exceptionOrNull() as PrinterCalibrationUnconfirmed).measuredDots)
         assertEquals(PrinterCalibration.POLLS, pauses)
         assertEquals(1 + PrinterCalibration.POLLS, connection.reads)
-        assertEquals(PrinterLabelLength.SAVE, connection.writes.last())
-        assertTrue(connection.writes.contains(PrinterSettings(media = MediaTracking.MARK).calibrationCommands()))
+        assertFalse(connection.writes.contains(PrinterLabelLength.SAVE))
+        assertEquals(1, connection.writes.count { it == settings.calibrationCommands() })
+        assertNull(session.connectedAddress)
     }
 
     @Test fun calibrationWithoutAReplyIsNotSavedOrRetried() {
@@ -367,6 +371,20 @@ class PrinterConnectionSessionTest {
         assertTrue(result.isFailure)
         assertEquals(1, creations)
         assertEquals(listOf(PrinterLabelLength.QUERY), connection.writes)
+        assertNull(session.connectedAddress)
+    }
+
+    @Test fun aReadFailureAfterCalibrationStartsDoesNotSaveOrReplayCalibration() {
+        val session = PrinterConnectionSession()
+        val connection = FakeConnection().apply { onRead = { if (reads == 2) throw IOException("Read timed out") } }
+        val settings = PrinterSettings(media = MediaTracking.GAP)
+
+        val result = runCatching { session.calibrateTo("AA:01", settings, { connection }) {} }
+
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertEquals(listOf(PrinterLabelLength.QUERY, settings.calibrationCommands(), PrinterLabelLength.QUERY), connection.writes)
+        assertEquals(1, connection.connects)
+        assertEquals(1, connection.closes)
         assertNull(session.connectedAddress)
     }
 

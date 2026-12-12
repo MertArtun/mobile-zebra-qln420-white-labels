@@ -5,7 +5,10 @@ plugins {
     kotlin("android")
 }
 
+val fieldTest = providers.gradleProperty("fieldTest").orNull == "true"
+
 android {
+    if (fieldTest) sourceSets.getByName("debug").manifest.srcFile("src/fieldTest/AndroidManifest.xml")
     namespace = "com.fmna.zebraqln420"
     compileSdk = 34
     if (providers.gradleProperty("autoFsTest").isPresent) {
@@ -37,7 +40,11 @@ android {
     }
     buildTypes {
         debug {
-            if (providers.gradleProperty("autoFsTest").isPresent) {
+            if (fieldTest) {
+                applicationIdSuffix = ".rolltest"
+                versionNameSuffix = "-roll.1"
+                resValue("string", "field_title", "FMNA+ Zebra ROLL")
+            } else if (providers.gradleProperty("autoFsTest").isPresent) {
                 applicationIdSuffix = ".autofstest"
                 versionNameSuffix = "-test"
             }
@@ -66,8 +73,8 @@ android {
 // The side-by-side test app must never be offered the production update, which it cannot install.
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
-        if (providers.gradleProperty("autoFsTest").isPresent) {
-            variant.outputs.forEach { output -> output.versionCode.set(output.versionCode.get()?.plus(9000)) }
+        if (fieldTest || providers.gradleProperty("autoFsTest").isPresent) {
+            variant.outputs.forEach { output -> output.versionCode.set(requireNotNull(output.versionCode.get()) + if (fieldTest) 9100 else 9000) }
         }
     }
 }

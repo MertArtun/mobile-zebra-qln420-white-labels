@@ -43,11 +43,19 @@ internal data class PrinterSettings(
     val media: MediaTracking = MediaTracking.PRINTER_DEFAULT,
     val tearOffDots: Int? = null,
     val labelTopDots: Int = 0,
-    val labelShiftDots: Int = 0
+    val labelShiftDots: Int = 0,
+    val calibratedLengthDots: Int? = null
 ) {
+    val labelLengthDots: Int get() = calibratedLengthDots ?: heightDots
+
     init {
         require(widthDots in MIN_WIDTH_DOTS..MAX_WIDTH_DOTS) { "Label width is outside the supported range" }
         require(heightDots in MIN_HEIGHT_DOTS..MAX_HEIGHT_DOTS) { "Label height is outside the supported range" }
+        require(calibratedLengthDots == null ||
+            ((media == MediaTracking.GAP || media == MediaTracking.MARK) &&
+                PrinterCalibration.isPlausible(calibratedLengthDots, heightDots))) {
+            "Calibrated length is outside the supported range for this label"
+        }
         require(darkness == null || darkness in 0..30) { "Darkness must be between 0 and 30" }
         require(tearOffDots == null || tearOffDots in -MAX_OFFSET_DOTS..MAX_OFFSET_DOTS) {
             "Tear-off adjustment is outside the supported range"
@@ -57,7 +65,7 @@ internal data class PrinterSettings(
     }
 
     fun formatCommands(): String = buildString {
-        append("^PW$widthDots\r\n^LL$heightDots\r\n^LH0,0\r\n")
+        append("^PW$widthDots\r\n^LL$labelLengthDots\r\n^LH0,0\r\n")
         append(if (orientation == PrintOrientation.NORMAL) "^PON\r\n" else "^POI\r\n")
         append("^LT$labelTopDots\r\n^LS$labelShiftDots\r\n")
         darkness?.let { append("~SD${it.toString().padStart(2, '0')}\r\n^MD0\r\n") }
@@ -82,7 +90,11 @@ internal data class PrinterSettings(
     }
 
     /** ^LL alone can leave a QLn's previously measured Gap/Mark length unchanged. */
-    fun labelLengthCommand(): String = "! U1 setvar \"zpl.label_length\" \"$heightDots\"\r\n"
+    fun labelLengthCommand(): String = "! U1 setvar \"zpl.label_length\" \"$labelLengthDots\"\r\n"
+
+    fun preserveCalibrationFrom(applied: PrinterSettings): PrinterSettings = copy(
+        calibratedLengthDots = applied.calibratedLengthDots.takeIf { heightDots == applied.heightDots && media == applied.media }
+    )
 
     /** Apply the explicit length after media selection; the caller verifies it before saving. */
     fun configurationZpl(): String = "${mediaCommands()}^XA\r\n${formatCommands()}^XZ\r\n${labelLengthCommand()}"

@@ -5,6 +5,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PrinterDiagnosticsTest {
+    @Test fun numberedRasterExercisesBothFieldsOfAFullSizeShippingLabel() {
+        val settings = PrinterSettings(media = MediaTracking.GAP, calibratedLengthDots = 1246)
+        val zpl = settings.printCommands(PrinterDiagnostics.rasterLabel(settings, 10))
+        assertEquals(2, zpl.split("^GFA").size - 1)
+        assertTrue(zpl.contains("^LL1246"))
+        assertTrue(zpl.contains("^FDTEST 10^FS"))
+        assertTrue(zpl.contains("^PQ1"))
+    }
+
+    @Test fun missingBaselineIsNotReportedAsAValidDifference() {
+        val before = PrinterReadout(emptyList(), "marker")
+        val after = PrinterReadout(listOf("marker" to "99"), null)
+        assertEquals(listOf("marker: 99", "no reply before: marker"), PrinterDiagnostics.counterChanges(before, after))
+    }
+
     @Test fun counterChangesShowHowManyGapsTheSensorFound() {
         val before = PrinterReadout(listOf("odometer.media_marker_count" to "120", "odometer.label_dot_length" to "1218"), null)
         val after = PrinterReadout(listOf("odometer.media_marker_count" to "122", "odometer.label_dot_length" to "1246"), null)

@@ -146,6 +146,41 @@ class PrinterProfilesTest {
     }
 
     @Test
+    fun calibrationUpdatesThePhysicalLengthForExistingArtworkWithoutChangingItsLayout() {
+        val fixture = Fixture()
+        val artwork = PrinterSettings(darkness = 7)
+        fixture.saved[A] = artwork
+        val form = artwork.copy(media = MediaTracking.GAP, darkness = 22)
+        val label = ZplLabelBuilder.qrLabel("0000", settings = artwork)
+        val body = label.substring(label.indexOf("^FO"))
+
+        fixture.profiles.saveCalibration(A, form, 1246)
+
+        val saved = fixture.profiles.get(A)
+        val print = fixture.profiles.forPrint(A, artwork).printCommands(label)
+        assertEquals(1218, saved.heightDots)
+        assertEquals(1246, saved.labelLengthDots)
+        assertEquals(7, saved.darkness)
+        assertEquals(saved, fixture.profiles.forPrint(A))
+        assertEquals(1218, fixture.profiles.forPrint(B).labelLengthDots)
+        assertTrue(print.startsWith(form.mediaCommands() + saved.labelLengthCommand()))
+        assertTrue(print.contains("^LL1246\r\n"))
+        assertFalse(print.contains(artwork.labelLengthCommand()))
+        assertEquals(body, print.substring(print.indexOf("^FO")))
+    }
+
+    @Test
+    fun printRejectsArtworkPreparedForADifferentHeightAfterCalibration() {
+        val fixture = Fixture()
+        val previous = PrinterSettings(heightDots = 1218)
+        val form = PrinterSettings(heightDots = 800, media = MediaTracking.GAP)
+        fixture.profiles.saveCalibration(A, form, 816)
+
+        assertThrows(IllegalStateException::class.java) { fixture.profiles.forPrint(A, previous) }
+        assertEquals(816, fixture.profiles.forPrint(A, form).labelLengthDots)
+    }
+
+    @Test
     fun duplicateCallbacksDoNotWriteOrRollBackACompletedAttemptAgain() {
         val fixture = Fixture()
         val first = fixture.profiles.begin(A, PrinterSettings(darkness = 7))
