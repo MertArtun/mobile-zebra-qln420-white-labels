@@ -46,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     private val fieldTest get() = packageName.endsWith(".rolltest")
     private var uiLanguage = "en"
     private lateinit var updater: AppUpdater
+    private var stopFieldUpdates: (() -> Unit)? = null
     private var fieldScreenResumed = false
     private val fieldUpdateCheck = object : Runnable {
         override fun run() {
@@ -55,7 +56,33 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private fun tr(source: String) = UiText.translate(source, uiLanguage)
-    private fun words(en: String, es: String) = if (uiLanguage == "es") es else en
+    private fun words(en: String, es: String, tr: String = en) = UiText.localized(uiLanguage, en, es, tr)
+
+    private fun fieldStatusRow() = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setBackgroundColor(Color.rgb(239, 246, 255))
+        addView(statusView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        for ((code, name) in listOf("tr" to "Türkçe", "en" to "English", "es" to "Español")) {
+            val button = secondaryButton(code.uppercase(java.util.Locale.ROOT)) {
+                if (uiLanguage != code && !fieldTestBusy()) {
+                    val previous = fieldPanel
+                    uiLanguage = code
+                    getSharedPreferences("fmna_preferences", MODE_PRIVATE).edit().putString("language", code).apply()
+                    showWorkspace(MobileModules.printer)
+                    if (previous != null) fieldPanel?.restoreDraft(previous)
+                }
+            }.apply {
+                contentDescription = name
+                isSelected = code == uiLanguage
+                setPadding(0, 0, 0, 0)
+                if (isSelected) {
+                    background = rounded(PRIMARY, PRIMARY, 12)
+                    setTextColor(Color.WHITE)
+                }
+            }
+            addView(button, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(4) })
+        }
+    }
 
     private fun chooseLanguage() {
         if (intakeBusy()) return
@@ -187,12 +214,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        uiLanguage = getSharedPreferences("fmna_preferences", MODE_PRIVATE).getString("language", "en").orEmpty()
+        val savedLanguage = getSharedPreferences("fmna_preferences", MODE_PRIVATE).getString("language", null)
+        uiLanguage = if (fieldTest) UiText.rollLanguage(savedLanguage, java.util.Locale.getDefault().language)
+            else savedLanguage ?: "en"
         updater = AppUpdater(
             this,
             source = if (fieldTest) UpdateSource.ROLL else UpdateSource.PRODUCTION,
             canPrompt = { !fieldTest || (fieldScreenResumed && hasWindowFocus() && fieldPanel?.inProgress != true) }
-        ) { uiLanguage == "es" }
+        ) { uiLanguage }
         if (!fieldTest) updater.check()
         window.setWindowAnimations(0)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -202,7 +231,6 @@ class MainActivity : AppCompatActivity() {
         root = FrameLayout(this)
         setContentView(root)
         if (fieldTest) {
-            uiLanguage = if (java.util.Locale.getDefault().language == "es") "es" else "en"
             showWorkspace(MobileModules.printer)
             return
         }
@@ -417,25 +445,27 @@ class MainActivity : AppCompatActivity() {
         }
         val contentScroll = ScrollView(this).apply { isFillViewport = true; addView(content) }
         shell.addView(appBar)
-        shell.addView(statusView, matchWrap())
+        shell.addView(if (fieldTest) fieldStatusRow() else statusView, matchWrap())
         shell.addView(contentScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(shell)
         if (fieldTest) {
             currentModule = MobileModules.printer
             titleView.text = getString(applicationInfo.labelRes)
-            val updateButton = secondaryButton(words("Check for updates", "Buscar actualizaciones")) {
+            val updateButton = secondaryButton(words("Check for updates", "Buscar actualizaciones", "Güncellemeleri kontrol et")) {
                 if (!fieldTestBusy()) updater.check(manual = true)
             }
             shell.addView(updateButton, 2, matchWrap(dp(48)))
-            status("${updater.installedVersionName} · " + words("Printer test", "Prueba de impresión"))
-            updater.observeStatus { update ->
+            status("${updater.installedVersionName} · " + words("Printer test", "Prueba de impresión", "Yazıcı testi"))
+            stopFieldUpdates?.invoke()
+            stopFieldUpdates = updater.observeStatus { update ->
                 updateButton.text = when (update.state) {
-                    AppUpdateState.CHECKING -> words("Checking for updates…", "Buscando actualizaciones…")
-                    AppUpdateState.AVAILABLE -> words("Update available", "Actualización disponible") +
+                    AppUpdateState.CHECKING -> words("Checking for updates…", "Buscando actualizaciones…", "Güncellemeler kontrol ediliyor…")
+                    AppUpdateState.AVAILABLE -> words("Update available", "Actualización disponible", "Güncelleme var") +
                         " · ${update.latestVersionName.orEmpty()}"
-                    else -> words("Check for updates", "Buscar actualizaciones")
+                    else -> words("Check for updates", "Buscar actualizaciones", "Güncellemeleri kontrol et")
                 }
             }
+            fieldPanel = null
             ensurePrinterPermission()
         } else openModule(initialModule)
     }
@@ -476,13 +506,13 @@ class MainActivity : AppCompatActivity() {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         versionCard.addView(updateStatus, matchWrap())
-        val checkUpdate = secondaryButton(words("Check for updates", "Buscar actualizaciones")) { updater.check(manual = true) }
+        val checkUpdate = secondaryButton(words("Check for updates", "Buscar actualizaciones", "Güncellemeleri kontrol et")) { updater.check(manual = true) }
             .apply { minimumHeight = dp(48) }
         versionCard.addView(checkUpdate, matchWrap())
         val stopObservingUpdates = updater.observeStatus { update ->
             updateStatus.text = when (update.state) {
                 AppUpdateState.NOT_CHECKED -> words("Not checked yet", "Aún no comprobado")
-                AppUpdateState.CHECKING -> words("Checking for updates…", "Buscando actualizaciones…")
+                AppUpdateState.CHECKING -> words("Checking for updates…", "Buscando actualizaciones…", "Güncellemeler kontrol ediliyor…")
                 AppUpdateState.CURRENT -> words("Up to date", "Actualizada")
                 AppUpdateState.AVAILABLE -> words("New version available", "Nueva versión disponible") + " · ${update.latestVersionName.orEmpty()}"
                 AppUpdateState.FAILED -> words("Could not check — try again", "No se pudo comprobar — reintenta")
@@ -1030,7 +1060,7 @@ class MainActivity : AppCompatActivity() {
                 if (available != devices) {
                     devices = available
                     deviceSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
-                        listOf(words("Select a Zebra printer", "Seleccione una impresora Zebra")) + devices.map { it.name + " · " + it.address })
+                        listOf(words("Select a Zebra printer", "Seleccione una impresora Zebra", "Zebra yazıcı seçin")) + devices.map { it.name + " · " + it.address })
                     deviceSpinner.setSelection(printer.preferredDeviceIndex(devices) + 1)
                     toast(words("Select the printer, then tap Print.", "Selecciona la impresora y pulsa Imprimir."))
                 } else printAction()
@@ -1720,9 +1750,9 @@ class MainActivity : AppCompatActivity() {
     private fun printerSpinner(devices: List<PrinterDevice>, devicesProvider: () -> List<PrinterDevice> = { devices }, onChanged: (PrinterDevice?) -> Unit = {}): Spinner = Spinner(this).apply {
         val preferred = printer.preferredDeviceIndex(devices)
         val prompt = when {
-            devices.isEmpty() -> words("No paired Zebra printer", "No hay impresoras Zebra vinculadas")
-            preferred < 0 -> words("Saved printer unavailable — select a printer", "Impresora guardada no disponible — seleccione otra")
-            else -> words("Select a Zebra printer", "Seleccione una impresora Zebra")
+            devices.isEmpty() -> words("No paired Zebra printer", "No hay impresoras Zebra vinculadas", "Eşleştirilmiş Zebra yazıcı yok")
+            preferred < 0 -> words("Saved printer unavailable — select a printer", "Impresora guardada no disponible — seleccione otra", "Kayıtlı yazıcı bulunamadı. Bir yazıcı seçin.")
+            else -> words("Select a Zebra printer", "Seleccione una impresora Zebra", "Zebra yazıcı seçin")
         }
         adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
             listOf(prompt) + devices.map { "${it.name} • ${it.address}" })
@@ -1885,7 +1915,7 @@ class MainActivity : AppCompatActivity() {
                     if (available != devices) {
                         devices = available
                         spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
-                            listOf(words("Select a Zebra printer", "Seleccione una impresora Zebra")) + devices.map { it.name + " · " + it.address })
+                            listOf(words("Select a Zebra printer", "Seleccione una impresora Zebra", "Zebra yazıcı seçin")) + devices.map { it.name + " · " + it.address })
                         spinner.setSelection(printer.preferredDeviceIndex(devices) + 1)
                         toast(words("Select the printer, then tap Print.", "Selecciona la impresora y pulsa Imprimir."))
                     } else sendToPrinter()
@@ -2050,7 +2080,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun fieldTestBusy(): Boolean {
         if (fieldPanel?.inProgress != true) return false
-        toast(words("Finish the current test first.", "Termina primero la prueba actual."))
+        toast(words("Finish the current test first.", "Termina primero la prueba actual.", "Önce devam eden testi bitirin."))
         return true
     }
 
@@ -2086,7 +2116,7 @@ class MainActivity : AppCompatActivity() {
         fun refreshConnectionStatus() {
             val address = printer.connectedAddress
             connection.text = if (address == null) tr("Bağlı değil") else
-                words("Connected: ", "Conectada: ") + (devices.firstOrNull { it.address == address }?.name ?: address)
+                words("Connected: ", "Conectada: ", "Bağlı yazıcı: ") + (devices.firstOrNull { it.address == address }?.name ?: address)
         }
         refreshConnectionStatus()
         content.addView(connection)
@@ -2104,7 +2134,7 @@ class MainActivity : AppCompatActivity() {
             if (!fieldTestBusy()) { printer.disconnect(); connection.text = tr("Bağlı değil") }
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         content.addView(connectionRow)
-        settingsPanel = PrinterSettingsPanel(this, uiLanguage == "es", printer)
+        settingsPanel = PrinterSettingsPanel(this, uiLanguage, printer)
         if (fieldTest) fieldPanel = settingsPanel
         settingsPanel.bind(devices.getOrNull(spinner.selectedItemPosition - 1))
         content.addView(settingsPanel, matchWrap())

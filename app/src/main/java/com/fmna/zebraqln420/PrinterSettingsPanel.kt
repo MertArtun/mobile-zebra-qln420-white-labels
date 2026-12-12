@@ -20,29 +20,30 @@ import java.util.Locale
 @SuppressLint("ViewConstructor") // Created programmatically with the active Bluetooth manager.
 internal class PrinterSettingsPanel(
     context: Context,
-    private val spanish: Boolean,
+    private val language: String,
     private val printer: BluetoothPrinterManager
 ) : LinearLayout(context) {
-    private fun text(en: String, es: String) = if (spanish) es else en
+    private fun text(en: String, es: String, tr: String) = UiText.localized(language, en, es, tr)
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private val unitOptions = listOf(LabelUnit.INCH, LabelUnit.MM, LabelUnit.CM)
     private val displayPreferences = context.getSharedPreferences("fmna_printer_display", Context.MODE_PRIVATE)
     private var unit = runCatching { LabelUnit.valueOf(displayPreferences.getString("unit", "INCH")!!) }.getOrDefault(LabelUnit.INCH)
+    private var bound = false
     private var binding = false
     private var sending = false
     val inProgress get() = sending || pendingAnswer != null
     private var device: PrinterDevice? = null
     private val target = TextView(context)
-    private val units = spinner(listOf("inch", "mm", "cm"))
+    private val units = spinner(listOf(text("inch", "pulg.", "inç"), "mm", "cm"))
     private val widthInput = number()
     private val heightInput = number()
     private val darkness = number(integer = true)
-    private val orientationChoice = spinner(listOf(text("Normal", "Normal"), text("Rotated 180°", "Girar 180°")))
+    private val orientationChoice = spinner(listOf(text("Normal", "Normal", "Normal"), text("Rotated 180°", "Girar 180°", "180° döndürülmüş")))
     private val mediaChoice = spinner(listOf(
-        text("Use printer setting", "Usar ajuste de impresora"),
-        text("Gap / web sensing", "Separación entre etiquetas"),
-        text("Black mark sensing", "Marca negra"),
-        text("Continuous", "Continuo")
+        text("Use printer setting", "Usar ajuste de impresora", "Yazıcı ayarını kullan"),
+        text("Gap / web sensing", "Separación entre etiquetas", "Etiket aralığını algıla"),
+        text("Black mark sensing", "Marca negra", "Siyah işareti algıla"),
+        text("Continuous", "Continuo", "Sürekli")
     ))
     private val top = number(signed = true)
     private val shift = number(signed = true)
@@ -74,7 +75,7 @@ internal class PrinterSettingsPanel(
         orientation = VERTICAL
         setPadding(0, dp(22), 0, dp(18))
         addView(TextView(context).apply {
-            text = text("Label & print settings", "Ajustes de etiqueta e impresión")
+            text = text("Label & print settings", "Ajustes de etiqueta e impresión", "Etiket ve baskı ayarları")
             textSize = 19f
             setTextColor(Color.rgb(24, 24, 27))
             setTypeface(typeface, Typeface.BOLD)
@@ -83,68 +84,71 @@ internal class PrinterSettingsPanel(
         target.setPadding(0, dp(6), 0, dp(10))
         addView(target)
         addDiagnostics()
-        addField(text("Units (dimensions and offsets)", "Unidades (medidas y desplazamientos)"), units)
-        addField(text("Label width", "Ancho de etiqueta"), widthInput)
-        addField(text("Label height", "Alto de etiqueta"), heightInput)
+        addField(text("Units (dimensions and offsets)", "Unidades (medidas y desplazamientos)", "Birim (ölçüler ve kaydırmalar)"), units)
+        addField(text("Label width", "Ancho de etiqueta", "Etiket genişliği"), widthInput)
+        addField(text("Label height", "Alto de etiqueta", "Etiket yüksekliği"), heightInput)
         addView(Button(context).apply {
-            text = text("4 × 6 inch preset", "Medida 4 × 6 pulgadas")
+            text = text("4 × 6 inch preset", "Medida 4 × 6 pulgadas", "4 × 6 inç ölçüsünü kullan")
             isAllCaps = false
             setOnClickListener {
                 widthInput.setText(format(unit.fromDots(812)))
                 heightInput.setText(format(unit.fromDots(1218)))
             }
         }, LayoutParams(-1, dp(48)))
-        addField(text("Orientation", "Orientación"), orientationChoice)
-        addField(text("Darkness (0–30)", "Intensidad (0–30)"), darkness)
-        darkness.hint = text("Blank: keep printer setting", "Vacío: mantener ajuste de impresora")
-        addField(text("Media type", "Tipo de papel"), mediaChoice)
+        addField(text("Orientation", "Orientación", "Yön"), orientationChoice)
+        addField(text("Darkness (0–30)", "Intensidad (0–30)", "Baskı koyuluğu (0–30)"), darkness)
+        darkness.hint = text("Blank: keep printer setting", "Vacío: mantener ajuste de impresora", "Boş bırakırsanız yazıcı ayarı korunur")
+        addField(text("Media type", "Tipo de papel", "Kağıt türü"), mediaChoice)
         addView(TextView(context).apply {
-            text = text("Print mode", "Modo de impresión")
+            text = text("Print mode", "Modo de impresión", "Baskı modu")
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dp(18), 0, dp(4))
         })
         addView(TextView(context).apply {
             text = text("Switch from CUTTER to manual tear-off, then check alignment with FEED.",
-                "Cambia de CORTADOR a corte manual y comprueba la alineación con FEED.")
+                "Cambia de CORTADOR a corte manual y comprueba la alineación con FEED.",
+                "Kesici modundan elle koparma moduna geçin. Ardından FEED ile hizalamayı kontrol edin.")
             textSize = 13f
         })
-        tearOffButton.text = text("Activate TEAR OFF", "Activar CORTE MANUAL")
+        tearOffButton.text = text("Activate TEAR OFF", "Activar CORTE MANUAL", "Elle koparmayı etkinleştir")
         tearOffButton.isAllCaps = false
         tearOffButton.setOnClickListener { enableTearOff() }
         addView(tearOffButton, LayoutParams(-1, dp(52)))
         printModeMessage.textSize = 13f
         printModeMessage.setPadding(0, dp(4), 0, dp(4))
         addView(printModeMessage)
-        addField(text("Vertical shift (+ down / − up)", "Desplazamiento vertical (+ abajo / − arriba)"), top)
-        addField(text("Horizontal shift (+ left / − right)", "Desplazamiento horizontal (+ izquierda / − derecha)"), shift)
-        addField(text("Tear-off position", "Posición de corte manual"), tear)
-        tear.hint = text("Blank: keep printer setting", "Vacío: mantener ajuste de impresora")
+        addField(text("Vertical shift (+ down / − up)", "Desplazamiento vertical (+ abajo / − arriba)", "Dikey kaydırma (+ aşağı / − yukarı)"), top)
+        addField(text("Horizontal shift (+ left / − right)", "Desplazamiento horizontal (+ izquierda / − derecha)", "Yatay kaydırma (+ sola / − sağa)"), shift)
+        addField(text("Tear-off position", "Posición de corte manual", "Koparma konumu"), tear)
+        tear.hint = text("Blank: keep printer setting", "Vacío: mantener ajuste de impresora", "Boş bırakırsanız yazıcı ayarı korunur")
         addView(TextView(context).apply {
             text = text("QLn420 · 203 dpi. Width: 1–4.09 in; height: 1–12 in. Offsets: ±15 mm.",
-                "QLn420 · 203 ppp. Ancho: 1–4,09 pulg.; alto: 1–12 pulg. Desplazamientos: ±15 mm.")
+                "QLn420 · 203 ppp. Ancho: 1–4,09 pulg.; alto: 1–12 pulg. Desplazamientos: ±15 mm.",
+                "QLn420 · 203 dpi. Genişlik 1–4,09 inç, yükseklik 1–12 inç. Kaydırma ±15 mm.")
             textSize = 12f
             setPadding(0, dp(8), 0, dp(6))
         })
         message.textSize = 13f
         message.setPadding(0, dp(6), 0, dp(6))
         addView(message)
-        applyButton.text = text("Apply to Zebra", "Aplicar a Zebra")
+        applyButton.text = text("Apply to Zebra", "Aplicar a Zebra", "Zebra’ya uygula")
         applyButton.isAllCaps = false
         applyButton.setOnClickListener { applySettings(printTest = false) }
         addView(applyButton, LayoutParams(-1, dp(52)))
-        testButton.text = text("Apply & print test", "Aplicar e imprimir prueba")
+        testButton.text = text("Apply & print test", "Aplicar e imprimir prueba", "Uygula ve test etiketi yazdır")
         testButton.isAllCaps = false
         testButton.setOnClickListener { applySettings(printTest = true) }
         addView(testButton, LayoutParams(-1, dp(50)))
-        calibrateButton.text = text("Calibrate labels", "Calibrar etiquetas")
+        calibrateButton.text = text("Calibrate labels", "Calibrar etiquetas", "Etiketleri kalibre et")
         calibrateButton.isAllCaps = false
         calibrateButton.setOnClickListener { calibrateLabels() }
         addView(calibrateButton, LayoutParams(-1, dp(50)))
         addView(TextView(context).apply {
             text = text(
                 "Uses the selected media type (gap or black mark). Feeds a few blank labels, shows the measured length and saves it only if it fits the label size. Use once after changing the roll type.",
-                "Usa el tipo de papel seleccionado (separación o marca negra). Avanza unas etiquetas en blanco, muestra el largo medido y lo guarda solo si coincide con la medida. Úsalo una vez al cambiar el tipo de rollo.")
+                "Usa el tipo de papel seleccionado (separación o marca negra). Avanza unas etiquetas en blanco, muestra el largo medido y lo guarda solo si coincide con la medida. Úsalo una vez al cambiar el tipo de rollo.",
+                "Yazıcı seçilen kağıt türüne göre birkaç boş etiket ilerletir. Ölçtüğü uzunluğu gösterir ve etiket boyutuna uyuyorsa kaydeder. Rulo türünü değiştirdiğinizde bir kez çalıştırın.")
             textSize = 12f
             setPadding(0, dp(4), 0, dp(8))
         })
@@ -162,19 +166,35 @@ internal class PrinterSettingsPanel(
                     fields.zip(values).forEach { (input, value) -> input.setText(value) }; unit = next
                     displayPreferences.edit().putString("unit", next.name).apply()
                 }
-                    .onFailure { units.setSelection(unitOptions.indexOf(unit)); showMessage(text("Enter valid numbers before changing units.", "Introduce números válidos antes de cambiar unidades."), true) }
+                    .onFailure { units.setSelection(unitOptions.indexOf(unit)); showMessage(text("Enter valid numbers before changing units.", "Introduce números válidos antes de cambiar unidades.", "Birimi değiştirmeden önce geçerli sayılar girin."), true) }
                 binding = false
             }
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
     }
 
+    fun restoreDraft(previous: PrinterSettingsPanel) {
+        if (device?.address != previous.device?.address) return
+        widthInput.setText(previous.widthInput.text)
+        heightInput.setText(previous.heightInput.text)
+        darkness.setText(previous.darkness.text)
+        top.setText(previous.top.text)
+        shift.setText(previous.shift.text)
+        tear.setText(previous.tear.text)
+        noteInput.setText(previous.noteInput.text)
+        mediaChoice.setSelection(previous.mediaChoice.selectedItemPosition)
+        orientationChoice.setSelection(previous.orientationChoice.selectedItemPosition)
+    }
+
     fun bind(nextDevice: PrinterDevice?) {
+        // The initial spinner callback can follow a draft restored during a language change.
+        if (bound && device?.address == nextDevice?.address) return
+        bound = true
         device = nextDevice
         binding = true
         val settings = printer.settingsFor(nextDevice?.address)
         target.text = nextDevice?.let { "${it.name} • ${it.address}" }
-            ?: text("Select a paired Zebra above.", "Selecciona una Zebra vinculada arriba.")
+            ?: text("Select a paired Zebra above.", "Selecciona una Zebra vinculada arriba.", "Yukarıdan eşleştirilmiş bir Zebra seçin.")
         widthInput.setText(format(unit.fromDots(settings.widthDots)))
         heightInput.setText(format(unit.fromDots(settings.heightDots)))
         darkness.setText(settings.darkness?.toString().orEmpty())
@@ -206,15 +226,16 @@ internal class PrinterSettingsPanel(
         val selected = device ?: return
         val requested = runCatching(::readSettings).getOrElse {
             showMessage(text("Check dimensions, darkness (0–30), and offsets (±15 mm).",
-                "Revisa las medidas, intensidad (0–30) y desplazamientos (±15 mm)."), true)
+                "Revisa las medidas, intensidad (0–30) y desplazamientos (±15 mm).",
+                "Ölçüleri, baskı koyuluğunu (0–30) ve kaydırmaları (±15 mm) kontrol edin."), true)
             return
         }
         sending = true
         updateButtons()
-        showMessage(text("Applying settings and checking label length…", "Aplicando ajustes y comprobando el largo…"))
+        showMessage(text("Applying settings and checking label length…", "Aplicando ajustes y comprobando el largo…", "Ayarlar uygulanıyor ve etiket uzunluğu kontrol ediliyor…"))
         printer.configure(selected, requested) { result ->
             val settings = if (result.isSuccess) printer.settingsFor(selected.address) else requested
-            record(selected, text("Apply to Zebra", "Aplicar a Zebra") + " · " + settings.describe(spanish), listOf(result.fold(
+            record(selected, text("Apply to Zebra", "Aplicar a Zebra", "Zebra’ya uygula") + " · " + settings.describe(language), listOf(result.fold(
                 { "ok, length ${settings.labelLengthDots} dots verified and saved" },
                 { error -> if (error is PrinterLabelLengthMismatch) "Zebra reports ${error.actualDots} dots; NOT saved" else "failed: ${error.message ?: error.javaClass.simpleName}" })))
             result.onFailure { error ->
@@ -223,12 +244,14 @@ internal class PrinterSettingsPanel(
                     val explanation = if (error is PrinterLabelLengthMismatch) {
                         val actual = format(unit.fromDots(error.actualDots))
                         val expected = format(unit.fromDots(error.expectedDots))
-                        val symbol = unit.name.lowercase(Locale.ROOT)
+                        val symbol = unitSymbol
                         text("Zebra reports a label length of $actual $symbol; expected $expected $symbol. No test label was sent.",
-                            "Zebra informa un largo de $actual $symbol; se esperaba $expected $symbol. No se envió una etiqueta de prueba.")
+                            "Zebra informa un largo de $actual $symbol; se esperaba $expected $symbol. No se envió una etiqueta de prueba.",
+                            "Zebra $actual $symbol uzunluk bildirdi. Beklenen uzunluk $expected $symbol. Test etiketi gönderilmedi.")
                     } else text(
                         "Could not verify the label length on Zebra. Check the connection and reconnect before trying again. No test label was sent.",
-                        "No se pudo verificar el largo en Zebra. Revisa la conexión y vuelve a conectar antes de intentarlo. No se envió una etiqueta de prueba.")
+                        "No se pudo verificar el largo en Zebra. Revisa la conexión y vuelve a conectar antes de intentarlo. No se envió una etiqueta de prueba.",
+                        "Etiket uzunluğu doğrulanamadı. Bağlantıyı kontrol edip yeniden bağlanın. Test etiketi gönderilmedi.")
                     showMessage(explanation, true)
                 }
             }.onSuccess {
@@ -236,15 +259,16 @@ internal class PrinterSettingsPanel(
                     printer.printTo(selected, ZplLabelBuilder.qrLabel("0000", settings = settings), settings) { printed ->
                         sending = false; updateButtons()
                         if (device?.address == selected.address) showMessage(
-                            if (printed.isSuccess) text("Settings and test label sent to Zebra.", "Ajustes y etiqueta de prueba enviados a Zebra.")
-                            else text("Settings sent; test failed. Check Zebra before retrying.", "Ajustes enviados; falló la prueba. Revisa Zebra antes de reintentar."), printed.isFailure)
+                            if (printed.isSuccess) text("Settings and test label sent to Zebra.", "Ajustes y etiqueta de prueba enviados a Zebra.", "Ayarlar ve test etiketi Zebra’ya gönderildi.")
+                            else text("Settings sent; test failed. Check Zebra before retrying.", "Ajustes enviados; falló la prueba. Revisa Zebra antes de reintentar.", "Ayarlar gönderildi. Test başarısız oldu. Tekrar denemeden önce Zebra’yı kontrol edin."), printed.isFailure)
                     }
                 } else {
                     sending = false; updateButtons()
                     if (device?.address == selected.address) {
-                        val length = "${format(unit.fromDots(settings.labelLengthDots))} ${unit.name.lowercase(Locale.ROOT)}"
+                        val length = "${format(unit.fromDots(settings.labelLengthDots))} $unitSymbol"
                         showMessage(text("Label length verified on Zebra: $length. Press FEED to check alignment.",
-                            "Largo verificado en Zebra: $length. Pulsa FEED para comprobar la alineación."))
+                            "Largo verificado en Zebra: $length. Pulsa FEED para comprobar la alineación.",
+                            "Etiket uzunluğu $length olarak doğrulandı. Hizalamayı kontrol etmek için FEED’e basın."))
                     }
                 }
             }
@@ -255,24 +279,26 @@ internal class PrinterSettingsPanel(
         if (sending) return
         val selected = device ?: return
         val settings = runCatching(::readSettings).getOrElse {
-            showMessage(text("Check dimensions and offsets.", "Revisa las medidas y desplazamientos."), true)
+            showMessage(text("Check dimensions and offsets.", "Revisa las medidas y desplazamientos.", "Ölçüleri ve kaydırmaları kontrol edin."), true)
             return
         }
         val media = settings.media
         if (media != MediaTracking.GAP && media != MediaTracking.MARK) {
             showMessage(text("Select \"Gap / web sensing\" or \"Black mark sensing\" as media type first.",
-                "Primero elige \"Separación entre etiquetas\" o \"Marca negra\" en Tipo de papel."), true)
+                "Primero elige \"Separación entre etiquetas\" o \"Marca negra\" en Tipo de papel.",
+                "Önce kağıt türünden “Etiket aralığını algıla” veya “Siyah işareti algıla” seçeneğini seçin."), true)
             return
         }
         sending = true
         updateButtons()
         showMessage(text("Calibrating… Zebra feeds a few labels. Wait for the result.",
-            "Calibrando… Zebra avanza unas etiquetas. Espera el resultado."))
+            "Calibrando… Zebra avanza unas etiquetas. Espera el resultado.",
+            "Kalibrasyon sürüyor. Zebra birkaç etiket ilerletecek. Sonucu bekleyin."))
         printer.calibrate(selected, settings) { result ->
             sending = false
             updateButtons()
             if (device?.address != selected.address) return@calibrate
-            record(selected, text("Calibrate", "Calibrar") + " · " + media.name, result.fold(
+            record(selected, text("Calibrate", "Calibrar", "Kalibrasyon") + " · " + media.name, result.fold(
                 { listOf("before: ${it.beforeDots} dots, measured: ${it.measuredDots} dots, save command sent") },
                 { error -> listOf(if (error is PrinterCalibrationRejected)
                     "before: ${error.beforeDots} dots, measured: ${error.measuredDots} dots, NOT saved (expected about ${error.expectedDots})"
@@ -283,18 +309,22 @@ internal class PrinterSettingsPanel(
                 val before = length(measured.beforeDots)
                 showMessage(text(
                     "Zebra measured $now (before: $before). Save command sent. Restart Zebra, reconnect, then check with FEED.",
-                    "Zebra midió $now (antes: $before). Se envió la orden de guardar. Reinicia Zebra, conecta y comprueba con FEED."))
+                    "Zebra midió $now (antes: $before). Se envió la orden de guardar. Reinicia Zebra, conecta y comprueba con FEED.",
+                    "Zebra $now ölçtü (önceki ölçüm $before). Kaydetme komutu gönderildi. Zebra’yı yeniden başlatın, bağlanın ve FEED ile kontrol edin."))
             }.onFailure { error ->
                 showMessage(when (error) {
                     is PrinterCalibrationUnconfirmed -> text(
                         "Length unchanged at ${length(error.measuredDots)}. Calibration unconfirmed. Not saved. Restart Zebra and check FEED.",
-                        "Largo sin cambio: ${length(error.measuredDots)}. Calibración sin confirmar. No se guardó. Reinicia Zebra y comprueba FEED.")
+                        "Largo sin cambio: ${length(error.measuredDots)}. Calibración sin confirmar. No se guardó. Reinicia Zebra y comprueba FEED.",
+                        "Uzunluk ${length(error.measuredDots)} olarak kaldı. Kalibrasyon doğrulanamadı ve kaydedilmedi. Zebra’yı yeniden başlatıp FEED ile kontrol edin.")
                     is PrinterCalibrationRejected -> text(
                         "Measured ${length(error.measuredDots)} for artwork ${length(error.expectedDots)}. Not saved. Restart Zebra, then check dimensions.",
-                        "Medida de ${length(error.measuredDots)} para un diseño de ${length(error.expectedDots)}. No se guardó. Reinicia Zebra y revisa las medidas.")
+                        "Medida de ${length(error.measuredDots)} para un diseño de ${length(error.expectedDots)}. No se guardó. Reinicia Zebra y revisa las medidas.",
+                        "Ölçülen uzunluk ${length(error.measuredDots)}, beklenen ${length(error.expectedDots)}. Kaydedilmedi. Zebra’yı yeniden başlatıp ölçüleri kontrol edin.")
                     else -> text(
                     "Calibration could not be confirmed. Check Zebra and the connection before trying again.",
-                    "No se pudo confirmar la calibración. Revisa Zebra y la conexión antes de volver a intentarlo.")
+                    "No se pudo confirmar la calibración. Revisa Zebra y la conexión antes de volver a intentarlo.",
+                    "Kalibrasyon doğrulanamadı. Tekrar denemeden önce Zebra’yı ve bağlantıyı kontrol edin.")
                 }, true)
             }
         }
@@ -302,26 +332,27 @@ internal class PrinterSettingsPanel(
 
     private fun addDiagnostics() {
         addView(TextView(context).apply {
-            text = text("Diagnostics", "Diagnóstico")
+            text = text("Diagnostics", "Diagnóstico", "Tanılama")
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dp(4), 0, dp(2))
         })
         addView(TextView(context).apply {
             text = text("Each step is added to the record below. At the end tap \"Copy all\" and send it in a message.",
-                "Cada paso se agrega al registro de abajo. Al final pulsa \"Copiar todo\" y envíalo en un mensaje.")
+                "Cada paso se agrega al registro de abajo. Al final pulsa \"Copiar todo\" y envíalo en un mensaje.",
+                "Her adım aşağıdaki kayda eklenir. Sonunda “Tümünü kopyala”ya dokunup kaydı mesajla gönderin.")
             textSize = 12f
             setPadding(0, 0, 0, dp(6))
         })
-        fun button(view: Button, en: String, es: String, action: () -> Unit) {
-            view.text = text(en, es)
+        fun button(view: Button, en: String, es: String, tr: String, action: () -> Unit) {
+            view.text = text(en, es, tr)
             view.isAllCaps = false
             view.setOnClickListener { action() }
             addView(view, LayoutParams(-1, dp(48)))
         }
-        button(readButton, "1. Read Zebra settings", "1. Leer ajustes de Zebra") { readPrinterSettings() }
-        button(feedTestButton, "2. FEED test", "2. Prueba de FEED") { feedTest() }
-        button(printTestButton, "3. Print 10 test labels", "3. Imprimir 10 etiquetas de prueba") { confirmPrintTest() }
+        button(readButton, "1. Read Zebra settings", "1. Leer ajustes de Zebra", "1. Zebra ayarlarını oku") { readPrinterSettings() }
+        button(feedTestButton, "2. FEED test", "2. Prueba de FEED", "2. FEED testi") { feedTest() }
+        button(printTestButton, "3. Print 10 test labels", "3. Imprimir 10 etiquetas de prueba", "3. 10 test etiketi yazdır") { confirmPrintTest() }
         prompt.textSize = 14f
         prompt.setTypeface(prompt.typeface, Typeface.BOLD)
         prompt.setPadding(0, dp(8), 0, dp(4))
@@ -334,12 +365,12 @@ internal class PrinterSettingsPanel(
         }
         addView(answers)
         hidePrompt()
-        noteInput.hint = text("Note: ruler measurements, roll code, what you saw…", "Nota: medidas con regla, código del rollo, lo que viste…")
+        noteInput.hint = text("Note: ruler measurements, roll code, what you saw…", "Nota: medidas con regla, código del rollo, lo que viste…", "Ölçümler, rulo kodu, gözlemleriniz…")
         noteInput.textSize = 14f
         addView(noteInput, LayoutParams(-1, LayoutParams.WRAP_CONTENT))
-        button(noteButton, "Add note", "Agregar nota") {
+        button(noteButton, "Add note", "Agregar nota", "Not ekle") {
             val note = noteInput.text.toString().trim()
-            if (note.isNotEmpty()) { record(device, text("Note", "Nota"), listOf(note)); noteInput.setText("") }
+            if (note.isNotEmpty()) { record(device, text("Note", "Nota", "Not"), listOf(note)); noteInput.setText("") }
         }
         logView.textSize = 11f
         logView.typeface = Typeface.MONOSPACE
@@ -348,8 +379,8 @@ internal class PrinterSettingsPanel(
         logView.setBackgroundColor(Color.rgb(244, 244, 245))
         addView(logView, LayoutParams(-1, LayoutParams.WRAP_CONTENT))
         val actions = LinearLayout(context).apply { orientation = HORIZONTAL }
-        for ((view, label) in listOf(copyButton to text("Copy all", "Copiar todo"),
-            shareButton to text("Share", "Compartir"), clearButton to text("Clear", "Borrar"))) {
+        for ((view, label) in listOf(copyButton to text("Copy all", "Copiar todo", "Tümünü kopyala"),
+            shareButton to text("Share", "Compartir", "Paylaş"), clearButton to text("Clear", "Borrar", "Temizle"))) {
             view.text = label
             view.isAllCaps = false
             actions.addView(view, LayoutParams(0, dp(48), 1f))
@@ -357,17 +388,17 @@ internal class PrinterSettingsPanel(
         copyButton.setOnClickListener {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Zebra", log.text()))
-            Toast.makeText(context, text("Copied. Paste it into the message.", "Copiado. Pégalo en el mensaje."), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, text("Copied. Paste it into the message.", "Copiado. Pégalo en el mensaje.", "Kopyalandı. Mesaja yapıştırabilirsiniz."), Toast.LENGTH_SHORT).show()
         }
         shareButton.setOnClickListener {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, log.text())
-            context.startActivity(Intent.createChooser(send, text("Share", "Compartir")))
+            context.startActivity(Intent.createChooser(send, text("Share", "Compartir", "Paylaş")))
         }
         clearButton.setOnClickListener {
             AlertDialog.Builder(context)
-                .setMessage(text("Delete the whole record?", "¿Borrar todo el registro?"))
-                .setPositiveButton(text("Delete", "Borrar")) { _, _ -> log.clear(); refreshLog() }
-                .setNegativeButton(text("Cancel", "Cancelar"), null)
+                .setMessage(text("Delete the whole record?", "¿Borrar todo el registro?", "Tüm kayıt silinsin mi?"))
+                .setPositiveButton(text("Delete", "Borrar", "Sil")) { _, _ -> log.clear(); refreshLog() }
+                .setNegativeButton(text("Cancel", "Cancelar", "İptal"), null)
                 .show()
         }
         addView(actions)
@@ -377,9 +408,9 @@ internal class PrinterSettingsPanel(
     private fun record(printerDevice: PrinterDevice?, title: String, lines: List<String>) {
         if (log.text().isEmpty()) {
             log.append("FMNA Zebra " + SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()), listOf(
-                "Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}",
-                "This app: ${context.packageName} ${installedVersion(context.packageName) ?: "?"}",
-                "FMNA+ Warehouse: ${installedVersion(MAIN_PACKAGE) ?: "not found"}"))
+                text("Phone", "Teléfono", "Telefon") + ": ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}",
+                text("This app", "Esta aplicación", "Bu uygulama") + ": ${context.packageName} ${installedVersion(context.packageName) ?: "?"}",
+                "FMNA+ Warehouse: ${installedVersion(MAIN_PACKAGE) ?: text("not found", "no encontrada", "bulunamadı")}"))
         }
         val time = SimpleDateFormat("HH:mm", Locale.US).format(Date())
         val printerName = printerDevice?.let { " · ${it.name} (…${it.address.takeLast(5)})" }.orEmpty()
@@ -389,7 +420,7 @@ internal class PrinterSettingsPanel(
 
     private fun refreshLog() {
         val current = log.text()
-        logView.text = current.ifEmpty { text("(empty record)", "(registro vacío)") }
+        logView.text = current.ifEmpty { text("(empty record)", "(registro vacío)", "(Kayıt boş)") }
         listOf(copyButton, shareButton, clearButton).forEach { it.isEnabled = current.isNotEmpty() }
     }
 
@@ -430,11 +461,11 @@ internal class PrinterSettingsPanel(
             busy(false)
             if (device?.address != selected.address) return@readSettings
             val settings = printer.settingsFor(selected.address)
-            val profile = text("Phone profile: ", "Perfil del teléfono: ") + settings.describe(spanish) +
+            val profile = text("Phone profile: ", "Perfil del teléfono: ", "Telefondaki profil: ") + settings.describe(language) +
                 " · ${settings.labelLengthDots} dots"
-            record(selected, text("Zebra settings", "Ajustes de Zebra"), listOf(profile) + result.fold(
+            record(selected, text("Zebra settings", "Ajustes de Zebra", "Zebra ayarları"), listOf(profile) + result.fold(
                 { reply -> reply.values.map { (name, value) -> "$name: $value" } + listOfNotNull(reply.missing?.let { "no reply: $it" }) },
-                { listOf(text("Could not connect to Zebra.", "No se pudo conectar con Zebra.")) }))
+                { listOf(text("Could not connect to Zebra.", "No se pudo conectar con Zebra.", "Zebra’ya bağlanılamadı.")) }))
         }
     }
 
@@ -446,7 +477,7 @@ internal class PrinterSettingsPanel(
             busy(false)
             if (device?.address != selected.address) return@readSettings
             val counters = before.getOrElse {
-                record(selected, title, listOf(text("Could not connect to Zebra.", "No se pudo conectar con Zebra.")))
+                record(selected, title, listOf(text("Could not connect to Zebra.", "No se pudo conectar con Zebra.", "Zebra’ya bağlanılamadı.")))
                 return@readSettings
             }
             action {
@@ -455,9 +486,9 @@ internal class PrinterSettingsPanel(
                     busy(true)
                     printer.readSettings(selected, PrinterDiagnostics.COUNTERS) { after ->
                         busy(false)
-                        record(selected, title, listOf(text("Answer: ", "Respuesta: ") + choice) + after.fold(
+                        record(selected, title, listOf(text("Answer: ", "Respuesta: ", "Yanıt: ") + choice) + after.fold(
                             { PrinterDiagnostics.counterChanges(counters, it) },
-                            { listOf(text("Could not read the counters again.", "No se pudieron leer los contadores otra vez.")) }))
+                            { listOf(text("Could not read the counters again.", "No se pudieron leer los contadores otra vez.", "Sayaçlar tekrar okunamadı.")) }))
                     }
                 }
             }
@@ -467,38 +498,41 @@ internal class PrinterSettingsPanel(
     private fun feedTest() {
         if (sending) return
         val selected = device ?: return
-        measureAround(selected, text("FEED test", "Prueba de FEED"), { done -> done() },
+        measureAround(selected, text("FEED test", "Prueba de FEED", "FEED testi"), { done -> done() },
             text("Leave the cover closed. Press FEED twice, waiting after each press. Does the perforation line stop exactly at the tear teeth?",
-                "Mantén la tapa cerrada. Pulsa FEED dos veces y espera después de cada pulsación. ¿La línea perforada queda justo en los dientes de corte?"),
-            text("Yes, at the teeth", "Sí, en los dientes"), text("No, it is off", "No, queda corrida"))
+                "Mantén la tapa cerrada. Pulsa FEED dos veces y espera después de cada pulsación. ¿La línea perforada queda justo en los dientes de corte?",
+                "Kapağı kapalı tutun. Yazıcıdaki FEED düğmesine iki kez basın. Her basıştan sonra kağıdın durmasını bekleyin. Delikli çizgi tam koparma dişlerinde mi duruyor?"),
+            text("Yes, at the teeth", "Sí, en los dientes", "Evet, hizalı"), text("No, it is off", "No, queda corrida", "Hayır, kaymış"))
     }
 
     private fun confirmPrintTest() {
         if (sending || device == null) return
         val selected = device ?: return
         val settings = printer.settingsFor(selected.address)
-        val profile = settings.describe(spanish) + " · ${settings.labelLengthDots} dots"
+        val profile = settings.describe(language) + " · ${settings.labelLengthDots} dots"
         AlertDialog.Builder(context)
             .setMessage(text("Send 10 test labels using the saved profile? Do not touch FEED or the cover.\n$profile",
-                "¿Enviar 10 etiquetas con el perfil guardado? No toques FEED ni la tapa.\n$profile"))
-            .setPositiveButton(text("Print", "Imprimir")) { _, _ -> printTest(selected, settings) }
-            .setNegativeButton(text("Cancel", "Cancelar"), null)
+                "¿Enviar 10 etiquetas con el perfil guardado? No toques FEED ni la tapa.\n$profile",
+                "Kayıtlı profille 10 test etiketi yazdırılsın mı? FEED’e basmayın ve kapağı açmayın.\n$profile"))
+            .setPositiveButton(text("Print", "Imprimir", "Yazdır")) { _, _ -> printTest(selected, settings) }
+            .setNegativeButton(text("Cancel", "Cancelar", "İptal"), null)
             .show()
     }
 
     private fun printTest(selected: PrinterDevice, settings: PrinterSettings) {
         if (device?.address != selected.address || sending) return
-        measureAround(selected, text("10 test labels", "10 etiquetas de prueba") + " · " + settings.describe(spanish) + " · ${settings.labelLengthDots} dots", { done ->
+        measureAround(selected, text("10 test labels", "10 etiquetas de prueba", "10 test etiketi") + " · " + settings.describe(language) + " · ${settings.labelLengthDots} dots", { done ->
             busy(true)
             printLabels(selected, settings, TEST_LABELS) { result ->
                 busy(false)
-                result.onFailure { record(selected, text("10 test labels", "10 etiquetas de prueba"),
-                    listOf(text("Printing stopped: ", "La impresión se detuvo: ") + (it.message ?: it.javaClass.simpleName))) }
+                result.onFailure { record(selected, text("10 test labels", "10 etiquetas de prueba", "10 test etiketi"),
+                    listOf(text("Printing stopped: ", "La impresión se detuvo: ", "Baskı durdu: ") + (it.message ?: it.javaClass.simpleName))) }
                 if (result.isSuccess) done()
             }
         }, text("Wait until all labels are out. Were there blank labels between the printed ones?",
-                "Espera a que salgan todas. ¿Salieron etiquetas en blanco entre las impresas?"),
-            text("Yes, blank labels", "Sí, hubo en blanco"), text("No blank labels", "No, ninguna en blanco"))
+                "Espera a que salgan todas. ¿Salieron etiquetas en blanco entre las impresas?",
+                "Tüm etiketlerin çıkmasını bekleyin. Basılı etiketlerin arasında boş etiket çıktı mı?"),
+            text("Yes, blank labels", "Sí, hubo en blanco", "Evet, boş çıktı"), text("No blank labels", "No, ninguna en blanco", "Hayır, boş yok"))
     }
 
     private fun printLabels(selected: PrinterDevice, settings: PrinterSettings, remaining: Int, done: (Result<Unit>) -> Unit) {
@@ -515,14 +549,16 @@ internal class PrinterSettingsPanel(
         context.packageManager.getPackageInfo(packageName, 0).versionName
     }.getOrNull()
 
-    private fun length(dots: Int) = "${format(unit.fromDots(dots))} ${unit.name.lowercase(Locale.ROOT)}"
+    private val unitSymbol get() = if (unit == LabelUnit.INCH) text("inch", "pulg.", "inç") else unit.name.lowercase(Locale.ROOT)
+
+    private fun length(dots: Int) = "${format(unit.fromDots(dots))} $unitSymbol"
 
     private fun enableTearOff() {
         if (sending) return
         val selected = device ?: return
         sending = true
         updateButtons()
-        showPrintModeMessage(text("Applying and verifying TEAR OFF…", "Aplicando y verificando CORTE MANUAL…"))
+        showPrintModeMessage(text("Applying and verifying TEAR OFF…", "Aplicando y verificando CORTE MANUAL…", "Elle koparma modu uygulanıyor ve doğrulanıyor…"))
         printer.enableTearOff(selected) { result ->
             sending = false
             updateButtons()
@@ -530,14 +566,17 @@ internal class PrinterSettingsPanel(
                 result.onSuccess {
                     showPrintModeMessage(text(
                         "TEAR OFF verified on Zebra. Turn Zebra off and on, then press FEED to check alignment.",
-                        "CORTE MANUAL verificado en Zebra. Apaga y enciende Zebra y pulsa FEED para comprobar la alineación."))
+                        "CORTE MANUAL verificado en Zebra. Apaga y enciende Zebra y pulsa FEED para comprobar la alineación.",
+                        "Elle koparma modu doğrulandı. Zebra’yı kapatıp açın ve FEED ile hizalamayı kontrol edin."))
                 }.onFailure { error ->
                     val explanation = if (error is PrinterPrintModeMismatch) {
                         text("Zebra still reports: ${error.actualMode}. TEAR OFF was not confirmed. Check the printer before trying again.",
-                            "Zebra todavía informa: ${error.actualMode}. No se confirmó CORTE MANUAL. Revisa la impresora antes de reintentar.")
+                            "Zebra todavía informa: ${error.actualMode}. No se confirmó CORTE MANUAL. Revisa la impresora antes de reintentar.",
+                            "Zebra hâlâ ${error.actualMode} modunu bildiriyor. Elle koparma doğrulanamadı. Tekrar denemeden önce yazıcıyı kontrol edin.")
                     } else text(
                         "Could not verify TEAR OFF on Zebra. Check the printer and reconnect before trying again; its mode may have changed.",
-                        "No se pudo verificar CORTE MANUAL en Zebra. Revisa la impresora y vuelve a conectar antes de reintentar; el modo puede haber cambiado.")
+                        "No se pudo verificar CORTE MANUAL en Zebra. Revisa la impresora y vuelve a conectar antes de reintentar; el modo puede haber cambiado.",
+                        "Elle koparma modu doğrulanamadı. Mod değişmiş olabilir. Yazıcıyı kontrol edip yeniden bağlanın.")
                     showPrintModeMessage(explanation, true)
                 }
             }

@@ -81,7 +81,7 @@ jobs:
           test -n "$name"
           jq -n --argjson versionCode "$version" --arg versionName "$name" --arg sha256 "$checksum" \
             --arg apkUrl "https://github.com/$GITHUB_REPOSITORY/releases/download/roll-$version/FMNA-Zebra-ROLL.apk" \
-            '$ARGS.named + {notes:"New Zebra ROLL field build.",notesEs:"Nueva versión de Zebra ROLL."}' > roll-update.json
+            '$ARGS.named + {notes:"New Zebra ROLL field build.",notesEs:"Nueva versión de Zebra ROLL.",notesTr:"Yeni Zebra ROLL sürümü hazır."}' > roll-update.json
       - name: Publish the APK and its update manifest together
         env:
           GH_TOKEN: ${{ github.token }}

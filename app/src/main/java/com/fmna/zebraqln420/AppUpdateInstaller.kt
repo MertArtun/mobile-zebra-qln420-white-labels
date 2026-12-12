@@ -34,7 +34,7 @@ import java.util.concurrent.Future
 internal class AppUpdateInstaller(
     private val activity: Activity,
     private val source: UpdateSource,
-    private val spanish: () -> Boolean
+    private val language: () -> String
 ) {
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -66,7 +66,7 @@ internal class AppUpdateInstaller(
 
     init { activity.application.registerActivityLifecycleCallbacks(lifecycle) }
 
-    private fun text(en: String, es: String) = if (spanish()) es else en
+    private fun text(en: String, es: String, tr: String) = UiText.localized(language(), en, es, tr)
     private fun inactive() = closed || activity.isFinishing || activity.isDestroyed
 
     @MainThread
@@ -105,7 +105,8 @@ internal class AppUpdateInstaller(
                 pendingApk = null
                 Toast.makeText(activity, text(
                     "Update saved. Allow app updates in Settings, then tap Update now again.",
-                    "Actualización guardada. Permite las actualizaciones en Ajustes y vuelve a pulsar Actualizar ahora."
+                    "Actualización guardada. Permite las actualizaciones en Ajustes y vuelve a pulsar Actualizar ahora.",
+                    "Güncelleme kaydedildi. Ayarlar’dan yüklemeye izin verip “Şimdi güncelle”ye tekrar dokunun."
                 ), Toast.LENGTH_LONG).show()
                 return
             }
@@ -120,12 +121,13 @@ internal class AppUpdateInstaller(
             return
         }
         permissionDialog = AlertDialog.Builder(activity)
-            .setTitle(text("Allow app updates", "Permitir actualizaciones"))
+            .setTitle(text("Allow app updates", "Permitir actualizaciones", "Güncellemelere izin ver"))
             .setMessage(text(
                 "Enable Allow from this source on the next screen, then return here. Android will ask before updating your existing app.",
-                "Activa Permitir de esta fuente en la siguiente pantalla y vuelve aquí. Android te pedirá confirmar la actualización de tu app."
+                "Activa Permitir de esta fuente en la siguiente pantalla y vuelve aquí. Android te pedirá confirmar la actualización de tu app.",
+                "Sonraki ekranda “Bu kaynaktan izin ver” seçeneğini açıp buraya dönün. Android güncellemeden önce onayınızı isteyecek."
             ))
-            .setPositiveButton(text("Open settings", "Abrir ajustes")) { _, _ ->
+            .setPositiveButton(text("Open settings", "Abrir ajustes", "Ayarları aç")) { _, _ ->
                 permissionDialog = null
                 waitingForPermission = true
                 runCatching {
@@ -137,7 +139,7 @@ internal class AppUpdateInstaller(
                     showFailure(UpdateStep.PERMISSION, it)
                 }
             }
-            .setNegativeButton(text("Later", "Más tarde")) { _, _ -> pendingApk = null }
+            .setNegativeButton(text("Later", "Más tarde", "Daha sonra")) { _, _ -> pendingApk = null }
             .setOnCancelListener { pendingApk = null }
             .create().also { dialog ->
                 dialog.setOnDismissListener { if (permissionDialog === dialog) permissionDialog = null }
@@ -271,7 +273,7 @@ internal class AppUpdateInstaller(
     private fun showProgress(job: DownloadJob, versionName: String) {
         val padding = (24 * activity.resources.displayMetrics.density).toInt()
         val label = TextView(activity).apply {
-            text = text("Preparing update…", "Preparando actualización…")
+            text = text("Preparing update…", "Preparando actualización…", "Güncelleme hazırlanıyor…")
             setPadding(0, 0, 0, padding / 2)
         }
         val bar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -287,9 +289,9 @@ internal class AppUpdateInstaller(
         progressText = label
         progressBar = bar
         progressDialog = AlertDialog.Builder(activity)
-            .setTitle(text("Updating app", "Actualizando app") + " · ${versionName.take(80)}")
+            .setTitle(text("Updating app", "Actualizando app", "Uygulama güncelleniyor") + " · ${versionName.take(80)}")
             .setView(content)
-            .setNegativeButton(text("Cancel", "Cancelar")) { _, _ -> cancelJob(job) }
+            .setNegativeButton(text("Cancel", "Cancelar", "İptal")) { _, _ -> cancelJob(job) }
             .setOnCancelListener { cancelJob(job) }
             .create().also {
                 it.setCanceledOnTouchOutside(false)
@@ -302,7 +304,7 @@ internal class AppUpdateInstaller(
         val percentage = total?.takeIf { it > 0 }?.let { ((downloaded * 100) / it).toInt().coerceIn(0, 100) }
         progressBar?.isIndeterminate = percentage == null
         if (percentage != null) progressBar?.progress = percentage
-        progressText?.text = text("Downloading update", "Descargando actualización") +
+        progressText?.text = text("Downloading update", "Descargando actualización", "Güncelleme indiriliyor") +
             if (percentage != null) " · $percentage%" else " · ${downloaded / 1024} KB"
     }
 
@@ -329,22 +331,28 @@ internal class AppUpdateInstaller(
         val message = when {
             error is UpdateArtifactValidation.ChecksumMismatchException -> text(
                 "The server returned a different update file. Check for updates again in a few minutes.",
-                "El servidor devolvió un archivo de actualización diferente. Busca actualizaciones de nuevo en unos minutos.")
+                "El servidor devolvió un archivo de actualización diferente. Busca actualizaciones de nuevo en unos minutos.",
+                "Sunucu farklı bir güncelleme dosyası gönderdi. Birkaç dakika sonra tekrar kontrol edin.")
             step == UpdateStep.PACKAGE || (step == UpdateStep.DOWNLOAD && error is IllegalArgumentException) -> text(
                 "The downloaded update could not be verified for this app. Contact support.",
-                "No se pudo verificar la actualización descargada para esta app. Contacta con soporte.")
+                "No se pudo verificar la actualización descargada para esta app. Contacta con soporte.",
+                "İndirilen güncelleme bu uygulama için doğrulanamadı. Destek ekibiyle iletişime geçin.")
             step == UpdateStep.DOWNLOAD -> text(
                 "Could not download the update. Check your connection and try again.",
-                "No se pudo descargar la actualización. Revisa tu conexión e inténtalo de nuevo.")
+                "No se pudo descargar la actualización. Revisa tu conexión e inténtalo de nuevo.",
+                "Güncelleme indirilemedi. Bağlantınızı kontrol edip tekrar deneyin.")
             step == UpdateStep.STORAGE -> text(
                 "Could not save the update on this phone. Check free storage and try again.",
-                "No se pudo guardar la actualización en este teléfono. Revisa el espacio libre e inténtalo de nuevo.")
+                "No se pudo guardar la actualización en este teléfono. Revisa el espacio libre e inténtalo de nuevo.",
+                "Güncelleme kaydedilemedi. Telefondaki boş alanı kontrol edip tekrar deneyin.")
             step == UpdateStep.PERMISSION -> text(
                 "Could not open Android settings. Allow FMNA to install unknown apps in your phone settings.",
-                "No se pudieron abrir los ajustes de Android. Permite que FMNA instale apps desconocidas en los ajustes del teléfono.")
+                "No se pudieron abrir los ajustes de Android. Permite que FMNA instale apps desconocidas en los ajustes del teléfono.",
+                "Android ayarları açılamadı. Telefon ayarlarından FMNA’ya bilinmeyen uygulamaları yükleme izni verin.")
             else -> text(
                 "The update downloaded, but Android could not open the installer. Contact support.",
-                "La actualización se descargó, pero Android no pudo abrir el instalador. Contacta con soporte.")
+                "La actualización se descargó, pero Android no pudo abrir el instalador. Contacta con soporte.",
+                "Güncelleme indirildi ancak Android yükleyiciyi açamadı. Destek ekibiyle iletişime geçin.")
         }
         Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
     }

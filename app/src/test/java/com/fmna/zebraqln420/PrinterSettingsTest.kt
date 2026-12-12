@@ -175,6 +175,17 @@ class PrinterSettingsTest {
     }
 
     @Test
+    fun rollLanguageUsesSavedChoiceBeforeDeviceLanguage() {
+        assertEquals("tr", UiText.rollLanguage("tr", "es"))
+        assertEquals("es", UiText.rollLanguage("es", "tr"))
+        assertEquals("en", UiText.rollLanguage("en", "tr"))
+        assertEquals("tr", UiText.rollLanguage(null, "tr"))
+        assertEquals("en", UiText.rollLanguage(null, "de"))
+        assertEquals("102 × 152 mm · Etiket aralığı · Normal",
+            PrinterSettings(media = MediaTracking.GAP).describe("tr"))
+    }
+
+    @Test
     fun printDialogSummaryNamesSizeMediaAndOrientation() {
         assertEquals("102 × 152 mm · Separación entre etiquetas · Normal",
             PrinterSettings(media = MediaTracking.GAP).describe(spanish = true))

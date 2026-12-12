@@ -180,6 +180,17 @@ object UiText {
         "Lütfen yeniden giriş yapın." to arrayOf("Please sign in again.", "Inicia sesión de nuevo."),
         "İşlem tamamlanamadı" to arrayOf("Unable to complete the operation", "No se pudo completar la operación")
     )
+    fun rollLanguage(saved: String?, device: String): String {
+        val supported = setOf("tr", "en", "es")
+        return saved?.takeIf { it in supported } ?: device.takeIf { it in supported } ?: "en"
+    }
+
+    fun localized(language: String, en: String, es: String, tr: String): String = when (language) {
+        "tr" -> tr
+        "es" -> es
+        else -> en
+    }
+
     fun translate(source: String, language: String): String =
         if (language == "tr") source else messages[source]?.get(if (language == "es") 1 else 0) ?: source
 }

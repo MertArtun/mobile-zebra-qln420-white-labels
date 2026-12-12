@@ -14,9 +14,9 @@ internal class AppUpdater(
     private val activity: Activity,
     private val source: UpdateSource = UpdateSource.PRODUCTION,
     private val canPrompt: () -> Boolean = { true },
-    private val spanish: () -> Boolean
+    private val language: () -> String
 ) {
-    private val installer = AppUpdateInstaller(activity, source, spanish)
+    private val installer = AppUpdateInstaller(activity, source, language)
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     @Suppress("DEPRECATION")
@@ -39,7 +39,7 @@ internal class AppUpdater(
     private var lastRollPromptVersion: Long? = null
     @Volatile
     private var closed = false
-    private fun text(en: String, es: String) = if (spanish()) es else en
+    private fun text(en: String, es: String, tr: String) = UiText.localized(language(), en, es, tr)
 
     /** Observers run immediately and on later changes, on the activity's main thread. */
     @MainThread
@@ -56,7 +56,8 @@ internal class AppUpdater(
         if (developmentBuild) {
             if (manual) Toast.makeText(activity, text(
                 "Development build. Install the signed distribution APK once to receive updates.",
-                "Versión de desarrollo. Instala el APK de distribución firmado para recibir actualizaciones."), Toast.LENGTH_LONG).show()
+                "Versión de desarrollo. Instala el APK de distribución firmado para recibir actualizaciones.",
+                "Geliştirme sürümü. Güncellemeleri almak için imzalı APK’yı bir kez kurun."), Toast.LENGTH_LONG).show()
             return
         }
         // A menu action may arrive while the silent drawer check is still in flight.
@@ -67,7 +68,7 @@ internal class AppUpdater(
         checking = true
         publish(AppUpdateStatus(AppUpdateState.CHECKING))
         if (inactive()) return
-        val useSpanish = spanish()
+        val notesKey = text("notes", "notesEs", "notesTr")
         executor.execute {
             val result = runCatching {
                 val connection = source.connect(UpdateDownloadRequest.manifestUrl(source), 10_000)
@@ -83,7 +84,7 @@ internal class AppUpdater(
                     val sha256 = json.getString("sha256").trim().lowercase(java.util.Locale.ROOT)
                     require(Regex("[0-9a-f]{64}").matches(sha256)) { "Invalid update checksum" }
                     Update(version, name, url,
-                        json.optString(if (useSpanish) "notesEs" else "notes").take(2000), sha256)
+                        json.optString(notesKey).take(2000), sha256)
                 } finally { connection.disconnect() }
             }
             if (closed) return@execute
@@ -103,22 +104,23 @@ internal class AppUpdater(
                         canPrompt() && !installer.isBusy && updatePrompt?.isShowing != true) {
                         if (source == UpdateSource.ROLL) lastRollPromptVersion = update.version
                         val prompt = AlertDialog.Builder(activity)
-                            .setTitle(text("Update available", "Actualización disponible") + " · ${update.name}")
+                            .setTitle(text("Update available", "Actualización disponible", "Güncelleme var") + " · ${update.name}")
                             .setMessage(update.notes + "\n\n" + text(
                                 "The update will download here, then Android will ask you to confirm. Your app data and printer selection are kept. The first time, allow this app to install updates.",
-                                "La actualización se descargará aquí y Android te pedirá confirmarla. Se conservan tus datos y la impresora seleccionada. La primera vez, permite que esta app instale actualizaciones."))
-                            .setPositiveButton(text("Update now", "Actualizar ahora")) { _, _ ->
+                                "La actualización se descargará aquí y Android te pedirá confirmarla. Se conservan tus datos y la impresora seleccionada. La primera vez, permite que esta app instale actualizaciones.",
+                                "Güncelleme indirildikten sonra Android onayınızı isteyecek. Verileriniz ve yazıcı seçiminiz korunacak. İlk güncellemede uygulamaya yükleme izni verin."))
+                            .setPositiveButton(text("Update now", "Actualizar ahora", "Şimdi güncelle")) { _, _ ->
                                 installer.install(update.version, update.name, update.url, update.sha256)
-                            }.setNegativeButton(text("Later", "Más tarde"), null).create()
+                            }.setNegativeButton(text("Later", "Más tarde", "Daha sonra"), null).create()
                         updatePrompt = prompt
                         prompt.setOnDismissListener { if (updatePrompt === prompt) updatePrompt = null }
                         prompt.show()
                     } else if (nextStatus.state == AppUpdateState.CURRENT && showResult) {
-                        Toast.makeText(activity, text("You have the latest version", "Tienes la última versión"), Toast.LENGTH_LONG).show()
+                        Toast.makeText(activity, text("You have the latest version", "Tienes la última versión", "En güncel sürümü kullanıyorsunuz"), Toast.LENGTH_LONG).show()
                     }
                 }.onFailure {
                     publish(AppUpdateStatus(AppUpdateState.FAILED))
-                    if (!inactive() && showResult) Toast.makeText(activity, text("Could not check updates. Try again later.", "No se pudo comprobar la actualización. Inténtalo más tarde."), Toast.LENGTH_LONG).show()
+                    if (!inactive() && showResult) Toast.makeText(activity, text("Could not check updates. Try again later.", "No se pudo comprobar la actualización. Inténtalo más tarde.", "Güncellemeler kontrol edilemedi. Daha sonra tekrar deneyin."), Toast.LENGTH_LONG).show()
                 }
             }
         }

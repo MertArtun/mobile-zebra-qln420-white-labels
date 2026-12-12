@@ -109,17 +109,19 @@ internal data class PrinterSettings(
     }
 
     /** One line for print dialogs, so the operator sees which profile a job will use. */
-    fun describe(spanish: Boolean): String {
+    fun describe(spanish: Boolean): String = describe(if (spanish) "es" else "en")
+
+    fun describe(language: String): String {
         fun mm(dots: Int) = (dots * 25.4 / DPI).roundToInt()
         val mediaName = when (media) {
-            MediaTracking.PRINTER_DEFAULT -> if (spanish) "Ajuste de impresora" else "Printer setting"
-            MediaTracking.GAP -> if (spanish) "Separación entre etiquetas" else "Gap"
-            MediaTracking.MARK -> if (spanish) "Marca negra" else "Black mark"
-            MediaTracking.CONTINUOUS -> if (spanish) "Continuo" else "Continuous"
+            MediaTracking.PRINTER_DEFAULT -> UiText.localized(language, "Printer setting", "Ajuste de impresora", "Yazıcı ayarı")
+            MediaTracking.GAP -> UiText.localized(language, "Gap", "Separación entre etiquetas", "Etiket aralığı")
+            MediaTracking.MARK -> UiText.localized(language, "Black mark", "Marca negra", "Siyah işaret")
+            MediaTracking.CONTINUOUS -> UiText.localized(language, "Continuous", "Continuo", "Sürekli")
         }
         val orientationName = when (orientation) {
             PrintOrientation.NORMAL -> "Normal"
-            PrintOrientation.INVERTED -> if (spanish) "Girado 180°" else "Rotated 180°"
+            PrintOrientation.INVERTED -> UiText.localized(language, "Rotated 180°", "Girado 180°", "180° döndürülmüş")
         }
         return "${mm(widthDots)} × ${mm(heightDots)} mm · $mediaName · $orientationName"
     }
