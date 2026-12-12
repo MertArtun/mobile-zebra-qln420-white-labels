@@ -30,6 +30,14 @@ import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
+@Suppress("DEPRECATION")
+internal fun archiveSigningFlags(sdk: Int): Int {
+    // Android 9/10 only collect APK certificates when GET_SIGNATURES is present.
+    // Also request SigningInfo so we compare the current signers, not the signing history.
+    return if (sdk >= 28) PackageManager.GET_SIGNATURES or PackageManager.GET_SIGNING_CERTIFICATES
+        else PackageManager.GET_SIGNATURES
+}
+
 /** User-requested updates stay inside the app until Android asks for installation consent. */
 internal class AppUpdateInstaller(
     private val activity: Activity,
@@ -255,7 +263,7 @@ internal class AppUpdateInstaller(
         val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
         val manager = activity.packageManager
         val installed = manager.getPackageInfo(activity.packageName, flags)
-        val archive = manager.getPackageArchiveInfo(file.absolutePath, flags)
+        val archive = manager.getPackageArchiveInfo(file.absolutePath, archiveSigningFlags(Build.VERSION.SDK_INT))
             ?: throw IOException("Invalid APK package")
         UpdateArtifactValidation.requireCompatible(identity(installed), identity(archive), expectedVersion)
     }

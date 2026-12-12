@@ -1,6 +1,8 @@
 package com.fmna.zebraqln420
 
+import android.content.pm.PackageManager
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -11,6 +13,19 @@ class UpdateArtifactValidationTest {
     private val sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     private val installed = UpdateArtifactValidation.Identity("com.fmna.zebraqln420", 16, setOf("release-certificate"))
     private val update = installed.copy(versionCode = 17)
+
+    @Suppress("DEPRECATION")
+    @Test fun android10CollectsArchiveCertificatesAndReturnsCurrentSigners() {
+        val flags = archiveSigningFlags(29)
+        assertEquals(PackageManager.GET_SIGNATURES, flags and PackageManager.GET_SIGNATURES)
+        assertEquals(PackageManager.GET_SIGNING_CERTIFICATES, flags and PackageManager.GET_SIGNING_CERTIFICATES)
+        assertEquals(PackageManager.GET_SIGNATURES, archiveSigningFlags(27))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun missingArchiveSignersCannotPassVerification() {
+        UpdateArtifactValidation.requireCompatible(installed, update.copy(signers = emptySet()), 17)
+    }
 
     @Test fun downloadedAndCachedBytesPassTheSameIntegrityCheck() {
         val output = ByteArrayOutputStream()
