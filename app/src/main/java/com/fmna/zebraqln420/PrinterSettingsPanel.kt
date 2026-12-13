@@ -75,6 +75,7 @@ internal class PrinterSettingsPanel(
     private val sendReportButton = Button(context)
     private val delivery = TextView(context)
     private val rollTest = context.packageName.endsWith(".rolltest")
+    private val rollButtons = mutableListOf<Button>()
 
     init {
         orientation = VERTICAL
@@ -361,8 +362,31 @@ internal class PrinterSettingsPanel(
         }
         button(readButton, "1. Read Zebra settings", "1. Leer ajustes de Zebra", "1. Zebra ayarlarını oku") { readPrinterSettings() }
         button(feedTestButton, "2. FEED test", "2. Prueba de FEED", "2. FEED testi") { feedTest() }
+        if (rollTest) {
+            fun diagnostic(test: RollDiagnostic, en: String, es: String, tr: String) {
+                val view = Button(context)
+                rollButtons.add(view)
+                button(view, en, es, tr) { confirmRollDiagnostic(test, view.text.toString()) }
+                view.layoutParams.height = LayoutParams.WRAP_CONTENT
+                view.minimumHeight = dp(48)
+            }
+            addView(TextView(context).apply {
+                text = text("4 × 6 in · Start with A. Each test sends two prints.",
+                    "4 × 6 pulg. · Empieza por A. Cada prueba envía dos impresiones.",
+                    "4 × 6 inç · Önce A’yı deneyin. Her test iki baskı gönderir.")
+                setPadding(0, dp(10), 0, dp(4))
+            })
+            diagnostic(RollDiagnostic.A, "A · Use printer settings", "A · Ajustes de Zebra", "A · Yazıcının kendi ayarı")
+            diagnostic(RollDiagnostic.B, "B · Gap sensing", "B · Detección de separación", "B · Etiket aralığı (GAP)")
+            diagnostic(RollDiagnostic.C, "C · Gap + short pattern", "C · Separación + patrón corto", "C · GAP + kısa desen")
+        }
         button(printTestButton, "3. Print 10 test labels", "3. Imprimir 10 etiquetas de prueba", "3. 10 test etiketi yazdır") { confirmPrintTest() }
         if (rollTest) {
+            val graph = Button(context)
+            rollButtons.add(graph)
+            button(graph, "Print sensor graph", "Imprimir perfil del sensor", "Sensör grafiği yazdır") {
+                confirmRollDiagnostic(RollDiagnostic.SENSOR_GRAPH, graph.text.toString())
+            }
             button(sendReportButton, "Send report", "Enviar informe", "Raporu gönder") {
                 if (diagnosticsPreferences.getBoolean("paired", false)) sendReport(null) else requestPairingCode()
             }
@@ -531,7 +555,8 @@ internal class PrinterSettingsPanel(
         if (sending) return
         val selected = device ?: return
         busy(true)
-        printer.readSettings(selected) { result ->
+        val names = if (rollTest) PrinterReadback.NAMES + RollDiagnostic.position else PrinterReadback.NAMES
+        printer.readSettings(selected, names) { result ->
             busy(false)
             if (device?.address != selected.address) return@readSettings
             val settings = printer.settingsFor(selected.address)
@@ -541,6 +566,101 @@ internal class PrinterSettingsPanel(
                 { reply -> reply.values.map { (name, value) -> "$name: $value" } + listOfNotNull(reply.missing?.let { "no reply: $it" }) },
                 { listOf(text("Could not connect to Zebra.", "No se pudo conectar con Zebra.", "Zebra’ya bağlanılamadı.")) }))
         }
+    }
+
+    private fun confirmRollDiagnostic(test: RollDiagnostic, title: String) {
+        if (!rollTest || inProgress) return
+        val selected = device ?: return
+        val explanation = when (test) {
+            RollDiagnostic.SENSOR_GRAPH -> text(
+                "This may recalibrate the sensors and use several labels. Wait for the printer to stop. Photograph the graph if printed.",
+                "Puede recalibrar los sensores y gastar varias etiquetas. Espera a que se detenga. Fotografía el gráfico si se imprime.",
+                "Sensörler yeniden kalibre edilebilir ve birkaç etiket harcanabilir. Yazıcının durmasını bekleyin. Grafik çıkarsa fotoğrafını çekin.")
+            else -> text(
+                "Use 4 × 6 in labels with gaps. Two prints, no length command. Wait for both. Do not press FEED.",
+                "Usa etiquetas de 4 × 6 pulg. con separación. Dos impresiones sin fijar el largo. Espera ambas sin pulsar FEED.",
+                "Aralıklı 4 × 6 inç etiket kullanın. Uzunluk komutu olmadan iki baskı gönderilecek. FEED’e basmadan ikisini de bekleyin.") +
+                if (test == RollDiagnostic.A) "" else text(
+                    " This selects gap sensing.", " Activa la detección de separación.", " GAP algılama seçilir.")
+        }
+        AlertDialog.Builder(context)
+            .setTitle(title)
+            .setMessage("${selected.name}\n\n$explanation")
+            .setNegativeButton(text("Cancel", "Cancelar", "İptal"), null)
+            .setPositiveButton(text("Print", "Imprimir", "Yazdır")) { _, _ ->
+                if (isAttachedToWindow && !inProgress && selected.address == device?.address)
+                    runRollDiagnostic(selected, test, title)
+            }.show()
+    }
+
+    private fun runRollDiagnostic(selected: PrinterDevice, test: RollDiagnostic, title: String) {
+        busy(true)
+        delivery.text = text("Reading Zebra…", "Leyendo Zebra…", "Zebra okunuyor…")
+        printer.readSettings(selected, RollDiagnostic.readings) { result ->
+            val before = result.getOrNull()
+            if (!isAttachedToWindow || selected.address != device?.address) {
+                busy(false)
+                return@readSettings
+            }
+            if (before == null || before.values.isEmpty()) {
+                busy(false)
+                val reason = text("No reply. Nothing sent. Reconnect to Zebra.",
+                    "Sin respuesta. No se envió nada. Vuelve a conectar Zebra.",
+                    "Yanıt yok. Baskı gönderilmedi. Zebra’ya yeniden bağlanın.")
+                record(selected, title, listOf(reason))
+                delivery.text = reason
+                return@readSettings
+            }
+            delivery.text = text("Sending…", "Enviando…", "Gönderiliyor…")
+            printer.runRollDiagnostic(selected, test) { sent ->
+                if (sent.isFailure || !isAttachedToWindow || selected.address != device?.address) {
+                    busy(false)
+                    val reason = text("Check the printer. Print unconfirmed. No retry.",
+                        "Revisa la impresora. Impresión sin confirmar. No se reintentó.",
+                        "Yazıcıyı kontrol edin. Baskı doğrulanamadı. Tekrar gönderilmedi.")
+                    record(selected, title, listOf(reason))
+                    delivery.text = reason
+                } else {
+                    askRollResult(selected, test, title, before)
+                }
+            }
+        }
+    }
+
+    private fun askRollResult(selected: PrinterDevice, test: RollDiagnostic, title: String, before: PrinterReadout) {
+        val options = if (test == RollDiagnostic.SENSOR_GRAPH) arrayOf(
+            text("Graph printed", "Gráfico impreso", "Grafik çıktı"),
+            text("No graph", "Sin gráfico", "Grafik çıkmadı")
+        ) else arrayOf(
+            text("Two complete, aligned prints", "Dos impresiones alineadas", "İki baskı da tam ve hizalı"),
+            text("Split across labels", "Dividida entre etiquetas", "İki etikete bölündü"),
+            text("Blank labels", "Etiquetas en blanco", "Boş etiket çıktı"),
+            text("Shifted or clipped", "Desplazada o cortada", "Kaymış veya kesilmiş"),
+            text("Nothing printed", "No se imprimió nada", "Baskı çıkmadı")
+        )
+        fun finish(observation: String) {
+            delivery.text = text("Reading counters…", "Leyendo contadores…", "Sayaçlar okunuyor…")
+            printer.readSettings(selected, RollDiagnostic.readings) { result ->
+                busy(false)
+                val after = result.getOrNull() ?: PrinterReadout(emptyList(), RollDiagnostic.readings.first())
+                record(selected, title, listOf(observation) + RollDiagnostic.compare(before, after))
+                delivery.text = if (after.missing != null || before.missing != null)
+                    text("Partial reading. Send the report without reprinting.",
+                        "Lectura parcial. Envía el informe sin volver a imprimir.",
+                        "Eksik okuma. Yeniden basmadan raporu gönderin.")
+                else text("Result recorded. Send the report.", "Resultado guardado. Envía el informe.",
+                    "Sonuç kaydedildi. Raporu gönderin.")
+            }
+        }
+        AlertDialog.Builder(context)
+            .setTitle(title + "\n" + text("Wait for printing to stop, then select the result.",
+                "Espera a que termine y elige el resultado.", "Baskı durunca sonucu seçin."))
+            .setItems(options) { _, index -> finish(options[index]) }
+            .setNegativeButton(text("Unsure", "No sé", "Emin değilim")) { _, _ ->
+                finish(text("Unsure", "No sé", "Emin değilim"))
+            }
+            .setCancelable(false)
+            .show()
     }
 
     /** Reads the gap counter, lets the operator act on the printer, then reads it again. */
@@ -672,6 +792,7 @@ internal class PrinterSettingsPanel(
         calibrateButton.isEnabled = enabled
         tearOffButton.isEnabled = enabled
         listOf(readButton, feedTestButton, printTestButton).forEach { it.isEnabled = enabled }
+        rollButtons.forEach { it.isEnabled = enabled }
         answerYes.isEnabled = !sending
         answerNo.isEnabled = !sending
         mediaChoice.isEnabled = !sending

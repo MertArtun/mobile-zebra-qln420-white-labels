@@ -23,6 +23,7 @@ class BluetoothPrinterManager(context: Context) {
     private val watchdog = Executors.newSingleThreadScheduledExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val session = PrinterConnectionSession()
+    private val rollTest = context.packageName.endsWith(".rolltest")
     val connectedAddress: String?
         get() = session.connectedAddress
 
@@ -92,6 +93,22 @@ class BluetoothPrinterManager(context: Context) {
             }
         } catch (error: java.util.concurrent.RejectedExecutionException) {
             main.post { callback(Result.failure(IllegalStateException("Yazıcı bağlantısı kapatıldı.", error))) }
+        }
+    }
+
+    /** Only predefined ROLL jobs can bypass the normal length and media settings. */
+    internal fun runRollDiagnostic(printer: PrinterDevice, test: RollDiagnostic, callback: (Result<Unit>) -> Unit) {
+        check(rollTest)
+        try {
+            executor.execute {
+                val result = runCatching {
+                    val bytes = test.commands().toByteArray(Charsets.US_ASCII)
+                    session.printTo(printer.address, bytes) { createConnection(printer) }
+                }
+                main.post { callback(result) }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            main.post { callback(Result.failure(error)) }
         }
     }
 

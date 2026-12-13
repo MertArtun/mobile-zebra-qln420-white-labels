@@ -13,13 +13,18 @@ internal object ZplRasterEncoder {
         prepare(pixels, width, height).zpl(copies)
 
     fun prepare(pixels: IntArray, width: Int, height: Int): PreparedRaster {
+        // Offsets remain active between jobs; retain the full 4 x 6 sheet origin.
+        val header = "^XA\r\n^PW$width\r\n^LL$height\r\n^LH0,0\r\n^LT0\r\n^LS0\r\n"
+        return PreparedRaster(header + graphicFields(pixels, width, height))
+    }
+
+    /** ROLL comparisons need the same graphic data without a label-length command. */
+    fun graphicFields(pixels: IntArray, width: Int, height: Int): String {
         val data = pack(pixels, width, height)
         val bytesPerRow = (width + 7) / 8
         val rowsPerField = MAX_FIELD_BYTES / bytesPerRow
         require(rowsPerField > 0) { "Label is too wide" }
-        return PreparedRaster(buildString {
-            // Offsets remain active between jobs; retain the full 4 x 6 sheet origin.
-            append("^XA\r\n^PW$width\r\n^LL$height\r\n^LH0,0\r\n^LT0\r\n^LS0\r\n")
+        return buildString {
             var firstRow = 0
             while (firstRow < height) {
                 val rowCount = minOf(rowsPerField, height - firstRow)
@@ -29,7 +34,7 @@ internal object ZplRasterEncoder {
                 append("^FS\r\n")
                 firstRow += rowCount
             }
-        })
+        }
     }
 
     fun pack(pixels: IntArray, width: Int, height: Int): ByteArray {

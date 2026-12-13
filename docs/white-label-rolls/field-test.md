@@ -4,6 +4,17 @@
 
 If you installed the original debug-signed 4.27-roll.1 build, copy any diagnostic results you need, uninstall that ROLL app and install the current APK once. Future updates use the same ROLL signing key and keep local settings. Android prompts for installation approval.
 
+## Split prints on 4 × 6 inch gap stock
+
+Use the short comparisons before spending stock on another ten-print run. Disconnect Warehouse and other phones. Connect ROLL to the same printer and read the settings. Keep the cover closed. Leave FEED alone during printing.
+
+1. Run **A** once. It sends two full-height patterns using the printer's current tracking and length. Each pair of marks (A1 TOP and A1 END, then A2 TOP and A2 END) should be on its own physical label.
+2. Wait for motion to stop. Select what actually happened, including **Split across labels** if the two marks straddle a gap. Add the physical label count in a note and tap **Send report**. A question mark in the comparison indicates missing data. Do not repeat a job to recover a missing reading.
+3. If needed, compare **B**, which selects gap tracking with the same artwork. **C** keeps gap tracking and shortens only the artwork to 256 dots. Each button sends two independent numbered formats. The physical label count can exceed two. None writes a label length, changes tear-off position or sends a save command.
+4. Read the settings again to inspect the gap sensor and separation offsets. **Print sensor graph** is optional and separate. It requests ~JG, which can recalibrate and consume multiple labels on supported firmware. Photograph the graph if printed. The report records the operator's answer, not an image.
+
+## Full calibration and acceptance
+
 1. Photograph the printer profile in Warehouse, then disconnect Warehouse and any other phone from that printer. Record the stock dimensions and gap in mm. Select the same printer in ROLL and connect.
 2. Choose **Read Zebra settings**. Keep the lid closed. Choose **FEED test** and wait for the prompt. Press FEED twice, waiting for each advance. Answer the alignment question. Copy the initial log before making changes.
 3. For white die-cut stock, select **Gap / web sensing** and enter the actual label height without the gap. Run **Calibrate labels** once. This feeds stock and can save printer settings. An unchanged, unreadable, shorter or more than 8% longer measurement will not trigger a save command. If the app cannot confirm calibration, stop and send the log before changing anything else.
