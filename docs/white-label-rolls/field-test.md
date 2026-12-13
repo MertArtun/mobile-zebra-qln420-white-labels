@@ -21,6 +21,16 @@ Wait for motion to stop without pressing FEED. Check that D1 TOP and D1 END shar
 
 If interrupted, reconnect to the same printer and use **Restore GAP threshold** before any other job. ROLL checks the live value before restoring and keeps the backup if it cannot verify the original. If recovery fails, leave printing paused and send the report. Do not clear app data or reinstall.
 
+## E · Ten prints at GAP 90 and optional save
+
+On the same V68.20.15 printer with 4 × 6 inch white gap labels, disconnect Warehouse, leave the cover closed and run **E · GAP 90 · 10 labels** once. The separate phone profile test uses the regular profile. E repeats the D preflight and sends ten numbered full-height formats in one job. Do not press FEED. Wait for the printer to stop. Check that exactly ten physical labels were used, each with both matching marks, E1 through E10, no blanks, splits or drift. Choose **Unsure** if in doubt.
+
+The save prompt requires an aligned result, complete readings, a marker increase of exactly ten, gap mode, a 1218-dot label length and a final threshold of 90. Otherwise ROLL attempts to restore the original threshold. Selecting the original value at the prompt also restores it without saving. On a connection error ROLL can reconnect and repeat a read-only check. It never replays a print job or a save command automatically.
+
+**Save 90** rechecks the same printer, firmware, mode, length, counter and threshold before sending the [Zebra save command](https://www.zebra.com/content/dam/support-dam/en/documentation/unrestricted/guide/software/cpcl-link-os-pg-en.pdf#page=216). Other active settings may also be saved. The phone retains the original GAP threshold per Bluetooth address. **Undo saved GAP** requires confirmation and saves that original threshold. It cannot restore unrelated settings. Keep the app data intact.
+
+After saving or undoing, wait for readback. Disconnect, power-cycle Zebra, reconnect, tap **Read Zebra settings** and confirm `sensor.gap.thold` matches the requested value. Only this separate check confirms persistence. Send the report and a photo of the strip. If a save is unconfirmed, stop printing and use the recovery button on the same printer before resuming work.
+
 ## Full calibration and acceptance
 
 1. Photograph the printer profile in Warehouse, then disconnect Warehouse and any other phone from that printer. Record the stock dimensions and gap in mm. Select the same printer in ROLL and connect.

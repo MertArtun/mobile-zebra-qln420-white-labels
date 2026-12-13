@@ -77,6 +77,7 @@ internal class PrinterSettingsPanel(
     private val delivery = TextView(context)
     private val rollTest = context.packageName.endsWith(".rolltest")
     private val rollButtons = mutableListOf<Button>()
+    private val gapButtons = mutableListOf<Button>()
     private val restoreButton = Button(context)
 
     init {
@@ -368,27 +369,34 @@ internal class PrinterSettingsPanel(
             fun diagnostic(test: RollDiagnostic, en: String, es: String, tr: String) {
                 val view = Button(context)
                 rollButtons.add(view)
+                if (test.gapTrial) gapButtons.add(view)
                 button(view, en, es, tr) { confirmRollDiagnostic(test, view.text.toString()) }
                 view.layoutParams.height = LayoutParams.WRAP_CONTENT
                 view.minimumHeight = dp(48)
             }
             addView(TextView(context).apply {
-                text = text("4 × 6 in · Each test sends two prints.",
-                    "4 × 6 pulg. · Cada prueba envía dos impresiones.",
-                    "4 × 6 inç · Her test iki baskı gönderir.")
+                text = text("4 × 6 in · A–D send two prints. E sends ten.",
+                    "4 × 6 pulg. · A–D envían dos impresiones. E envía diez.",
+                    "4 × 6 inç · A–D iki baskı, E on baskı gönderir.")
                 setPadding(0, dp(10), 0, dp(4))
             })
             diagnostic(RollDiagnostic.A, "A · Use printer settings", "A · Ajustes de Zebra", "A · Yazıcının kendi ayarı")
             diagnostic(RollDiagnostic.B, "B · Gap sensing", "B · Detección de separación", "B · Etiket aralığı (GAP)")
             diagnostic(RollDiagnostic.C, "C · Gap + short pattern", "C · Separación + patrón corto", "C · GAP + kısa desen")
             diagnostic(RollDiagnostic.D, "D · Test GAP threshold (90)", "D · Probar umbral GAP (90)", "D · GAP eşiğini dene (90)")
+            diagnostic(RollDiagnostic.E, "E · GAP 90 · 10 labels", "E · GAP 90 · 10 etiquetas", "E · GAP 90 · 10 etiket")
             button(restoreButton, "Restore GAP threshold", "Restaurar umbral GAP", "GAP eşiğini geri yükle") {
-                device?.let { restoreGap(it) }
+                val selected = device ?: return@button
+                val original = printer.savedGapOriginal(selected)
+                if (original == null) restoreGap(selected) else confirmUndo(selected, original)
             }
             restoreButton.setTextColor(Color.rgb(185, 28, 28))
             restoreButton.layoutParams.height = LayoutParams.WRAP_CONTENT
         }
-        button(printTestButton, "3. Print 10 test labels", "3. Imprimir 10 etiquetas de prueba", "3. 10 test etiketi yazdır") { confirmPrintTest() }
+        if (rollTest) {
+            button(printTestButton, "3. Phone profile · 10 labels", "3. Perfil del teléfono · 10 etiquetas",
+                "3. Telefon profili · 10 etiket") { confirmPrintTest() }
+        } else button(printTestButton, "3. Print 10 test labels", "3. Imprimir 10 etiquetas de prueba", "3. 10 test etiketi yazdır") { confirmPrintTest() }
         if (rollTest) {
             val graph = Button(context)
             rollButtons.add(graph)
@@ -581,6 +589,10 @@ internal class PrinterSettingsPanel(
         if (!rollTest || inProgress) return
         val selected = device ?: return
         val explanation = when (test) {
+            RollDiagnostic.E -> text(
+                "Disconnect Warehouse. Use 4 × 6 in gap labels. Wait for E1–E10 to finish without pressing FEED. Check both marks on every label. Saving 90 requires ten aligned prints, ten detected gaps and your separate approval.",
+                "Desconecta Warehouse. Usa etiquetas con separación de 4 × 6 pulg. Espera E1–E10 sin pulsar FEED. Revisa ambas marcas en cada etiqueta. Guardar 90 requiere diez impresiones alineadas, diez separaciones detectadas y tu confirmación.",
+                "Warehouse bağlantısını kesin. Aralıklı 4 × 6 inç etiket kullanın. FEED’e basmadan E1–E10 bitene kadar bekleyin. Her etikette aynı numaranın TOP ve END çizgilerini kontrol edin. 90’ı kaydetmek için 10 hizalı baskı, 10 algılanan aralık ve ayrıca onayınız gerekir.")
             RollDiagnostic.D -> text(
                 "4 × 6 in, V68.20.15. Disconnect Warehouse. ROLL backs up the GAP threshold and verifies it can switch to 90 and back before two prints at 90. Stay here, skip FEED and wait for motion to stop. Select the result to restore the original value.",
                 "4 × 6 pulg., V68.20.15. Desconecta Warehouse. ROLL guarda el umbral GAP y verifica el cambio a 90 y la vuelta al original antes de dos impresiones a 90. No salgas ni pulses FEED. Cuando se detenga, elige el resultado para restaurar el valor.",
@@ -609,19 +621,20 @@ internal class PrinterSettingsPanel(
     private fun runRollDiagnostic(selected: PrinterDevice, test: RollDiagnostic, title: String) {
         busy(true)
         delivery.text = text("Reading Zebra…", "Leyendo Zebra…", "Zebra okunuyor…")
-        if (test == RollDiagnostic.D) {
-            printer.startGapTrial(selected) { result ->
+        if (test.gapTrial) {
+            printer.startGapTrial(selected, test) { result ->
                 result.onSuccess { before ->
                     val original = printer.pendingGap(selected)
-                    record(selected, title, listOf("GAP ✓ $original → 90 → $original → 90 · D1/D2"))
+                    val labels = if (test == RollDiagnostic.E) "E1–E10" else "D1/D2"
+                    record(selected, title, listOf("GAP ✓ $original → 90 → $original → 90 · $labels"))
                     if (isAttachedToWindow && device?.address == selected.address) {
                         askRollResult(selected, test, title, before)
                     } else restoreGap(selected)
                 }.onFailure { error ->
                     busy(false)
-                    val reason = text("D stopped. Check Zebra and send the report. Do not reprint.",
-                        "D se detuvo. Revisa Zebra y envía el informe. No repitas.",
-                        "D durdu. Yazıcıyı kontrol edin ve raporu gönderin. Tekrar basmayın.")
+                    val reason = text("Test stopped. Check Zebra and send the report. Do not reprint.",
+                        "Prueba detenida. Revisa Zebra y envía el informe. No repitas.",
+                        "Test durdu. Yazıcıyı kontrol edin ve raporu gönderin. Tekrar basmayın.")
                     record(selected, title, listOfNotNull(reason, (error as? GapThresholdTrial.Failure)?.details))
                     delivery.text = if (printer.pendingGap(selected) != null) restoreWarning() else reason
                 }
@@ -664,19 +677,28 @@ internal class PrinterSettingsPanel(
             text("Graph printed", "Gráfico impreso", "Grafik çıktı"),
             text("No graph", "Sin gráfico", "Grafik çıkmadı")
         ) else arrayOf(
-            text("Two complete, aligned prints", "Dos impresiones alineadas", "İki baskı da tam ve hizalı"),
+            if (test == RollDiagnostic.E) text("E1–E10 complete and aligned on exactly 10 labels",
+                "E1–E10 completas y alineadas en 10 etiquetas exactas", "E1–E10 tam ve hizalı, toplam 10 etiket")
+            else text("Two complete, aligned prints", "Dos impresiones alineadas", "İki baskı da tam ve hizalı"),
             text("Split across labels", "Dividida entre etiquetas", "İki etikete bölündü"),
             text("Blank labels", "Etiquetas en blanco", "Boş etiket çıktı"),
             text("Shifted or clipped", "Desplazada o cortada", "Kaymış veya kesilmiş"),
             text("Nothing printed", "No se imprimió nada", "Baskı çıkmadı")
         )
-        fun finish(observation: String) {
+        fun finish(observation: String, aligned: Boolean = false) {
             delivery.text = text("Reading counters…", "Leyendo contadores…", "Sayaçlar okunuyor…")
             printer.readSettings(selected, RollDiagnostic.readings) { result ->
                 val after = result.getOrNull() ?: PrinterReadout(emptyList(), RollDiagnostic.readings.first())
                 record(selected, title, listOf(observation) + RollDiagnostic.compare(before, after))
-                if (test == RollDiagnostic.D) {
-                    restoreGap(selected)
+                if (test.gapTrial) {
+                    val approval = GapThresholdTrial.Approval.assess(selected.address, test, aligned, before, after)
+                    if (approval != null && isAttachedToWindow && device?.address == selected.address) {
+                        confirmSave(selected, approval)
+                    } else {
+                        if (test == RollDiagnostic.E) record(selected, title, listOf(text(
+                            "E not verified. No save.", "E sin verificar. No se guarda.", "E doğrulanamadı. Kalıcı kayıt yapılmadı.")))
+                        restoreGap(selected)
+                    }
                     return@readSettings
                 }
                 busy(false)
@@ -691,12 +713,66 @@ internal class PrinterSettingsPanel(
         AlertDialog.Builder(context)
             .setTitle(title + "\n" + text("Wait for printing to stop, then select the result.",
                 "Espera a que termine y elige el resultado.", "Baskı durunca sonucu seçin."))
-            .setItems(options) { _, index -> finish(options[index]) }
+            .setItems(options) { _, index -> finish(options[index], index == 0) }
             .setNegativeButton(text("Unsure", "No sé", "Emin değilim")) { _, _ ->
                 finish(text("Unsure", "No sé", "Emin değilim"))
             }
             .setCancelable(false)
             .show()
+    }
+
+    private fun saveNotice() = text(
+        "This can also save other active Zebra settings. Undo restores only the GAP threshold. Check the value after restarting Zebra.",
+        "También pueden guardarse otros ajustes activos de Zebra. Deshacer solo restaura el umbral GAP. Verifica el valor al reiniciar Zebra.",
+        "Zebra diğer etkin ayarları da kaydedebilir. Geri alma yalnızca GAP eşiğini eski değerine getirir. Yazıcıyı kapatıp açtıktan sonra değeri kontrol edin.")
+
+    private fun confirmSave(selected: PrinterDevice, approval: GapThresholdTrial.Approval) {
+        val old = approval.original
+        AlertDialog.Builder(context)
+            .setTitle(text("Save GAP 90 on Zebra?", "¿Guardar GAP 90 en Zebra?", "GAP 90 kalıcı kaydedilsin mi?"))
+            .setMessage(selected.name + " · E1–E10 ✓ (+10)\n\n" + saveNotice())
+            .setNegativeButton(text("Restore $old", "Restaurar $old", "$old değerine dön")) { _, _ -> restoreGap(selected) }
+            .setPositiveButton(text("Save 90", "Guardar 90", "90’ı kaydet")) { _, _ ->
+                if (isAttachedToWindow && device?.address == selected.address) {
+                    busy(true)
+                    printer.saveGap(selected, approval) { result ->
+                        showSaveResult(selected, GapThresholdTrial.TEST, result.exceptionOrNull())
+                    }
+                } else restoreGap(selected)
+            }
+            .setCancelable(false)
+            .show()
+    }
+
+    private fun confirmUndo(selected: PrinterDevice, original: Int) {
+        AlertDialog.Builder(context)
+            .setTitle(text("Restore and save GAP $original?", "¿Restaurar y guardar GAP $original?",
+                "GAP $original geri yüklenip kaydedilsin mi?"))
+            .setMessage(selected.name + "\n\n" + saveNotice())
+            .setNegativeButton(text("Cancel", "Cancelar", "İptal"), null)
+            .setPositiveButton(text("Restore", "Restaurar", "Geri yükle")) { _, _ ->
+                if (!isAttachedToWindow || device?.address != selected.address || inProgress) return@setPositiveButton
+                busy(true)
+                printer.undoGap(selected) { result -> showSaveResult(selected, original, result.exceptionOrNull()) }
+            }.show()
+    }
+
+    private fun showSaveResult(selected: PrinterDevice, value: Int, error: Throwable?) {
+        busy(false)
+        val status = when {
+            error == null -> text(
+                "Save sent. GAP reads $value. Restart Zebra, reconnect and read settings to verify.",
+                "Guardado enviado. GAP indica $value. Reinicia Zebra, vuelve a conectar y lee los ajustes para verificar.",
+                "Kayıt komutu gönderildi. GAP $value okundu. Yazıcıyı kapatıp açın, bağlanın ve Zebra ayarlarını okuyun.")
+            printer.savedGapOriginal(selected) != null -> text(
+                "Save unconfirmed. Stop printing. Reconnect and use Undo saved GAP.",
+                "Guardado sin confirmar. No imprimas. Reconecta y pulsa Deshacer GAP guardado.",
+                "Kayıt doğrulanamadı. Baskı yapmayın. Tekrar bağlanıp “Kalıcı GAP ayarını geri al”a dokunun.")
+            else -> restoreWarning()
+        }
+        record(selected, "GAP · $value", listOfNotNull(status, (error as? GapThresholdTrial.Failure)?.details))
+        delivery.text = status
+        if (isAttachedToWindow) AlertDialog.Builder(context).setMessage(status).setPositiveButton(android.R.string.ok, null).show()
     }
 
     private fun restoreWarning() = text(
@@ -714,7 +790,7 @@ internal class PrinterSettingsPanel(
                 "GAP restaurado y verificado ($value). Envía el informe.",
                 "GAP geri yüklendi ve doğrulandı ($value). Raporu gönderin.")
             }, { restoreWarning() })
-            record(selected, "D · GAP", listOfNotNull(status, (result.exceptionOrNull() as? GapThresholdTrial.Failure)?.details))
+            record(selected, "GAP", listOfNotNull(status, (result.exceptionOrNull() as? GapThresholdTrial.Failure)?.details))
             delivery.text = status
         }
     }
@@ -840,10 +916,13 @@ internal class PrinterSettingsPanel(
 
     private fun updateButtons() {
         val pending = device?.let(printer::pendingGap)
+        val undo = device?.let(printer::savedGapOriginal)
         val enabled = device != null && !inProgress && pending == null
-        restoreButton.visibility = if (pending != null && !inProgress) View.VISIBLE else View.GONE
-        if (pending != null) restoreButton.text = text("Restore GAP threshold", "Restaurar umbral GAP",
-            "GAP eşiğini geri yükle") + " ($pending)"
+        restoreButton.visibility = if ((pending != null || undo != null) && !inProgress) View.VISIBLE else View.GONE
+        if (undo != null) restoreButton.text = text("Undo saved GAP ($undo)", "Deshacer GAP guardado ($undo)",
+            "Kalıcı GAP ayarını geri al ($undo)")
+        else if (pending != null) restoreButton.text = text("Restore GAP threshold ($pending)", "Restaurar umbral GAP ($pending)",
+            "GAP eşiğini geri yükle ($pending)")
         sendReportButton.isEnabled = rollTest && !inProgress && log.text().isNotBlank()
         clearButton.isEnabled = !inProgress && log.text().isNotEmpty()
         noteButton.isEnabled = !rollTest || !inProgress
@@ -854,6 +933,7 @@ internal class PrinterSettingsPanel(
         readButton.isEnabled = device != null && !inProgress
         listOf(feedTestButton, printTestButton).forEach { it.isEnabled = enabled }
         rollButtons.forEach { it.isEnabled = enabled }
+        gapButtons.forEach { it.isEnabled = enabled && undo == null }
         answerYes.isEnabled = !sending
         answerNo.isEnabled = !sending
         mediaChoice.isEnabled = !sending

@@ -1,7 +1,7 @@
 package com.fmna.zebraqln420
 
 /** Calls are serialized by the printer executor, except shutdown which may interrupt a call. */
-internal class PrinterConnectionSession {
+internal class PrinterConnectionSession(private val reconnectDelay: (() -> Unit)? = null) {
     interface Connection {
         val isConnected: Boolean
         fun connect()
@@ -20,7 +20,12 @@ internal class PrinterConnectionSession {
         get() = active?.takeIf { it.connection.isConnected }?.address
 
     fun connect(address: String, forceFresh: Boolean = false, create: () -> Connection) {
-        connectionFor(address, forceFresh, create)
+        try {
+            connectionFor(address, forceFresh, create)
+        } catch (error: java.io.IOException) {
+            reconnectDelay?.invoke() ?: throw error
+            connectionFor(address, true, create)
+        }
     }
 
     fun printTo(address: String, bytes: ByteArray, create: () -> Connection) {
@@ -67,9 +72,20 @@ internal class PrinterConnectionSession {
         }
     }
 
-    /** Read-only diagnosis on a fresh socket. Stops at the first missing reply; never writes settings. */
+    /** ROLL reuses a healthy socket. Only a read-only batch may be retried on a new one. */
     fun readSettingsFrom(address: String, names: List<String>, create: () -> Connection): PrinterReadout {
-        val target = connectionFor(address, true, create)
+        if (reconnectDelay == null) return readOnce(connectionFor(address, true, create), names)
+        val first = try {
+            readOnce(connectionFor(address, false, create), names)
+        } catch (_: java.io.IOException) {
+            null
+        }
+        if (first != null && first.missing == null) return first
+        reconnectDelay.invoke()
+        return readOnce(connectionFor(address, true, create), names)
+    }
+
+    private fun readOnce(target: Target, names: List<String>): PrinterReadout {
         val values = mutableListOf<Pair<String, String>>()
         for (name in names) {
             val value = try {

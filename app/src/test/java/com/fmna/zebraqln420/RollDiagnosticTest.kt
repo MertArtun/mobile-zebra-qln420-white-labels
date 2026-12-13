@@ -37,6 +37,16 @@ class RollDiagnosticTest {
         assertTrue(a.contains("^FO24,1130"))
     }
 
+    @Test fun longTrialSendsTenNumberedFullHeightPatternsInOneJob() {
+        val payload = RollDiagnostic.E.commands()
+        val formats = payload.split("^XA").drop(1)
+        assertEquals(10, formats.size)
+        val first = RollDiagnostic.D.commands().split("^XA")[1]
+        formats.forEachIndexed { index, format ->
+            assertEquals(first.replace("^FDD1 ", "^FDE" + (index + 1) + " "), format)
+        }
+    }
+
     @Test fun shortTestReducesArtworkOnlyAndKeepsGapMode() {
         val c = RollDiagnostic.C.commands()
         assertEquals(2, c.split("^MNY").size - 1)

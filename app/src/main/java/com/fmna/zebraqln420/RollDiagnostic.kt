@@ -2,7 +2,10 @@ package com.fmna.zebraqln420
 
 /** Fixed 4 × 6 in stock at 203 dpi. Never pass these formats through the normal profile decorator. */
 internal enum class RollDiagnostic {
-    A, B, C, D, SENSOR_GRAPH;
+    A, B, C, D, E, SENSOR_GRAPH;
+
+    val gapTrial get() = this == D || this == E
+    val count get() = if (this == E) 10 else 2
 
     fun commands(): String {
         if (this == SENSOR_GRAPH) return "~JG\r\n"
@@ -11,7 +14,7 @@ internal enum class RollDiagnostic {
         val marks = PrinterDiagnostics.alignmentMarks(width, height)
         val graphic = ZplRasterEncoder.graphicFields(marks, width, height)
         return buildString {
-            for (index in 1..2) {
+            for (index in 1..count) {
                 append("^XA\r\n")
                 if (this@RollDiagnostic == B || this@RollDiagnostic == C) append("^MNY\r\n")
                 append("^PW$width\r\n^LH0,0\r\n^PON\r\n^LT0\r\n^LS0\r\n")
