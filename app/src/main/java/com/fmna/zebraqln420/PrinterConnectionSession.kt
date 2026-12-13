@@ -84,6 +84,23 @@ internal class PrinterConnectionSession {
         return PrinterReadout(values, null)
     }
 
+    /** Stay on the socket used for preflight. Never save a trial to flash. */
+    fun tryGapThreshold(address: String, value: Int): Int? {
+        require(value in 30..225)
+        val target = checkNotNull(active?.takeIf { it.address == address })
+        ensureActive(target)
+        try {
+            write(target, "! U1 GAP-SENSE $value\r\n".toByteArray(Charsets.US_ASCII))
+            write(target, PrinterReadback.query("sensor.gap.thold").toByteArray(Charsets.US_ASCII))
+            val reply = target.connection.readSgdValue()
+            ensureActive(target)
+            return PrinterReadback.display(reply).toIntOrNull()
+        } catch (error: Exception) {
+            close(target)
+            throw error
+        }
+    }
+
     private fun queryLength(target: Target, timeoutSeconds: Long): Int {
         write(target, PrinterLabelLength.QUERY.toByteArray(Charsets.US_ASCII))
         val response = target.connection.readSgdValue(timeoutSeconds)

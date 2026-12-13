@@ -2134,7 +2134,7 @@ class MainActivity : AppCompatActivity() {
             if (!fieldTestBusy()) { printer.disconnect(); connection.text = tr("Bağlı değil") }
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         content.addView(connectionRow)
-        settingsPanel = PrinterSettingsPanel(this, uiLanguage, printer)
+        settingsPanel = PrinterSettingsPanel(this, uiLanguage, printer) { busy -> spinner.isEnabled = !busy }
         if (fieldTest) fieldPanel = settingsPanel
         settingsPanel.bind(devices.getOrNull(spinner.selectedItemPosition - 1))
         content.addView(settingsPanel, matchWrap())

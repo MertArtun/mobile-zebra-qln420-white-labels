@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RollDiagnosticTest {
-    private val runs = listOf(RollDiagnostic.A, RollDiagnostic.B, RollDiagnostic.C)
+    private val runs = listOf(RollDiagnostic.A, RollDiagnostic.B, RollDiagnostic.C, RollDiagnostic.D)
 
     @Test fun eachComparisonSendsExactlyTwoDistinctSingleCopyFormatsWithoutLengthOrSave() {
         for (test in runs) {
@@ -30,6 +30,7 @@ class RollDiagnosticTest {
         val a = RollDiagnostic.A.commands()
         val b = RollDiagnostic.B.commands()
         assertFalse(a.contains("^MN"))
+        assertEquals(a, RollDiagnostic.D.commands().replace("^FDD", "^FDA"))
         assertEquals(2, b.split("^MNY").size - 1)
         assertEquals(a, b.replace("^MNY\r\n", "").replace("^FDB", "^FDA"))
         assertEquals(4, a.split("^GFA").size - 1)

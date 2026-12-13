@@ -13,6 +13,14 @@ Use the short comparisons before spending stock on another ten-print run. Discon
 3. If needed, compare **B**, which selects gap tracking with the same artwork. **C** keeps gap tracking and shortens only the artwork to 256 dots. Each button sends two independent numbered formats. The physical label count can exceed two. None writes a label length, changes tear-off position or sends a save command.
 4. Read the settings again to inspect the gap sensor and separation offsets. **Print sensor graph** is optional and separate. It requests ~JG, which can recalibrate and consume multiple labels on supported firmware. Photograph the graph if printed. The report records the operator's answer, not an image.
 
+## D · Temporary GAP threshold trial
+
+Use D once on the V68.20.15 field unit with 4 × 6 inch white gap labels and Warehouse disconnected. Keep the app open. The value 90 is an experimental choice for this roll. ROLL reads the current threshold and checks for label stock, gap mode, a threshold from 30 through 89 and a paper reading above 90. It stores the original threshold on the phone for this Bluetooth address, then checks the change to 90, the return to the original and the change back to 90. Only verified readbacks allow the two full-height prints. D sends no save, calibration, tracking override in the artwork or label length command.
+
+Wait for motion to stop without pressing FEED. Check that D1 TOP and D1 END share one label and D2 TOP and D2 END share the next one, with no blanks. Choose the observed result, including **Unsure** if needed. This starts the counter check and automatic restoration. Wait for confirmation, note the number of physical labels and send the report.
+
+If interrupted, reconnect to the same printer and use **Restore GAP threshold** before any other job. ROLL checks the live value before restoring and keeps the backup if it cannot verify the original. If recovery fails, leave printing paused and send the report. Do not clear app data or reinstall.
+
 ## Full calibration and acceptance
 
 1. Photograph the printer profile in Warehouse, then disconnect Warehouse and any other phone from that printer. Record the stock dimensions and gap in mm. Select the same printer in ROLL and connect.

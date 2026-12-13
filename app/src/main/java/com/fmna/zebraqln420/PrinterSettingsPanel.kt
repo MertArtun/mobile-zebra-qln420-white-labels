@@ -23,7 +23,8 @@ import kotlin.concurrent.thread
 internal class PrinterSettingsPanel(
     context: Context,
     private val language: String,
-    private val printer: BluetoothPrinterManager
+    private val printer: BluetoothPrinterManager,
+    private val onBusyChange: (Boolean) -> Unit = {}
 ) : LinearLayout(context) {
     private fun text(en: String, es: String, tr: String) = UiText.localized(language, en, es, tr)
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -76,6 +77,7 @@ internal class PrinterSettingsPanel(
     private val delivery = TextView(context)
     private val rollTest = context.packageName.endsWith(".rolltest")
     private val rollButtons = mutableListOf<Button>()
+    private val restoreButton = Button(context)
 
     init {
         orientation = VERTICAL
@@ -371,14 +373,20 @@ internal class PrinterSettingsPanel(
                 view.minimumHeight = dp(48)
             }
             addView(TextView(context).apply {
-                text = text("4 × 6 in · Start with A. Each test sends two prints.",
-                    "4 × 6 pulg. · Empieza por A. Cada prueba envía dos impresiones.",
-                    "4 × 6 inç · Önce A’yı deneyin. Her test iki baskı gönderir.")
+                text = text("4 × 6 in · Each test sends two prints.",
+                    "4 × 6 pulg. · Cada prueba envía dos impresiones.",
+                    "4 × 6 inç · Her test iki baskı gönderir.")
                 setPadding(0, dp(10), 0, dp(4))
             })
             diagnostic(RollDiagnostic.A, "A · Use printer settings", "A · Ajustes de Zebra", "A · Yazıcının kendi ayarı")
             diagnostic(RollDiagnostic.B, "B · Gap sensing", "B · Detección de separación", "B · Etiket aralığı (GAP)")
             diagnostic(RollDiagnostic.C, "C · Gap + short pattern", "C · Separación + patrón corto", "C · GAP + kısa desen")
+            diagnostic(RollDiagnostic.D, "D · Test GAP threshold (90)", "D · Probar umbral GAP (90)", "D · GAP eşiğini dene (90)")
+            button(restoreButton, "Restore GAP threshold", "Restaurar umbral GAP", "GAP eşiğini geri yükle") {
+                device?.let { restoreGap(it) }
+            }
+            restoreButton.setTextColor(Color.rgb(185, 28, 28))
+            restoreButton.layoutParams.height = LayoutParams.WRAP_CONTENT
         }
         button(printTestButton, "3. Print 10 test labels", "3. Imprimir 10 etiquetas de prueba", "3. 10 test etiketi yazdır") { confirmPrintTest() }
         if (rollTest) {
@@ -548,6 +556,7 @@ internal class PrinterSettingsPanel(
 
     private fun busy(value: Boolean) {
         sending = value
+        if (rollTest) onBusyChange(value)
         updateButtons()
     }
 
@@ -572,6 +581,10 @@ internal class PrinterSettingsPanel(
         if (!rollTest || inProgress) return
         val selected = device ?: return
         val explanation = when (test) {
+            RollDiagnostic.D -> text(
+                "4 × 6 in, V68.20.15. Disconnect Warehouse. ROLL backs up the GAP threshold and verifies it can switch to 90 and back before two prints at 90. Stay here, skip FEED and wait for motion to stop. Select the result to restore the original value.",
+                "4 × 6 pulg., V68.20.15. Desconecta Warehouse. ROLL guarda el umbral GAP y verifica el cambio a 90 y la vuelta al original antes de dos impresiones a 90. No salgas ni pulses FEED. Cuando se detenga, elige el resultado para restaurar el valor.",
+                "4 × 6 inç, V68.20.15. Warehouse bağlantısını kesin. ROLL, GAP eşiğini yedekler. 90’a geçişi ve geri dönüşü doğrularsa 90 ile iki baskı gönderir. Ekrandan ayrılmayın, FEED’e basmayın. Yazıcı durunca sonucu seçin. Eski değer geri yüklenecek.")
             RollDiagnostic.SENSOR_GRAPH -> text(
                 "This may recalibrate the sensors and use several labels. Wait for the printer to stop. Photograph the graph if printed.",
                 "Puede recalibrar los sensores y gastar varias etiquetas. Espera a que se detenga. Fotografía el gráfico si se imprime.",
@@ -596,6 +609,25 @@ internal class PrinterSettingsPanel(
     private fun runRollDiagnostic(selected: PrinterDevice, test: RollDiagnostic, title: String) {
         busy(true)
         delivery.text = text("Reading Zebra…", "Leyendo Zebra…", "Zebra okunuyor…")
+        if (test == RollDiagnostic.D) {
+            printer.startGapTrial(selected) { result ->
+                result.onSuccess { before ->
+                    val original = printer.pendingGap(selected)
+                    record(selected, title, listOf("GAP ✓ $original → 90 → $original → 90 · D1/D2"))
+                    if (isAttachedToWindow && device?.address == selected.address) {
+                        askRollResult(selected, test, title, before)
+                    } else restoreGap(selected)
+                }.onFailure { error ->
+                    busy(false)
+                    val reason = text("D stopped. Check Zebra and send the report. Do not reprint.",
+                        "D se detuvo. Revisa Zebra y envía el informe. No repitas.",
+                        "D durdu. Yazıcıyı kontrol edin ve raporu gönderin. Tekrar basmayın.")
+                    record(selected, title, listOfNotNull(reason, (error as? GapThresholdTrial.Failure)?.details))
+                    delivery.text = if (printer.pendingGap(selected) != null) restoreWarning() else reason
+                }
+            }
+            return
+        }
         printer.readSettings(selected, RollDiagnostic.readings) { result ->
             val before = result.getOrNull()
             if (!isAttachedToWindow || selected.address != device?.address) {
@@ -641,9 +673,13 @@ internal class PrinterSettingsPanel(
         fun finish(observation: String) {
             delivery.text = text("Reading counters…", "Leyendo contadores…", "Sayaçlar okunuyor…")
             printer.readSettings(selected, RollDiagnostic.readings) { result ->
-                busy(false)
                 val after = result.getOrNull() ?: PrinterReadout(emptyList(), RollDiagnostic.readings.first())
                 record(selected, title, listOf(observation) + RollDiagnostic.compare(before, after))
+                if (test == RollDiagnostic.D) {
+                    restoreGap(selected)
+                    return@readSettings
+                }
+                busy(false)
                 delivery.text = if (after.missing != null || before.missing != null)
                     text("Partial reading. Send the report without reprinting.",
                         "Lectura parcial. Envía el informe sin volver a imprimir.",
@@ -661,6 +697,26 @@ internal class PrinterSettingsPanel(
             }
             .setCancelable(false)
             .show()
+    }
+
+    private fun restoreWarning() = text(
+        "GAP restore unconfirmed. Stop printing. Reconnect and tap Restore GAP threshold.",
+        "Restauración sin confirmar. No imprimas. Reconecta y pulsa Restaurar umbral GAP.",
+        "GAP geri yüklemesi doğrulanamadı. Baskı yapmayın. Yeniden bağlanıp GAP eşiğini geri yükle’ye dokunun.")
+
+    private fun restoreGap(selected: PrinterDevice) {
+        busy(true)
+        delivery.text = text("Restoring GAP…", "Restaurando GAP…", "GAP geri yükleniyor…")
+        printer.restoreGap(selected) { result ->
+            busy(false)
+            val status = result.fold({ value -> text(
+                "GAP restored and verified ($value). Send the report.",
+                "GAP restaurado y verificado ($value). Envía el informe.",
+                "GAP geri yüklendi ve doğrulandı ($value). Raporu gönderin.")
+            }, { restoreWarning() })
+            record(selected, "D · GAP", listOfNotNull(status, (result.exceptionOrNull() as? GapThresholdTrial.Failure)?.details))
+            delivery.text = status
+        }
     }
 
     /** Reads the gap counter, lets the operator act on the printer, then reads it again. */
@@ -783,7 +839,11 @@ internal class PrinterSettingsPanel(
     }
 
     private fun updateButtons() {
-        val enabled = device != null && !inProgress
+        val pending = device?.let(printer::pendingGap)
+        val enabled = device != null && !inProgress && pending == null
+        restoreButton.visibility = if (pending != null && !inProgress) View.VISIBLE else View.GONE
+        if (pending != null) restoreButton.text = text("Restore GAP threshold", "Restaurar umbral GAP",
+            "GAP eşiğini geri yükle") + " ($pending)"
         sendReportButton.isEnabled = rollTest && !inProgress && log.text().isNotBlank()
         clearButton.isEnabled = !inProgress && log.text().isNotEmpty()
         noteButton.isEnabled = !rollTest || !inProgress
@@ -791,7 +851,8 @@ internal class PrinterSettingsPanel(
         testButton.isEnabled = enabled
         calibrateButton.isEnabled = enabled
         tearOffButton.isEnabled = enabled
-        listOf(readButton, feedTestButton, printTestButton).forEach { it.isEnabled = enabled }
+        readButton.isEnabled = device != null && !inProgress
+        listOf(feedTestButton, printTestButton).forEach { it.isEnabled = enabled }
         rollButtons.forEach { it.isEnabled = enabled }
         answerYes.isEnabled = !sending
         answerNo.isEnabled = !sending

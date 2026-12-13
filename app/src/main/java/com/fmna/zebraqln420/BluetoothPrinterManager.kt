@@ -24,6 +24,7 @@ class BluetoothPrinterManager(context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val session = PrinterConnectionSession()
     private val rollTest = context.packageName.endsWith(".rolltest")
+    private val gapBackups = context.getSharedPreferences("roll_gap_backups", Context.MODE_PRIVATE)
     val connectedAddress: String?
         get() = session.connectedAddress
 
@@ -96,15 +97,37 @@ class BluetoothPrinterManager(context: Context) {
         }
     }
 
+    internal fun pendingGap(printer: PrinterDevice): Int? =
+        if (rollTest && gapBackups.contains(printer.address)) gapBackups.getInt(printer.address, 0) else null
+
+    private fun gapTrial(printer: PrinterDevice) = GapThresholdTrial(
+        session, printer.address, { createConnection(printer) }, { pendingGap(printer) }
+    ) { value ->
+        val editor = gapBackups.edit()
+        if (value == null) editor.remove(printer.address) else editor.putInt(printer.address, value)
+        // The backup must be on disk before any printer setting changes.
+        editor.commit()
+    }
+
+    internal fun startGapTrial(printer: PrinterDevice, callback: (Result<PrinterReadout>) -> Unit) =
+        rollJob(callback) { gapTrial(printer).start() }
+
+    internal fun restoreGap(printer: PrinterDevice, callback: (Result<Int>) -> Unit) =
+        rollJob(callback) { gapTrial(printer).restore() }
+
     /** Only predefined ROLL jobs can bypass the normal length and media settings. */
-    internal fun runRollDiagnostic(printer: PrinterDevice, test: RollDiagnostic, callback: (Result<Unit>) -> Unit) {
+    internal fun runRollDiagnostic(printer: PrinterDevice, test: RollDiagnostic, callback: (Result<Unit>) -> Unit) =
+        rollJob(callback) {
+            check(test != RollDiagnostic.D && pendingGap(printer) == null)
+            val bytes = test.commands().toByteArray(Charsets.US_ASCII)
+            session.printTo(printer.address, bytes) { createConnection(printer) }
+        }
+
+    private fun <T> rollJob(callback: (Result<T>) -> Unit, action: () -> T) {
         check(rollTest)
         try {
             executor.execute {
-                val result = runCatching {
-                    val bytes = test.commands().toByteArray(Charsets.US_ASCII)
-                    session.printTo(printer.address, bytes) { createConnection(printer) }
-                }
+                val result = runCatching(action)
                 main.post { callback(result) }
             }
         } catch (error: java.util.concurrent.RejectedExecutionException) {

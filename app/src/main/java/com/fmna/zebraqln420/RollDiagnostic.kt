@@ -2,7 +2,7 @@ package com.fmna.zebraqln420
 
 /** Fixed 4 × 6 in stock at 203 dpi. Never pass these formats through the normal profile decorator. */
 internal enum class RollDiagnostic {
-    A, B, C, SENSOR_GRAPH;
+    A, B, C, D, SENSOR_GRAPH;
 
     fun commands(): String {
         if (this == SENSOR_GRAPH) return "~JG\r\n"
@@ -13,7 +13,7 @@ internal enum class RollDiagnostic {
         return buildString {
             for (index in 1..2) {
                 append("^XA\r\n")
-                if (this@RollDiagnostic != A) append("^MNY\r\n")
+                if (this@RollDiagnostic == B || this@RollDiagnostic == C) append("^MNY\r\n")
                 append("^PW$width\r\n^LH0,0\r\n^PON\r\n^LT0\r\n^LS0\r\n")
                 append(graphic)
                 // Match both ends of a print even when they land on different labels.
