@@ -215,12 +215,12 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val savedLanguage = getSharedPreferences("fmna_preferences", MODE_PRIVATE).getString("language", null)
-        uiLanguage = if (fieldTest) UiText.rollLanguage(savedLanguage, java.util.Locale.getDefault().language)
+        uiLanguage = if (fieldTest) UiText.rollLanguage(savedLanguage, "es")
             else savedLanguage ?: "en"
         updater = AppUpdater(
             this,
             source = if (fieldTest) UpdateSource.ROLL else UpdateSource.PRODUCTION,
-            canPrompt = { !fieldTest || (fieldScreenResumed && hasWindowFocus() && fieldPanel?.inProgress != true) }
+            canPrompt = { !fieldTest || (fieldScreenResumed && hasWindowFocus() && fieldPanel?.inProgress != true && setup?.inProgress != true) }
         ) { uiLanguage }
         if (!fieldTest) updater.check()
         window.setWindowAnimations(0)
@@ -231,6 +231,15 @@ class MainActivity : AppCompatActivity() {
         root = FrameLayout(this)
         setContentView(root)
         if (fieldTest) {
+            onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (fieldTestBusy()) return
+                    if (technical || setup?.atHome == false) {
+                        technical = false
+                        ensurePrinterPermission()
+                    } else finish()
+                }
+            })
             showWorkspace(MobileModules.printer)
             return
         }
@@ -431,7 +440,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (!fieldTest) appBar.addView(menu, LinearLayout.LayoutParams(dp(48), dp(48)))
         appBar.addView(titleView, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(8) })
-        appBar.addView(secondaryButton(tr("Yazıcı")) { if (!intakeBusy()) ensurePrinterPermission() }, LinearLayout.LayoutParams(dp(82), dp(48)))
+        appBar.addView(secondaryButton(tr("Yazıcı")) { if (!intakeBusy() && !fieldTestBusy()) { technical = false; ensurePrinterPermission() } }, LinearLayout.LayoutParams(dp(82), dp(48)))
 
         statusView = TextView(this).apply {
             textSize = 12f
@@ -455,7 +464,7 @@ class MainActivity : AppCompatActivity() {
                 if (!fieldTestBusy()) updater.check(manual = true)
             }
             shell.addView(updateButton, 2, matchWrap(dp(48)))
-            status("${updater.installedVersionName} · " + words("Printer test", "Prueba de impresión", "Yazıcı testi"))
+            status(updater.installedVersionName)
             stopFieldUpdates?.invoke()
             stopFieldUpdates = updater.observeStatus { update ->
                 updateButton.text = when (update.state) {
@@ -2078,8 +2087,11 @@ class MainActivity : AppCompatActivity() {
 
     private var fieldPanel: PrinterSettingsPanel? = null
 
+    private var technical = false
+    private var setup: ZebraSetup? = null
+
     private fun fieldTestBusy(): Boolean {
-        if (fieldPanel?.inProgress != true) return false
+        if (fieldPanel?.inProgress != true && setup?.inProgress != true) return false
         toast(words("Finish the current test first.", "Termina primero la prueba actual.", "Önce devam eden testi bitirin."))
         return true
     }
@@ -2097,6 +2109,22 @@ class MainActivity : AppCompatActivity() {
         currentModule = MobileModules.printer
         if (!fieldTest) titleView.text = tr("Zebra Yazıcı")
         content.removeAllViews()
+        if (fieldTest) {
+            fieldPanel = null
+            setup = null
+            (content.parent as? ScrollView)?.scrollTo(0, 0)
+            if (!technical) {
+                setup = ZebraSetup(this, content, printer, uiLanguage, updater.installedVersionName,
+                    ::primaryButton, ::secondaryButton) {
+                    technical = true
+                    showPrinterScreen()
+                }.also { it.home() }
+                return
+            }
+            content.addView(secondaryButton(words("Back to setup", "Volver al inicio", "Kuruluma dön")) {
+                if (!fieldTestBusy()) { technical = false; ensurePrinterPermission() }
+            }, matchWrap(dp(48)))
+        }
         content.addView(sectionTitle("Bluetooth Zebra QLN420"))
         content.addView(secondaryButton(tr("Bluetooth Ayarları / Eşleştir")) {
             if (!fieldTestBusy()) startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))

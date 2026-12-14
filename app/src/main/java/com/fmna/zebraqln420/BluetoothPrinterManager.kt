@@ -97,8 +97,10 @@ class BluetoothPrinterManager(context: Context) {
         }
     }
 
+    internal fun hasPendingGap(address: String) = rollTest && gapBackups.contains(address)
+
     internal fun pendingGap(printer: PrinterDevice): Int? =
-        if (rollTest && gapBackups.contains(printer.address)) gapBackups.getInt(printer.address, 0) else null
+        if (hasPendingGap(printer.address)) gapBackups.getInt(printer.address, 0) else null
 
     internal fun savedGapOriginal(printer: PrinterDevice): Int? =
         if (rollTest) gapBackups.getInt("undo:" + printer.address, 0).takeIf { it != 0 } else null
@@ -116,8 +118,9 @@ class BluetoothPrinterManager(context: Context) {
         { storeThreshold(printer.address, it) }
     )
 
-    internal fun startGapTrial(printer: PrinterDevice, test: RollDiagnostic, callback: (Result<PrinterReadout>) -> Unit) =
-        rollJob(callback) { gapTrial(printer).start(test) }
+    internal fun startGapTrial(printer: PrinterDevice, test: RollDiagnostic, guided: Boolean = false,
+        callback: (Result<PrinterReadout>) -> Unit) =
+        rollJob(callback) { gapTrial(printer).start(test, guided) }
 
     internal fun saveGap(printer: PrinterDevice, approval: GapThresholdTrial.Approval, callback: (Result<Unit>) -> Unit) =
         rollJob(callback) { gapTrial(printer).save(approval) }
@@ -222,6 +225,16 @@ class BluetoothPrinterManager(context: Context) {
     }
 
     fun disconnect() = executor.execute { session.disconnect() }
+
+    internal fun releasePrinter(callback: (Result<Unit>) -> Unit) = rollJob(callback) { session.disconnect() }
+
+    internal fun printNumber(printer: PrinterDevice, number: Int, callback: (Result<Unit>) -> Unit) =
+        rollJob(callback) {
+            check(pendingGap(printer) == null)
+            val state = session.readSettingsFrom(printer.address, SetupPolicy.keys) { createConnection(printer) }
+            check(SetupPolicy.inspect(state, false, false) == SetupPolicy.Status.RESTART)
+            session.print(SetupPolicy.sticker(number).toByteArray(Charsets.US_ASCII))
+        }
 
     @SuppressLint("MissingPermission")
     private fun createConnection(printer: PrinterDevice): PrinterConnectionSession.Connection {

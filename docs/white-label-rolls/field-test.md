@@ -1,8 +1,16 @@
 # QLn420 white roll field test
 
-[Download the current FMNA+ Zebra ROLL APK](https://github.com/MertArtun/mobile-zebra-qln420-white-labels/releases/latest/download/FMNA-Zebra-ROLL.apk). The app opens on the printer screen with its own profiles. Printing works offline. The app uses the network to download ROLL updates. Test one QLn420 at a time.
+[Download the current FMNA+ Zebra Setup APK](https://github.com/MertArtun/zebra-setup-releases/releases/latest/download/FMNA-Zebra-ROLL.apk). The app opens on the printer screen with its own profiles. Printing works offline. The app uses the network to download ROLL updates. Test one QLn420 at a time.
 
 If you installed the original debug-signed 4.27-roll.1 build, copy any diagnostic results you need, uninstall that ROLL app and install the current APK once. Future updates use the same ROLL signing key and keep local settings. Android prompts for installation approval.
+
+## Guided setup
+
+Install Setup over the existing signed ROLL build once. Releases through roll.10 check the old private feed. Use one setup phone for the fleet. Fresh installs start in Spanish and upgrades retain the selected language. Disconnect Warehouse, pair one printer at a time and assign its physical sticker number (01–99) under Add a Zebra. Numbers are unique on the phone and bound to Bluetooth addresses. They are not synchronized between phones. The list shows the last guided check, not live telemetry. Recheck after using technical tools or changing stock.
+
+Use 4 × 6 inch white gap labels. Setup reads the model, firmware, lid, media, length, sensor and counter. Only a QLn420 with V68.20.15 and compatible readings proceeds. Review both prints before the ten-label test. Restore is automatic after the short check. After ten aligned prints confirm save separately, then turn the printer off and back on. Confirm the restart on the phone to reconnect and verify. An existing threshold of 90 skips printing and requires the same restart check. A verified setting alone does not prove shipping alignment. Print the optional number sticker, cut it out and attach it to the matching printer. Open Warehouse from Setup to release Bluetooth first. Check one real label before a batch.
+
+If interrupted, select the same numbered printer to restore. If a persistent save is ambiguous, stop and ask a supervisor to use Technical tools on the same printer. Never erase the app's data when recovery is pending. Send status to support shares the numbered summary and diagnostic history with the paired private inbox only on request. The supervisor supplies the initial pairing code.
 
 ## Split prints on 4 × 6 inch gap stock
 
@@ -43,6 +51,6 @@ A clean trial has all numbers 1–10, both horizontal lines on each label, no bl
 
 ## Publish a field build
 
-Push to `fix/white-roll-field-test` in MertArtun/mobile-zebra-qln420-white-labels. The **Zebra ROLL distribution** workflow runs unit tests and lint, then publishes the signed APK and its checksum manifest together. Keep the latest release reserved for this channel. The app checks on open and every minute while in the foreground. You can also tap **Check for updates**.
+Push to `fix/white-roll-field-test` in the private MertArtun/mobile-zebra-qln420-white-labels source repository. The write deploy key in `ZEBRA_RELEASES_DEPLOY_KEY` is scoped to MertArtun/zebra-setup-releases. Only the APK and manifest are copied to its dist directory. The public workflow checks package identity, signature and checksum and publishes the release. Check both workflows before announcing a version. The **Zebra ROLL distribution** workflow runs unit tests and lint, then publishes the signed APK and its checksum manifest together. Keep the latest release reserved for this channel. The app checks on open and every minute while in the foreground. You can also tap **Check for updates**.
 
 For a local debug build, use JDK 17 and Android SDK 34. Run `sh gradlew -PfieldTest=true testDebugUnitTest assembleDebug lintDebug` from a clean source copy without tracked Gradle build outputs. Local debug APKs are unsuitable for in-place updates from this channel. Keep the dedicated ROLL signing key backed up and separate from Warehouse signing.

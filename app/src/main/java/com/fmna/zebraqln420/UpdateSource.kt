@@ -50,6 +50,6 @@ internal enum class UpdateSource(val manifestUrl: String) {
     }
 }
 
-private const val ROLL_RELEASES = "https://github.com/MertArtun/mobile-zebra-qln420-white-labels/releases"
+private const val ROLL_RELEASES = "https://github.com/MertArtun/zebra-setup-releases/releases"
 private val ROLL_HOSTS = setOf("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com")
 private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)

@@ -258,4 +258,18 @@ class GapThresholdTrialTest {
         assertEquals(50, trial().undo())
         assertTrue(undo.isEmpty() && backups.isEmpty())
     }
+
+    @Test fun guidedTrialRechecksBeforeWritingAndDoesNotTrustAnEarlierScreen() {
+        settings["device.product_name"] = "QLn420"
+        settings["head.latch"] = "open"
+        assertThrows(GapThresholdTrial.Failure::class.java) { trial().start(guided = true) }
+        settings["head.latch"] = "ok"
+        settings["device.product_name"] = "QLn320"
+        assertThrows(GapThresholdTrial.Failure::class.java) { trial().start(RollDiagnostic.E, guided = true) }
+        assertTrue(events.none { it.startsWith("set ") || it.startsWith("backup ") || it == "print" || it == "E" })
+        settings["device.product_name"] = "ZTC QLn420"
+        trial().start(guided = true)
+        assertEquals(1, events.count { it == "print" })
+        assertEquals(50, trial().restore())
+    }
 }

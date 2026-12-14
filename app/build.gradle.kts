@@ -63,7 +63,7 @@ android {
                     signingConfig = signingConfigs.getByName("rollDistribution")
                     isDebuggable = false
                 }
-                resValue("string", "field_title", "FMNA+ Zebra ROLL")
+                resValue("string", "field_title", "FMNA+ Zebra Setup")
             } else if (providers.gradleProperty("autoFsTest").isPresent) {
                 applicationIdSuffix = ".autofstest"
                 versionNameSuffix = "-test"

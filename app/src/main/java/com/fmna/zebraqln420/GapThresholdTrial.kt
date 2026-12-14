@@ -33,10 +33,13 @@ internal class GapThresholdTrial(
         if (actual != value) throw Failure("GAP $value → " + (actual ?: "?"))
     }
 
-    fun start(test: RollDiagnostic = RollDiagnostic.D): PrinterReadout {
+    fun start(test: RollDiagnostic = RollDiagnostic.D, guided: Boolean = false): PrinterReadout {
         require(test.gapTrial)
         if (backup() != null || savedOriginal() != null) throw Failure("GAP restore pending")
-        val values = read((required.keys + RollDiagnostic.readings).toList())
+        val keys = required.keys + RollDiagnostic.readings
+        val values = read(if (guided) (keys + SetupPolicy.keys).toList() else keys.toList())
+        if (guided && SetupPolicy.inspect(PrinterReadout(values.toList(), null), false, false) != SetupPolicy.Status.CHECK)
+            throw Failure("Setup preflight changed")
         val original = values[threshold]?.toIntOrNull()
         val paper = values["sensor.gap.cur"]?.toIntOrNull()
         if (original == null || original !in 30 until TEST || paper == null || paper !in (TEST + 1)..255) {

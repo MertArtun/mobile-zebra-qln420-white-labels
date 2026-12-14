@@ -185,7 +185,7 @@ class UpdateDownloadRequestTest {
     fun onlyTheRollChannelCanFollowApprovedHttpsReleaseRedirects() {
         val start = URL(UpdateSource.ROLL.manifestUrl)
         assertEquals("github.com", UpdateSource.ROLL.redirectTarget(start,
-            "/MertArtun/mobile-zebra-qln420-white-labels/releases/download/roll-9140/roll-update.json").host)
+            "/MertArtun/zebra-setup-releases/releases/download/roll-9140/roll-update.json").host)
         assertEquals("release-assets.githubusercontent.com", UpdateSource.ROLL.redirectTarget(start,
             "https://release-assets.githubusercontent.com/asset").host)
         for (target in listOf("http://github.com/file", "https://elsewhere.example/file",
