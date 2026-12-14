@@ -66,7 +66,7 @@ class SetupPolicyTest {
     }
 
     @Test fun manifestAndApkShareOnlyTheBinaryChannel() {
-        val base = "https://github.com/MertArtun/zebra-setup-releases/releases/"
+        val base = "https://github.com/MertArtun/mobile-zebra-qln420-white-labels/releases/"
         assertEquals(base + "latest/download/roll-update.json", UpdateSource.ROLL.manifestUrl)
         assertEquals(base + "download/roll-9149/FMNA-Zebra-ROLL.apk", UpdateSource.ROLL.apkUrl(9149))
     }

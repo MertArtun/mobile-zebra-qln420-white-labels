@@ -5,7 +5,7 @@ on:
     branches: [fix/white-roll-field-test]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: zebra-roll-release
@@ -80,7 +80,7 @@ jobs:
           name=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/roll-badging.txt")
           test -n "$name"
           jq -n --argjson versionCode "$version" --arg versionName "$name" --arg sha256 "$checksum" \
-            --arg apkUrl "https://github.com/MertArtun/zebra-setup-releases/releases/download/roll-$version/FMNA-Zebra-ROLL.apk" \
+            --arg apkUrl "https://github.com/$GITHUB_REPOSITORY/releases/download/roll-$version/FMNA-Zebra-ROLL.apk" \
             '$ARGS.named + {notes:"New Zebra Setup build.",notesEs:"Nueva versión de Zebra Setup.",notesTr:"Yeni Zebra Setup sürümü hazır."}' > roll-update.json
       - name: Retain verified binaries for recovery
         uses: actions/upload-artifact@v4
@@ -88,30 +88,31 @@ jobs:
           name: zebra-setup
           path: ${{ runner.temp }}/roll-release/
           retention-days: 7
-      - name: Publish only the signed APK and manifest to the distribution repository
+      - name: Publish the APK and its update manifest together
         env:
           GH_TOKEN: ${{ github.token }}
-          SSH_KEY: ${{ secrets.ZEBRA_RELEASES_DEPLOY_KEY }}
         run: |
           set -euo pipefail
-          umask 077
-          key="$RUNNER_TEMP/distribution"
-          trap 'rm -f "$key"' EXIT
-          printf '%s\n' "$SSH_KEY" > "$key"
-          unset SSH_KEY
-          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/hosts"
-          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/hosts"
-          git clone --depth 1 git@github.com:MertArtun/zebra-setup-releases.git "$RUNNER_TEMP/public"
-          cd "$RUNNER_TEMP/public"
-          version=$((9139 + GITHUB_RUN_NUMBER))
-          if [[ -f dist/roll-update.json ]] && (( $(jq -er .versionCode dist/roll-update.json) >= version )); then
-            echo "This or a later build already exists."
+          tag="roll-$((9139 + GITHUB_RUN_NUMBER))"
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/fix/white-roll-field-test" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "A newer push will publish its own build."
             exit 0
           fi
-          mkdir -p dist
-          cp "$RUNNER_TEMP/roll-release/FMNA-Zebra-ROLL.apk" "$RUNNER_TEMP/roll-release/roll-update.json" dist/
-          git add -- dist/FMNA-Zebra-ROLL.apk dist/roll-update.json
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "chore(release): distribute Zebra Setup $version"
-          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/fix/white-roll-field-test" --jq .object.sha)
-          if [[ "$head" = "$GITHUB_SHA" ]]; then git push origin HEAD:main; fi
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
+          if [[ "$latest" =~ ^roll-([0-9]+)$ ]] && (( BASH_REMATCH[1] > 9139 + GITHUB_RUN_NUMBER )); then
+            echo "A newer build is already published."
+            exit 0
+          fi
+          if gh release view "$tag" --json isDraft --jq .isDraft > "$RUNNER_TEMP/roll-draft"; then
+            if [[ "$(cat "$RUNNER_TEMP/roll-draft")" == false ]]; then
+              echo "$tag is already published."
+              exit 0
+            fi
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "FMNA+ Zebra Setup · $(jq -r .versionName "$RUNNER_TEMP/roll-release/roll-update.json")" \
+              --draft --notes "Install over Zebra ROLL or Zebra Setup. Updates use this repository."
+          fi
+          gh release upload "$tag" "$RUNNER_TEMP/roll-release/FMNA-Zebra-ROLL.apk" \
+            "$RUNNER_TEMP/roll-release/roll-update.json" docs/white-label-rolls/QR.png docs/white-label-rolls/Zebra-01-30.pdf --clobber
+          gh release edit "$tag" --draft=false --latest
