@@ -6,11 +6,17 @@ If you installed the original debug-signed 4.27-roll.1 build, copy any diagnosti
 
 ## Guided setup
 
-Use Check for updates in the existing signed app. Releases through roll.10 and from roll.12 use this repository. Only roll.11 reads the interim distribution feed, which provides a migration build. [Installation QR](QR.png) · [Number stickers](Zebra-01-30.pdf). Use one setup phone for the fleet. Fresh installs start in Spanish and upgrades retain the selected language. Disconnect Warehouse, pair one printer at a time and assign its physical sticker number (01–99) under Add a Zebra. Numbers are unique on the phone and bound to Bluetooth addresses. They are not synchronized between phones. The list shows the last guided check, not live telemetry. Recheck after using technical tools or changing stock.
+Use Check for updates in the existing signed app. Releases through roll.10 and from roll.12 use this repository. Only roll.11 reads the interim distribution feed, which provides a migration build. [Installation QR](QR.png) · [Number stickers](Zebra-01-30.pdf). Use one setup phone for the fleet. Fresh installs start in Spanish and upgrades retain the selected language. Disconnect Warehouse, pair one printer at a time and assign its physical sticker number (01–99) under Add a Zebra. Numbers are unique on the phone and bound to Bluetooth addresses. The list shows the last guided check, not live telemetry. Recheck after using technical tools or changing stock.
 
 Use 4 × 6 inch white gap labels. Setup reads the model, firmware, lid, media, length, sensor and counter. Only a QLn420 with V68.20.15 and compatible readings proceeds. Review both prints before the ten-label test. Restore is automatic after the short check. After ten aligned prints confirm save separately, then turn the printer off and back on. Confirm the restart on the phone to reconnect and verify. An existing threshold of 90 skips printing and requires the same restart check. A verified setting alone does not prove shipping alignment. Print the optional number sticker, cut it out and attach it to the matching printer. Open Warehouse from Setup to release Bluetooth first. Check one real label before a batch.
 
 If interrupted, select the same numbered printer to restore. If a persistent save is ambiguous, stop and ask a supervisor to use Technical tools on the same printer. Never erase the app's data when recovery is pending. Send status to support shares the numbered summary and diagnostic history with the paired private inbox only on request. The supervisor supplies the initial pairing code.
+
+## Printer numbers in Warehouse
+
+Update both apps to versions supporting number sharing. On the Setup phone, Warehouse reads the assigned numbers automatically when it comes to the foreground. On other phones, open **Warehouse • Share printer numbers** in Setup. In Warehouse, open **Zebra Printer → Scan Zebra Setup QR**, scan the code and confirm the list. Repeat after changing numbers. Each scan replaces the previous imported list. Assignments made in Setup on the same phone take priority.
+
+Only paired printers appear in Warehouse. Pair missing printers in Android Bluetooth settings and refresh the list. Sticker **Zebra 01** appears as **Zebra 1**. The QR contains only numbers and Bluetooth addresses; it does not transfer pairing, printer settings or diagnostic history.
 
 ## Split prints on 4 × 6 inch gap stock
 

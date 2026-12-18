@@ -3,5 +3,10 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- The printer screen works offline. Internet access is used to fetch field updates. -->
     <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
-    <application android:label="@string/field_title" android:allowBackup="false" tools:replace="android:allowBackup,android:label" />
+    <permission android:name="${applicationId}.permission.READ_ZEBRA_NUMBERS" tools:node="remove" />
+    <uses-permission android:name="${applicationId}.permission.READ_ZEBRA_NUMBERS" tools:node="remove" />
+    <application android:label="@string/field_title" android:allowBackup="false" tools:replace="android:allowBackup,android:label">
+        <provider android:name=".ZebraNumberProvider" android:authorities="${applicationId}.numbers"
+            android:permission="com.fmna.zebraqln420.permission.READ_ZEBRA_NUMBERS" android:exported="true" />
+    </application>
 </manifest>

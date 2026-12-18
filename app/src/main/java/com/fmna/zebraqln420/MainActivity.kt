@@ -33,11 +33,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.FileProvider
+import androidx.core.view.children
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.Lifecycle
 import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.BarcodeResult
 import com.journeyapps.barcodescanner.DecoratedBarcodeView
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
@@ -211,6 +214,41 @@ class MainActivity : AppCompatActivity() {
     private val enableBluetoothLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { showPrinterScreen() }
+
+    private val numberScanner = registerForActivityResult(ScanContract()) { result ->
+        if (fieldTest || session == null) return@registerForActivityResult
+        val raw = result.contents ?: return@registerForActivityResult
+        val directory = ZebraNumbers.decode(raw)
+        if (directory == null) {
+            toast(words("Scan the printer list from Zebra Setup.", "Escanea la lista de impresoras de Zebra Setup.",
+                "Zebra Setup'taki yazıcı listesini tarayın."))
+            return@registerForActivityResult
+        }
+        val preview = directory.entries.sortedBy { it.value }.joinToString("\n") { (address, number) ->
+            "Zebra $number  ·  …${address.takeLast(5)}"
+        }
+        AlertDialog.Builder(this)
+            .setTitle(words("Import printer numbers?", "¿Importar números de impresora?", "Yazıcı numaraları aktarılsın mı?"))
+            .setMessage(words("Replaces the previous QR list. Numbers assigned on this phone take priority.",
+                "Reemplaza la lista QR anterior. Los números asignados en este teléfono tienen prioridad.",
+                "Önceki QR listesini değiştirir. Bu telefonda atanan numaralar önceliklidir.") + "\n\n" + preview)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(words("Import", "Importar", "Aktar")) { _, _ ->
+                printer.importNumbers(directory)
+                refreshNumberedPrinters()
+                toast(words("Printer list imported. Only paired devices appear.", "Lista importada. Solo aparecen dispositivos vinculados.",
+                    "Liste aktarıldı. Yalnızca eşleştirilmiş cihazlar görünür."))
+            }.show()
+    }
+
+    private fun refreshNumberedPrinters() {
+        if (session == null || currentModule != MobileModules.printer || !::content.isInitialized) return
+        fun panel() = content.children.filterIsInstance<PrinterSettingsPanel>().firstOrNull()
+        val previous = panel() ?: return
+        if (previous.inProgress) return
+        ensurePrinterPermission()
+        panel()?.restoreDraft(previous)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -2126,6 +2164,14 @@ class MainActivity : AppCompatActivity() {
             }, matchWrap(dp(48)))
         }
         content.addView(sectionTitle("Bluetooth Zebra QLN420"))
+        if (!fieldTest) {
+            content.addView(secondaryButton(words("Scan Zebra Setup QR", "Escanear QR de Zebra Setup",
+                "Zebra Setup QR kodunu tara")) {
+                numberScanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                    .setBeepEnabled(false).setPrompt(words("Scan the printer list from Zebra Setup",
+                        "Escanea la lista de impresoras de Zebra Setup", "Zebra Setup yazıcı listesini tarayın")))
+            }, matchWrap(dp(48)))
+        }
         content.addView(secondaryButton(tr("Bluetooth Ayarları / Eşleştir")) {
             if (!fieldTestBusy()) startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
         }, matchWrap(dp(48)))
@@ -2257,6 +2303,13 @@ class MainActivity : AppCompatActivity() {
             fieldScreenResumed = true
             root.removeCallbacks(fieldUpdateCheck)
             fieldUpdateCheck.run()
+        } else {
+            labelExecutor.execute {
+                val assigned = ZebraNumberProvider.read(applicationContext)
+                runOnUiThread {
+                    if (!isDestroyed && !isFinishing && printer.updateLocalNumbers(assigned)) refreshNumberedPrinters()
+                }
+            }
         }
     }
 

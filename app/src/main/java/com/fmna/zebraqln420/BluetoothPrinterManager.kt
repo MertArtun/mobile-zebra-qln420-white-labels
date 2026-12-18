@@ -23,6 +23,23 @@ class BluetoothPrinterManager(context: Context) {
     private val watchdog = Executors.newSingleThreadScheduledExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val rollTest = context.packageName.endsWith(".rolltest")
+    private var localNumbers = emptyMap<String, Int>()
+    private var importedNumbers = ZebraNumbers.decode(preferences.getString("zebra_numbers", "").orEmpty()).orEmpty()
+    private var numbers = importedNumbers
+
+    internal fun updateLocalNumbers(assigned: Map<String, Int>): Boolean {
+        localNumbers = assigned
+        val previous = numbers
+        numbers = ZebraNumbers.combine(localNumbers, importedNumbers)
+        return numbers != previous
+    }
+
+    internal fun importNumbers(directory: Map<String, Int>) {
+        preferences.edit().putString("zebra_numbers", ZebraNumbers.encode(directory)).apply()
+        importedNumbers = directory
+        numbers = ZebraNumbers.combine(localNumbers, importedNumbers)
+    }
+
     private val session = if (rollTest) PrinterConnectionSession { Thread.sleep(1200) } else PrinterConnectionSession()
     private val gapBackups = context.getSharedPreferences("roll_gap_backups", Context.MODE_PRIVATE)
     val connectedAddress: String?
@@ -46,8 +63,9 @@ class BluetoothPrinterManager(context: Context) {
 
     @SuppressLint("MissingPermission")
     fun pairedDevices(): List<PrinterDevice> = adapter?.bondedDevices.orEmpty()
-        .map { PrinterDevice(it.name ?: "Bluetooth Yazıcı", it.address, it) }
-        .sortedBy { if (it.name.contains("zebra", true) || it.name.contains("qln", true)) 0 else 1 }
+        .map { PrinterDevice(ZebraNumbers.displayName(numbers, it.address, it.name), it.address, it) }
+        .sortedBy { numbers[it.address.uppercase()] ?:
+            if (it.name.contains("zebra", true) || it.name.contains("qln", true)) 100 else 101 }
 
     @SuppressLint("MissingPermission")
     fun connect(printer: PrinterDevice, callback: (Result<Unit>) -> Unit) {

@@ -27,8 +27,7 @@ internal class ZebraSetup(
     private val technical: () -> Unit
 ) {
     private val store = activity.getSharedPreferences("zebra_setup", Context.MODE_PRIVATE)
-    private val numbers get() = store.all.filterKeys { it.startsWith("id:") }
-        .mapKeys { it.key.removePrefix("id:") }.mapValues { it.value as Int }
+    private val numbers get() = ZebraNumberProvider.assigned(activity)
     private val diagnostics = activity.getSharedPreferences("fmna_printer_diagnostics", Context.MODE_PRIVATE)
     private val log = DiagnosticLog({ diagnostics.getString("log", "").orEmpty() },
         { diagnostics.edit().putString("log", it).apply() })
@@ -119,6 +118,10 @@ internal class ZebraSetup(
                 "Yazıcıdaki numarayı seçin. Bu telefondaki son kontrol gösterilir."))
         atHome = true
         val paired = devices().associateBy { it.address }
+        if (numbers.isNotEmpty()) {
+            button(text("Warehouse • Share printer numbers", "Warehouse • Compartir números de impresora",
+                "Warehouse • Yazıcı numaralarını paylaş")) { shareNumbers() }
+        }
         for ((key, number) in numbers.entries.sortedBy { it.value }) {
             val target = paired[key]
             val state = status(key)
@@ -134,6 +137,20 @@ internal class ZebraSetup(
             printer.disconnect()
             technical()
         }
+    }
+
+    private fun shareNumbers() {
+        val directory = ZebraNumbers.encode(numbers)
+        val qr = ImageView(activity).apply {
+            setImageBitmap(QrCodeGenerator.create(directory, 960, margin = 4))
+            adjustViewBounds = true
+            setBackgroundColor(Color.WHITE)
+        }
+        AlertDialog.Builder(activity).setTitle("Zebra Setup → Warehouse")
+            .setMessage(text("On the other phone, open Warehouse → Zebra Printer → Scan Zebra Setup QR.",
+                "En el otro teléfono, abre Warehouse → Impresora Zebra → Escanear QR de Zebra Setup.",
+                "Diğer telefonda Warehouse → Zebra Yazıcı → Zebra Setup QR kodunu tara seçeneğini açın."))
+            .setView(qr).setPositiveButton(android.R.string.ok, null).show()
     }
 
     private fun add() {

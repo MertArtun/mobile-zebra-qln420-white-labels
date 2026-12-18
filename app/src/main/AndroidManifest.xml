@@ -3,6 +3,9 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Warehouse owns the reader permission; Setup is signed separately. -->
+    <permission android:name="${applicationId}.permission.READ_ZEBRA_NUMBERS" android:protectionLevel="signature" />
+    <uses-permission android:name="${applicationId}.permission.READ_ZEBRA_NUMBERS" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
@@ -14,6 +17,7 @@
     <!-- The side-by-side test build reports which production app version is installed. -->
     <queries>
         <package android:name="com.fmna.zebraqln420" />
+        <package android:name="com.fmna.zebraqln420.rolltest" />
     </queries>
 
     <application
